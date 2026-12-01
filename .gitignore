@@ -7,3 +7,4 @@ __pycache__/
 data/themes_*.json
 !data/themes_*.sealed.json
 tools/*raw*
+.private/
