@@ -106,6 +106,14 @@
   .chip { background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--blue-d); font-weight: 600; }
   .chip b { color: var(--ink); }
 
+  .toolbar select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--body); cursor: pointer; }
+  .chk input { accent-color: var(--blue); width: 15px; height: 15px; }
+  button.ghost { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
+  button.ghost:hover { border-color: var(--blue); }
+  .more { text-align: center; margin: 14px 0; }
+  .tag[data-t] { cursor: pointer; }
+  .tag[data-t]:hover { border-color: var(--blue); }
   .empty { padding: 40px; text-align: center; color: var(--mute); }
   .role { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #0A6E51; background: rgba(12,143,105,.12); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
 
@@ -176,6 +184,10 @@
     .mrow { padding: 6px 12px; }
     .mnav .pos { display: none; }
     .toolbar input[type=search] { min-width: 0; width: 100%; }
+    .tabs { gap: 18px; overflow-x: auto; }
+    .tabs button { white-space: nowrap; }
+    .mhead .cls { display: none; }
+    .sub { display: none; }
   }
 </style>
 </head>
@@ -203,15 +215,16 @@
         <button data-m="us">US</button>
         <button data-m="in">India</button>
       </div>
-      <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search any stock"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
+      <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
       <div class="meta" id="meta"></div>
     </header>
-    <p class="sub">Relative strength and breadth by sector, industry and theme. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
+    <p class="sub">Relative strength and breadth by sector, industry and theme. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above. Click any group to see its stocks, and any stock for its chart, themes and related stocks.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
       <button data-v="industries">Industries</button>
       <button data-v="themes">Themes</button>
+      <button data-v="stocks">All stocks</button>
     </div>
 
     <div id="view"></div>
@@ -255,6 +268,9 @@
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
     q: "",
+    minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
+    lead: store.get("mp.lead") === "1",      // stock lists: RS 3M of 70 or above only
+    fRs: Number(store.get("mp.fRs") || 0), fVal: Number(store.get("mp.fVal") || 0), shown: 200,
     gSort: { k: "r3", d: -1 },
     sSort: { k: "r3", d: -1 },
     chartStock: null,
@@ -305,6 +321,7 @@
       if (g.stocks.length < 2) continue;
       const basis = S.coreOnly && g.core.size >= 2 ? g.stocks.filter((s) => g.core.has(s.s)) : g.stocks;
       g.n = basis.length; g.nAll = g.stocks.length;
+      g.d1 = avg(basis.map((s) => s.d1));
       for (const [k] of WIN) {
         const v = basis.map((s) => s[k]).filter((x) => x != null);
         g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -330,6 +347,7 @@
     const out = [];
     for (const g of map.values()) {
       g.n = g.stocks.length;
+      g.d1 = avg(g.stocks.map((s) => s.d1));
       for (const [k] of WIN) {
         const v = g.stocks.map((s) => s[k]).filter((x) => x != null);
         g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -339,6 +357,8 @@
     }
     return { groups: out, unlabelled };
   }
+
+  function avg(a) { const v = a.filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
 
   function sortBy(arr, { k, d }) {
     return arr.slice().sort((a, b) => {
@@ -364,9 +384,9 @@
     return (s.th || []).map(([ti, c]) => ({ t: d.themes[ti], core: !!c })).filter((x) => x.t)
       .sort((a, b) => (b.core - a.core) || a.t.name.localeCompare(b.t.name));
   }
-  function tagsHtml(d, s, max = 3) {
-    const ts = stockThemes(d, s); if (!ts.length) return "";
-    const shown = ts.slice(0, max).map((x) => `<span class="tag ${x.core ? "core" : ""}">${esc(x.t.name)}</span>`).join("");
+  function tagsHtml(d, s, max = 3, skip = null) {
+    const ts = stockThemes(d, s).filter((x) => x.t.id !== skip); if (!ts.length) return "";
+    const shown = ts.slice(0, max).map((x) => `<span class="tag ${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("");
     return `<span class="tags">${shown}${ts.length > max ? `<span class="tag">+${ts.length - max}</span>` : ""}</span>`;
   }
   function related(d, s, n = 14) {
@@ -409,7 +429,10 @@
   function renderGroups(d) {
     const { groups, unlabelled } = groupsFor(d, S.view);
     const q = S.q.trim().toLowerCase();
-    let rows = q ? groups.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : groups;
+    const minN = S.view === "sectors" ? 1 : S.minN;
+    const big = groups.filter((g) => g.n >= minN);
+    let rows = q ? big.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : big;
+    const hiddenSmall = groups.length - big.length;
     const sortKey = S.gSort.k === "b" ? "b" + S.bw : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
     const isInd = S.view !== "sectors";
@@ -423,21 +446,22 @@
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
         ${isTh ? `<span class="lbl">Measure</span><div class="seg" id="coreSeg"><button data-c="1" class="${S.coreOnly ? "on" : ""}" title="RS and breadth from the pure plays only">Core stocks</button><button data-c="0" class="${S.coreOnly ? "" : "on"}" title="RS and breadth from every member">All members</button></div>` : ""}
+        ${S.view !== "sectors" ? `<span class="lbl">Min stocks</span><select id="minN">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === S.minN ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
         <span class="grow"></span>
-        <span class="note">${rows.length} ${noun}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
+        <span class="note">${rows.length} ${noun}${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
       </div>`;
 
     const head = `<tr>
       ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
-      ${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
+      ${th("1D", "d1", S.gSort)}${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
       ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
         <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt" title="${isTh ? `${g.n} ${S.coreOnly ? "core" : ""} of ${g.nAll} stocks` : ""}">${g.n}${isTh && g.nAll !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.nAll}</span>` : ""}</span></td>
-        <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
+        <td>${pct(g.d1)}</td><td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
         <td>${breadthCell(g["b" + S.bw])}</td>
-      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? "No match." : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
     $("view").innerHTML = toolbar + `<div class="card"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
@@ -451,6 +475,7 @@
       const b = e.target.closest("button"); if (!b) return;
       S.bw = b.dataset.b; store.set("mp.bw", S.bw); renderGroups(d);
     });
+    if ($("minN")) $("minN").addEventListener("change", (e) => { S.minN = Number(e.target.value); store.set("mp.minN", S.minN); renderGroups(d); });
     if ($("coreSeg")) $("coreSeg").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       S.coreOnly = b.dataset.c === "1"; store.set("mp.core", S.coreOnly ? "1" : "0"); renderGroups(d);
@@ -467,23 +492,58 @@
     });
   }
 
-  function renderStocks(d) {
-    const { groups } = groupsFor(d, S.view);
-    const g = groups.find((x) => x.key === S.group);
-    if (!g) { S.group = null; return renderGroups(d); }
-    const isTh = S.view === "themes";
-    const rows = sortBy(g.stocks, S.sSort);
+  // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
+  function stockTable(d, rows, markCore, skipTheme) {
     const c = cur(d);
     const head = `<tr>
       ${th("Stock", "s", S.sSort)}${th("Price", "c", S.sSort)}${th("1D", "d1", S.sSort)}
       ${th(`Avg 50D value (${esc(d.valueUnit)})`, "v", S.sSort)}
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
-    const body = rows.map((s) => `
+    const body = rows.length ? rows.map((s) => `
       <tr data-s="${esc(s.s)}">
-        <td><span class="sym">${esc(s.s)}</span>${isTh && g.core.has(s.s) ? `<span class="role" title="Pure play">Core</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3)}</td>
+        <td><span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="Pure play">Core</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         <td>${c}${num(s.c, 2)}</td><td>${pct(s.d1)}</td><td>${num(s.v, 1)}</td>
         <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
-      </tr>`).join("");
+      </tr>`).join("") : `<tr><td colspan="7" class="empty">No stocks match these filters.</td></tr>`;
+    return `<div class="card"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  }
+  function wireStockTable(d, rows, rerender) {
+    $("st").querySelector("thead").addEventListener("click", (e) => {
+      const t = e.target.closest("th"); if (!t) return;
+      const k = t.dataset.k;
+      S.sSort = { k, d: S.sSort.k === k ? -S.sSort.d : (k === "s" ? 1 : -1) };
+      rerender();
+    });
+    $("st").querySelector("tbody").addEventListener("click", (e) => {
+      const tag = e.target.closest("[data-t]");
+      if (tag) { go({ view: "themes", group: tag.dataset.t, q: "" }); return; }
+      const tr = e.target.closest("tr[data-s]"); if (!tr) return;
+      openChart(d, rows.find((s) => s.s === tr.dataset.s), rows);
+    });
+    const cp = $("copyTv");
+    if (cp) cp.addEventListener("click", async () => {
+      const txt = rows.map(tvSymbol).join(",");
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
+      }
+      cp.textContent = ok ? `Copied ${rows.length} symbols` : "Copy failed";
+      setTimeout(() => { if (cp.isConnected) cp.textContent = "Copy for TradingView"; }, 2200);
+    });
+    const ld = $("leadOnly");
+    if (ld) ld.addEventListener("change", (e) => { S.lead = e.target.checked; store.set("mp.lead", S.lead ? "1" : "0"); rerender(); });
+  }
+  const leadToggle = () => `<label class="chk" title="Show only stocks with RS 3M of ${STRONG} or above"><input type="checkbox" id="leadOnly" ${S.lead ? "checked" : ""}> RS 3M ${STRONG}+ only</label>`;
+  const copyBtn = (n) => n ? `<button class="ghost" id="copyTv" title="Copies the list as EXCHANGE:SYMBOL, ready to import into a TradingView watchlist">Copy for TradingView</button>` : "";
+
+  function renderStocks(d) {
+    const { groups } = groupsFor(d, S.view);
+    const g = groups.find((x) => x.key === S.group);
+    if (!g) { S.group = null; return renderGroups(d); }
+    const isTh = S.view === "themes";
+    let rows = sortBy(g.stocks, S.sSort);
+    if (S.lead) rows = rows.filter((s) => (s.r3 ?? 0) >= STRONG);
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
@@ -497,18 +557,45 @@
           <span class="chip"><b>${g.n}</b> ${isTh && g.nAll !== g.n ? `core of <b>${g.nAll}</b>` : "stocks"}</span>
         </div>
       </div>
-      <div class="card"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+      <div class="toolbar">${leadToggle()}<span class="grow"></span>${S.lead ? `<span class="note">${rows.length} of ${g.stocks.length} shown</span>` : ""}${copyBtn(rows.length)}</div>
+      ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
-    $("st").querySelector("thead").addEventListener("click", (e) => {
-      const t = e.target.closest("th"); if (!t) return;
-      const k = t.dataset.k;
-      S.sSort = { k, d: S.sSort.k === k ? -S.sSort.d : (k === "s" ? 1 : -1) };
-      renderStocks(d);
+    wireStockTable(d, rows, () => renderStocks(d));
+  }
+
+  // every rated stock, with filters: a leaders list across the whole market
+  function valSteps(d) { return d.currency === "INR" ? [0, 1, 5, 25, 100] : [0, 5, 20, 100, 500]; }
+  function renderAll(d) {
+    const q = S.q.trim().toUpperCase();
+    let rows = d.stocks.filter((s) => (s.r3 ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal &&
+      (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
+        stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
+    rows = sortBy(rows, S.sSort);
+    const total = rows.length;
+    const page = rows.slice(0, S.shown);
+    const vu = esc(d.valueUnit);
+    $("view").innerHTML = `
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Filter by symbol, name, theme or industry…" value="${esc(S.q)}">
+        <span class="lbl">RS 3M at least</span>
+        <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
+        <span class="lbl">Avg 50D value at least</span>
+        <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
+        <span class="grow"></span>
+        <span class="note">${total.toLocaleString()} stocks${total > page.length ? `, first ${page.length} shown` : ""}</span>
+        ${copyBtn(page.length)}
+      </div>
+      ${stockTable(d, page)}
+      ${total > page.length ? `<div class="more"><button class="ghost" id="more">Show ${Math.min(200, total - page.length)} more</button></div>` : ""}`;
+    $("q").addEventListener("input", (e) => {
+      S.q = e.target.value; S.shown = 200;
+      const pos = e.target.selectionStart; renderAll(d);
+      const q2 = $("q"); q2.focus(); q2.setSelectionRange(pos, pos);
     });
-    $("st").querySelector("tbody").addEventListener("click", (e) => {
-      const tr = e.target.closest("tr[data-s]"); if (!tr) return;
-      openChart(d, g.stocks.find((s) => s.s === tr.dataset.s), rows);
-    });
+    $("fRs").addEventListener("change", (e) => { S.fRs = Number(e.target.value); store.set("mp.fRs", S.fRs); S.shown = 200; renderAll(d); });
+    $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); S.shown = 200; renderAll(d); });
+    if ($("more")) $("more").addEventListener("click", () => { S.shown += 200; renderAll(d); });
+    wireStockTable(d, page, () => renderAll(d));
   }
 
   let renderSeq = 0;
@@ -529,7 +616,8 @@
       throw e;
     }
     renderHeader(d);
-    S.group ? renderStocks(d) : renderGroups(d);
+    if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
+    else S.group ? renderStocks(d) : renderGroups(d);
   }
 
   // ---------------------------------------------------------------- navigation (hash: #market/view/group)
@@ -539,7 +627,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (v === "sectors" || v === "industries" || v === "themes") S.view = v;
+    if (["sectors", "industries", "themes", "stocks"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -558,7 +646,7 @@
   });
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    go({ view: b.dataset.v, group: null, q: "" });
+    go({ view: b.dataset.v, group: null, q: "", shown: 200 });
   });
 
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
@@ -763,18 +851,23 @@
       if (r >= 0) scored.push([r, -(s.v || 0), s]);
     }
     scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return scored.slice(0, 8).map((x) => x[2]);
+    const stocks = scored.slice(0, 8).map((x) => x[2]);
+    const themes = Q.length < 3 ? [] : (d.themes || []).filter((t) => t.name.toUpperCase().includes(Q)).slice(0, 3).map((t) => ({ theme: t }));
+    return themes.concat(stocks);
   }
   function showResults() {
     const box = $("gres");
     if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${S.market === "us" ? "US" : "India"} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
-    box.innerHTML = gResults.map((s, i) => `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
+    box.innerHTML = gResults.map((s, i) => s.theme
+      ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.theme.name)}</span><span class="note">${esc(s.theme.group)}</span></button>`
+      : `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
     box.hidden = false;
   }
   function pickResult(i) {
     const s = gResults[i]; if (!s) return;
+    if (s.theme) { hideResults(); $("gsearch").value = ""; $("gsearch").blur(); go({ view: "themes", group: s.theme.id, q: "" }); return; }
     hideResults(); $("gsearch").value = ""; $("gsearch").blur();
-    openChart(S.data[S.market], s, gResults.slice());
+    openChart(S.data[S.market], s, gResults.filter((x) => !x.theme));
   }
   $("gsearch").addEventListener("input", (e) => { gResults = searchStocks(e.target.value); gSel = 0; showResults(); });
   $("gsearch").addEventListener("focus", (e) => { if (e.target.value) showResults(); });
