@@ -106,9 +106,14 @@
   .mhead .cls { color: var(--muted); font-size: 12px; line-height: 1.6; }
   .mhead .x { margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--muted); }
   .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
-  #chartArea { height: 520px; min-height: 320px; position: relative; }
+  .mhead, #chartLegend, .mfoot { flex-shrink: 0; }
+  .mcharts { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .pane { position: relative; border-bottom: 1px solid var(--line); }
+  .pane:last-child { border-bottom: 0; }
+  .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; pointer-events: none; }
+  .carea { height: calc((96vh - 210px) / 2); min-height: 240px; }
   #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: #3b4250; font-family: var(--mono); line-height: 1.6; min-height: 44px; }
-  .mfoot .tf { font-weight: 700; font-size: 12px; color: var(--ink); background: #eceef1; border-radius: 6px; padding: 5px 10px; }
+
   .mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
   .mfoot a { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px; }
 
@@ -118,9 +123,8 @@
     th, td { padding: 9px 10px; }
     .nm { max-width: 150px; }
     .br .bar { width: 50px; }
-    #chartArea { height: 52vh; }
+    .carea { height: 42vh; min-height: 220px; }
     .mfoot { padding: 8px 10px; }
-    .mfoot .seg button { padding: 5px 8px; }
     .mfoot a { margin-left: 0; width: 100%; }
     #chartLegend { font-size: 11px; padding: 6px 10px 2px; }
     .crumb .chips { margin-left: 0; }
@@ -166,16 +170,12 @@
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
     <div id="chartLegend"></div>
-    <div id="chartArea"></div>
+    <div class="mcharts">
+      <div class="pane"><div class="ptitle">Zoomed out · daily · 436 bars</div><div class="carea" id="chartOut"></div></div>
+      <div class="pane"><div class="ptitle">Zoomed in · daily · 205 bars</div><div class="carea" id="chartIn"></div></div>
+    </div>
     <div class="mfoot">
-      <span class="tf">Daily</span>
-      <div class="seg" id="rangeSeg">
-        <button data-b="63">3M</button>
-        <button data-b="126">6M</button>
-        <button data-b="180">180 bars</button>
-        <button data-b="252">1Y</button>
-        <button data-b="400">All</button>
-      </div>
+      <span class="note"><span style="color:#FF6D00;font-weight:700">━</span> SMA 30 · hover a candle for its values</span>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
     </div>
   </div>
@@ -446,9 +446,9 @@
     go({ view: b.dataset.v, group: null, q: "" });
   });
 
-  // ---------------------------------------------------------------- chart (our own daily candles)
-  const DEFAULT_BARS = 180;
-  const MAS = [[10, "#16a34a"], [20, "#f59e0b"], [50, "#2563eb"], [200, "#9333ea"]];
+  // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
+  const ZOOM_OUT_BARS = 436, ZOOM_IN_BARS = 205;
+  const UP = "#089981", DOWN = "#F23645", SMA_COLOR = "#FF6D00", SMA_LEN = 30;
   let libReady = null;
   function loadLib() {
     if (!libReady) libReady = new Promise((resolve, reject) => {
@@ -486,82 +486,82 @@
     const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));
     return JSON.parse(await new Response(stream).text());
   }
-  function sma(close, n) {
-    const out = []; let sum = 0;
-    for (let i = 0; i < close.length; i++) {
-      sum += close[i]; if (i >= n) sum -= close[i - n];
-      if (i >= n - 1) out.push({ i, v: sum / n });
+  function smaArr(vals, n) {
+    const out = new Array(vals.length).fill(null); let sum = 0;
+    for (let i = 0; i < vals.length; i++) {
+      sum += vals[i]; if (i >= n) sum -= vals[i - n];
+      if (i >= n - 1) out[i] = sum / n;
     }
     return out;
   }
+  function money(v, currency) {
+    if (v == null) return "–";
+    return currency === "INR" ? `₹${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
+  }
 
-  let chart = null, chartBars = 0, chartData = null;
+  let charts = [], chartData = null, chartCur = "USD";
   function fmtVol(v) { return v >= 1e7 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? (v / 1e3).toFixed(0) + "K" : String(v); }
   function setLegend(i) {
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const prev = i > 0 ? k.c[i - 1] : k.o[i];
     const chg = prev ? (k.c[i] / prev - 1) * 100 : 0;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    const ma = MAS.map(([n, col]) => {
-      if (i < n - 1) return "";
-      let s = 0; for (let j = i - n + 1; j <= i; j++) s += k.c[j];
-      return `<span style="color:${col}">MA${n} ${num(s / n, 2)}</span>`;
-    }).join(" ");
-    $("chartLegend").innerHTML = `<b>D</b> · ${d} &nbsp; O ${num(k.o[i], 2)} H ${num(k.h[i], 2)} L ${num(k.l[i], 2)} C ${num(k.c[i], 2)}
-      <span class="${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span> &nbsp; Vol ${fmtVol(k.v[i])}<br>${ma}`;
+    const s30 = k.sma[i];
+    $("chartLegend").innerHTML = `${d} &nbsp; O ${num(k.o[i], 2)} H ${num(k.h[i], 2)} L ${num(k.l[i], 2)} C ${num(k.c[i], 2)}
+      <span class="${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span> &nbsp; Vol ${fmtVol(k.v[i])}
+      &nbsp; <span style="color:${SMA_COLOR}">SMA 30 ${s30 == null ? "–" : num(s30, 2)}</span>
+      &nbsp; <span style="color:#2962FF">Avg turnover (50 day) ${money(k.tov[i], chartCur)}</span>`;
   }
-  function setRange(bars) {
-    chartBars = bars;
-    document.querySelectorAll("#rangeSeg button").forEach((b) => b.classList.toggle("on", Number(b.dataset.b) === bars));
-    if (!chart || !chartData) return;
-    const n = chartData.c.length;
-    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 3 });
+  function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
+
+  function makeChart(el, k, bars) {
+    const LC = window.LightweightCharts;
+    const ch = LC.createChart(el, {
+      autoSize: true,
+      layout: { background: { color: "#ffffff" }, textColor: "#131722", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 11 },
+      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      rightPriceScale: { borderColor: "#E0E3EB", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
+      timeScale: { borderColor: "#E0E3EB", rightOffset: 4 },
+      crosshair: { mode: LC.CrosshairMode.Normal },
+    });
+    const time = (i) => k.t[i] * 86400;
+    const candles = ch.addCandlestickSeries({
+      upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false,
+    });
+    candles.setData(k.c.map((c, i) => ({ time: time(i), open: k.o[i], high: k.h[i], low: k.l[i], close: c })));
+    const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
+    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(8,153,129,.55)" : "rgba(242,54,69,.55)" })));
+    const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+    const n = k.c.length;
+    ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 4 });
+    ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? n - 1 : Math.round(p.logical)));
+    return ch;
   }
-  function destroyChart() { if (chart) { chart.remove(); chart = null; } chartData = null; }
 
   async function drawChart(m, s) {
-    destroyChart();
-    $("chartArea").innerHTML = `<div class="empty">Loading chart…</div>`;
+    destroyCharts();
+    chartCur = (S.data[m] || {}).currency || "USD";
+    $("chartLegend").innerHTML = "";
+    $("chartOut").innerHTML = $("chartIn").innerHTML = `<div class="empty">Loading chart…</div>`;
     let k;
     try {
       [k] = await Promise.all([loadCandles(m, s.s), loadLib()]);
     } catch (e) {
       if (S.chartStock !== s) return;
-      $("chartArea").innerHTML = `<div class="empty">${e.message === "nochart" || e.message === "nocharts"
+      $("chartOut").innerHTML = `<div class="empty">${e.message === "nochart" || e.message === "nocharts"
         ? "Chart data for this stock arrives with the next nightly update." : "Couldn't load the chart."} Use the link below to open it on TradingView.</div>`;
+      $("chartIn").innerHTML = "";
       return;
     }
     if (S.chartStock !== s) return;
+    k.sma = smaArr(k.c, SMA_LEN);
+    k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
     chartData = k;
-    $("chartArea").innerHTML = "";
-    const LC = window.LightweightCharts;
-    chart = LC.createChart($("chartArea"), {
-      autoSize: true,
-      layout: { background: { color: "#ffffff" }, textColor: "#3b4250", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },
-      grid: { vertLines: { color: "#f2f3f5" }, horzLines: { color: "#f2f3f5" } },
-      rightPriceScale: { borderColor: "#e6e8ec", scaleMargins: { top: 0.08, bottom: 0.24 } },
-      timeScale: { borderColor: "#e6e8ec", rightOffset: 3, barSpacing: 6 },
-      crosshair: { mode: LC.CrosshairMode.Normal },
-    });
-    const time = (i) => k.t[i] * 86400;
-    const candles = chart.addCandlestickSeries({
-      upColor: "#0f8a4f", downColor: "#c2362b", borderVisible: false, wickUpColor: "#0f8a4f", wickDownColor: "#c2362b",
-      priceLineVisible: false,
-    });
-    candles.setData(k.c.map((c, i) => ({ time: time(i), open: k.o[i], high: k.h[i], low: k.l[i], close: c })));
-    const vol = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
-    chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(15,138,79,.35)" : "rgba(194,54,43,.35)" })));
-    for (const [n, color] of MAS) {
-      const line = chart.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-      line.setData(sma(k.c, n).map(({ i, v }) => ({ time: time(i), value: v })));
-    }
-    chart.subscribeCrosshairMove((p) => {
-      if (!p || p.logical == null) return setLegend(k.c.length - 1);
-      setLegend(Math.round(p.logical));
-    });
+    $("chartOut").innerHTML = $("chartIn").innerHTML = "";
+    charts = [makeChart($("chartOut"), k, ZOOM_OUT_BARS), makeChart($("chartIn"), k, ZOOM_IN_BARS)];
     setLegend(k.c.length - 1);
-    setRange(DEFAULT_BARS);
   }
 
   function openChart(d, s) {
@@ -585,15 +585,11 @@
     $("modal").classList.remove("open");
     document.body.style.overflow = "";
     S.chartStock = null;
-    destroyChart();
-    $("chartArea").innerHTML = "";
+    destroyCharts();
+    $("chartOut").innerHTML = $("chartIn").innerHTML = "";
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeChart(); });
-  $("rangeSeg").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    setRange(Number(b.dataset.b));
-  });
 
   // ---------------------------------------------------------------- unlock
   async function unlock(pw, remember) {

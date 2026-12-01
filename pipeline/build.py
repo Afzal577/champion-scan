@@ -66,8 +66,8 @@ STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
 # RS windows in trading days
 WINDOWS = {"r3": 63, "r6": 126, "r12": 252}
 
-HISTORY_BARS = 420          # daily bars per stock: 180 on screen + 200-day MA + spare (costs 1 credit regardless)
-CHART_BARS = 400            # daily bars saved for each stock's chart
+HISTORY_BARS = 480          # daily bars per stock: zoomed-out chart (436) + SMA 30 warm-up + spare (costs 1 credit regardless)
+CHART_BARS = 470            # daily bars saved for each stock's chart
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
 
