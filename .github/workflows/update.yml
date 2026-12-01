@@ -88,7 +88,15 @@ jobs:
         run: |
           mkdir -p _site/data
           cp site/index.html _site/
+          cp -r site/vendor _site/vendor
           touch _site/.nojekyll
+          for m in us in; do
+            if [ -d "state/charts_$m" ]; then
+              mkdir -p _site/data/charts
+              cp -r "state/charts_$m" "_site/data/charts/$m"
+              echo "charts $m: $(ls "state/charts_$m" | wc -l) files"
+            fi
+          done
           for m in us in; do
             if [ -f "state/$m.enc.json" ]; then
               cp "state/$m.enc.json" _site/data/
@@ -98,6 +106,7 @@ jobs:
             fi
           done
           ls -la _site/data
+          du -sh _site
 
       - uses: actions/upload-pages-artifact@v5
         with:

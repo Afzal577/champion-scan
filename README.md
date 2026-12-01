@@ -29,6 +29,6 @@ A stock is "rated" if it's priced at $1 or more and trades at least $1M a day (U
 ## Notes
 
 - Sector and industry labels are fetched once per stock and refreshed every 120 days. Newly listed stocks get labelled on the next run.
-- The chart is TradingView's free widget, so it loads TradingView's own data for the ticker.
+- Charts are drawn from the same Twelve Data daily prices (400 days per stock), using TradingView's open-source Lightweight Charts library (Apache 2.0, see site/vendor). They open on the daily timeframe with 180 bars.
 - Market cap is not included because it isn't available on the Grow plan.
 - To test locally without an API key, run `python tests/mock_td.py` and point the builder at it with `TD_BASE_URL=http://127.0.0.1:8765` and `TWELVEDATA_API_KEY=test`.

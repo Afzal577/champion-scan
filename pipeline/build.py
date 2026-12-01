@@ -66,7 +66,8 @@ STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
 # RS windows in trading days
 WINDOWS = {"r3": 63, "r6": 126, "r12": 252}
 
-HISTORY_BARS = 300          # daily bars requested per stock (costs 1 credit regardless)
+HISTORY_BARS = 420          # daily bars per stock: 180 on screen + 200-day MA + spare (costs 1 credit regardless)
+CHART_BARS = 400            # daily bars saved for each stock's chart
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
 
@@ -205,9 +206,12 @@ def fetch_prices(stocks):
                 dates = [v["datetime"][:10] for v in values]
                 close = np.array([float(v["close"]) for v in values])
                 vol = np.array([float(v.get("volume") or 0) for v in values])
+                opn = np.array([float(v.get("open") or v["close"]) for v in values])
+                high = np.array([float(v.get("high") or v["close"]) for v in values])
+                low = np.array([float(v.get("low") or v["close"]) for v in values])
             except (KeyError, ValueError, TypeError):
                 continue
-            out[sym] = {"dates": dates, "close": close, "volume": vol}
+            out[sym] = {"dates": dates, "close": close, "volume": vol, "open": opn, "high": high, "low": low}
     if forbidden:
         log(f"  {forbidden} symbols were not available on this plan")
     log(f"Prices loaded for {len(out)} of {len(stocks)} stocks")
@@ -326,18 +330,71 @@ def update_profiles(market, rows, stocks, profiles, minutes):
     return profiles
 
 
-def encrypt(payload_bytes, password):
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+ITERATIONS = 250_000
 
-    salt = os.urandom(16)
+
+def b64(b):
+    return base64.b64encode(b).decode()
+
+
+def derive_key(password, salt, iterations=ITERATIONS):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations).derive(password.encode())
+
+
+def seal(key, payload_bytes):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     iv = os.urandom(12)
-    iterations = 250_000
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations).derive(password.encode())
-    ct = AESGCM(key).encrypt(iv, gzip.compress(payload_bytes), None)
-    b64 = lambda b: base64.b64encode(b).decode()
-    return {"v": 1, "iter": iterations, "salt": b64(salt), "iv": b64(iv), "data": b64(ct)}
+    return iv, AESGCM(key).encrypt(iv, gzip.compress(payload_bytes), None)
+
+
+def encrypt(payload_bytes, password):
+    salt = os.urandom(16)
+    iv, ct = seal(derive_key(password, salt), payload_bytes)
+    return {"v": 1, "iter": ITERATIONS, "salt": b64(salt), "iv": b64(iv), "data": b64(ct)}
+
+
+def chart_file_name(sym):
+    """Safe file name for a ticker (M&M -> M~26M). The page uses the same rule."""
+    return "".join(c if (c.isascii() and (c.isalnum() or c in "_-")) else "~%02x" % ord(c) for c in sym) + ".json"
+
+
+def write_charts(market, rows, prices, password, encrypted=True):
+    """One small file per rated stock with its last CHART_BARS daily candles."""
+    import shutil
+    final_dir = os.path.join(STATE_DIR, f"charts_{market}")
+    tmp_dir = final_dir + "_new"
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    os.makedirs(tmp_dir)
+    epoch = dt.date(1970, 1, 1)
+    salt = os.urandom(16)
+    key = derive_key(password, salt) if encrypted else None
+    with open(os.path.join(tmp_dir, "key.json"), "w") as f:
+        json.dump({"v": 1, "iter": ITERATIONS, "salt": b64(salt), "encrypted": encrypted}, f)
+    for r in rows:
+        p = prices[r["s"]]
+        n = min(CHART_BARS, len(p["close"]))
+        sl = slice(len(p["close"]) - n, None)
+        payload = {
+            "t": [(dt.date.fromisoformat(d) - epoch).days for d in p["dates"][sl]],
+            "o": [round(float(x), 2) for x in p["open"][sl]],
+            "h": [round(float(x), 2) for x in p["high"][sl]],
+            "l": [round(float(x), 2) for x in p["low"][sl]],
+            "c": [round(float(x), 2) for x in p["close"][sl]],
+            "v": [int(x) for x in p["volume"][sl]],
+        }
+        body = json.dumps(payload, separators=(",", ":")).encode()
+        if encrypted:
+            iv, ct = seal(key, body)
+            out = {"iv": b64(iv), "data": b64(ct)}
+        else:
+            out = payload
+        with open(os.path.join(tmp_dir, chart_file_name(r["s"])), "w") as f:
+            json.dump(out, f, separators=(",", ":"))
+    shutil.rmtree(final_dir, ignore_errors=True)
+    os.rename(tmp_dir, final_dir)
+    log(f"Wrote {len(rows)} chart files to {final_dir}")
 
 
 def main():
@@ -390,6 +447,8 @@ def main():
         out_path = os.path.join(STATE_DIR, f"{args.market}.enc.json")
         with open(out_path, "w") as f:
             json.dump(encrypt(body, password), f)
+
+    write_charts(args.market, rows, prices, password, encrypted=not args.no_encrypt)
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")
