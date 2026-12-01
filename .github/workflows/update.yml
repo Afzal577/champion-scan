@@ -73,6 +73,7 @@ jobs:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           TD_CREDITS_PER_MIN: "360"
+          DUMP_UNTAGGED: "1"
         run: |
           set -e
           if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
@@ -95,6 +96,7 @@ jobs:
           mkdir -p _site/data
           cp site/index.html _site/
           cp -r site/vendor _site/vendor
+          cp -r site/img _site/img
           touch _site/.nojekyll
           for m in us in; do
             if [ -d "state/charts_$m" ]; then

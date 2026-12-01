@@ -3,3 +3,7 @@ _site/
 __pycache__/
 *.pyc
 .env
+# theme data is committed only in sealed (encrypted) form
+data/themes_*.json
+!data/themes_*.sealed.json
+tools/*raw*

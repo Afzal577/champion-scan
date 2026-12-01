@@ -330,6 +330,139 @@ def update_profiles(market, rows, stocks, profiles, minutes):
     return profiles
 
 
+
+# ----------------------------------------------------------------------------
+# Themes
+# ----------------------------------------------------------------------------
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NAME_DROP = {"INC", "CORP", "CORPORATION", "CO", "COMPANY", "LTD", "LIMITED", "PLC", "HOLDINGS", "HOLDING", "HLDGS",
+             "GROUP", "THE", "SA", "NV", "AG", "AB", "SE", "ADR", "SPON", "SPONSORED", "CLASS", "CL", "A", "B", "C",
+             "INTL", "INTERNATIONAL", "ORD", "SHS", "REG", "THE", "AND", "OF", "N", "V", "S"}
+
+
+def name_key(name):
+    words = "".join(ch if ch.isalnum() else " " for ch in (name or "").upper()).split()
+    words = [w for w in words if w not in NAME_DROP]
+    return words[:2]
+
+
+THEME_KEY = os.path.join(STATE_DIR, "theme_key.pem")
+
+
+def ensure_theme_key():
+    """Private key for the sealed theme files. Kept only in the run's private cache (state/).
+    The public half is printed in the log so new theme files can be sealed for it."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    if os.path.exists(THEME_KEY):
+        key = serialization.load_pem_private_key(open(THEME_KEY, "rb").read(), password=None)
+    else:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+        with open(THEME_KEY, "wb") as f:
+            f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+        log("Created a new theme key; theme files must be sealed for the public key below")
+    pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    print("THEME_PUBLIC_KEY_BEGIN\n" + pub.decode().strip() + "\nTHEME_PUBLIC_KEY_END", flush=True)
+    return key
+
+
+def unseal(path, key):
+    import hashlib
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    box = json.load(open(path))
+    pub = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    if box.get("fp") != hashlib.sha256(pub).hexdigest()[:16]:
+        log(f"{os.path.basename(path)} was sealed for a different key; re-seal it for the current public key")
+        return None
+    aes = key.decrypt(base64.b64decode(box["k"]), padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    plain = AESGCM(aes).decrypt(base64.b64decode(box["iv"]), base64.b64decode(box["data"]), None)
+    return json.loads(gzip.decompress(plain))
+
+
+def load_theme_defs(market):
+    """Returns [{id, name, group, members: [(symbol, ibkr_name, isin, core)]}].
+    Source: data/themes_<market>.sealed.json (encrypted) or a plain local copy for testing."""
+    plain = os.path.join(ROOT, "data", f"themes_{market}.json")
+    sealed = os.path.join(ROOT, "data", f"themes_{market}.sealed.json")
+    data = None
+    if os.path.exists(plain):
+        data = json.load(open(plain))
+    elif os.path.exists(sealed):
+        try:
+            data = unseal(sealed, ensure_theme_key())
+        except Exception as e:  # never let themes stop the price update
+            log(f"Could not open {os.path.basename(sealed)}: {e}")
+    else:
+        ensure_theme_key()
+    if not data:
+        return []
+    return [{"id": t["id"], "name": t["name"], "group": t["group"],
+             "members": [(m[0], m[1], m[2], bool(m[3])) for m in t["members"]]} for t in data["themes"]]
+
+
+def match_themes(market, rows, stocks):
+    """Attach theme memberships to rated stocks. Returns the theme list for the page."""
+    defs = load_theme_defs(market)
+    if not defs:
+        return []
+    rated = {r["s"]: i for i, r in enumerate(rows)}
+    by_key = {}
+    for r in rows:
+        k = tuple(name_key(stocks[r["s"]]["name"]))
+        if k:
+            by_key.setdefault(k, []).append(r["s"])
+    by_prefix = {}
+    for sym in rated:
+        by_prefix.setdefault(sym[:9], []).append(sym)
+
+    def resolve(sym, nm, isin):
+        sym = (sym or "").replace(" ", ".")
+        nk = tuple(name_key(nm)) if nm else ()
+        home = isin[:2] if isin else ""
+        if sym in rated:
+            if not nm or home in ("US", "IN") or not nk or tuple(name_key(stocks[sym]["name"]))[:1] == nk[:1]:
+                return sym
+        if market == "in" and len(sym) >= 8:
+            cands = [c for c in by_prefix.get(sym[:9], []) if c.startswith(sym)]
+            if len(cands) == 1:
+                return cands[0]
+        if nk and len(nk) >= 1:
+            cands = by_key.get(nk, [])
+            if len(cands) == 1:
+                return cands[0]
+        return None
+
+    out = []
+    unmatched = 0
+    for d in defs:
+        seen = {}
+        for sym, nm, isin, core in d["members"]:
+            if market == "us" and isin[:2] not in ("US", "") and not isin.startswith("US-"):
+                pass  # foreign listing: only kept if it resolves to a US-listed stock below
+            s = resolve(sym, nm, isin)
+            if s is None:
+                unmatched += 1
+                continue
+            seen[s] = seen.get(s, False) or core
+        if len(seen) < 2:
+            continue
+        ti = len(out)
+        out.append({"id": d["id"], "name": d["name"], "group": d["group"]})
+        for s, core in seen.items():
+            rows[rated[s]].setdefault("th", []).append([ti, 1 if core else 0])
+    tagged = sum(1 for r in rows if r.get("th"))
+    log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
+    if market == "in" and os.environ.get("DUMP_UNTAGGED") == "1":
+        for r in sorted(rows, key=lambda r: -r["v"]):
+            if not r.get("th"):
+                print(f"UNTAGGED|{r['s']}|{stocks[r['s']]['name']}", flush=True)
+    return out
+
+
 ITERATIONS = 250_000
 
 
@@ -427,6 +560,8 @@ def main():
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
 
+    themes = match_themes(args.market, rows, stocks)
+
     payload = {
         "market": args.market,
         "label": cfg["label"],
@@ -435,6 +570,7 @@ def main():
         "asOf": latest,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,
+        "themes": themes,
     }
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 

@@ -107,6 +107,34 @@
   .chip b { color: var(--ink); }
 
   .empty { padding: 40px; text-align: center; color: var(--mute); }
+  .role { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #0A6E51; background: rgba(12,143,105,.12); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
+
+  /* global stock search */
+  .gs { position: relative; flex: 1 1 240px; max-width: 360px; }
+  .gs input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+  .gs input:focus { outline: 2px solid var(--blue-l); border-color: var(--blue); }
+  .gs .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--mute); font-size: 14px; pointer-events: none; }
+  .gs .kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--mute); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+  .gres { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(18,43,69,.12); overflow: hidden; }
+  .gres button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: #fff; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+  .gres button:last-child { border-bottom: 0; }
+  .gres button.sel, .gres button:hover { background: var(--tint); }
+  .gres .nm2 { flex: 1; color: var(--mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* chart popup: themes, related, navigation */
+  .mrow { display: flex; align-items: center; gap: 6px; padding: 6px 18px; border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+  .mrow .lab { font-size: 11px; font-weight: 700; color: var(--mute); margin-right: 2px; }
+  .mrow button { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .mrow button.core { background: var(--tint2); }
+  .mrow button:hover { border-color: var(--blue); }
+  .mrow button .rsx { font-size: 11px; margin-left: 4px; color: var(--body); font-weight: 600; }
+  .mrow button .why { font-size: 10px; color: var(--mute); margin-left: 4px; font-weight: 500; }
+  .mrow .none { font-size: 12px; color: var(--mute); }
+  .mnav { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+  .mnav button { border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 16px; color: var(--blue-d); }
+  .mnav button:disabled { opacity: .35; cursor: default; }
+  .mnav .pos { font-size: 12px; color: var(--mute); min-width: 52px; text-align: center; }
+  .mhead .x { margin-left: 0; }
 
   /* chart modal */
   #modal { position: fixed; inset: 0; background: rgba(18,43,69,.35); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
@@ -143,6 +171,10 @@
     .mfoot a { margin-left: 0; width: 100%; }
     #chartLegend { font-size: 11px; padding: 6px 12px 2px; }
     .crumb .chips { margin-left: 0; }
+    .gs { order: 5; flex-basis: 100%; max-width: none; }
+    .gs .kbd { display: none; }
+    .mrow { padding: 6px 12px; }
+    .mnav .pos { display: none; }
     .toolbar input[type=search] { min-width: 0; width: 100%; }
   }
 </style>
@@ -171,13 +203,15 @@
         <button data-m="us">US</button>
         <button data-m="in">India</button>
       </div>
+      <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search any stock"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
       <div class="meta" id="meta"></div>
     </header>
-    <p class="sub">Relative strength and breadth by sector and industry. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
+    <p class="sub">Relative strength and breadth by sector, industry and theme. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
       <button data-v="industries">Industries</button>
+      <button data-v="themes">Themes</button>
     </div>
 
     <div id="view"></div>
@@ -187,13 +221,15 @@
 <div id="modal" role="dialog" aria-modal="true">
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
+    <div class="mrow" id="mtags"></div>
+    <div class="mrow" id="mrel"></div>
     <div id="chartLegend"></div>
     <div class="mcharts">
       <div class="pane"><div class="ptitle">Zoomed out · daily · 436 bars</div><div class="carea" id="chartOut"></div></div>
       <div class="pane"><div class="ptitle">Zoomed in · daily · 205 bars</div><div class="carea" id="chartIn"></div></div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · hover a candle for its values</span>
+      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · hover a candle for its values · ← → previous / next stock</span>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
     </div>
   </div>
@@ -214,13 +250,15 @@
     password: null,
     data: {},                     // market -> payload
     market: store.get("mp.market") || "us",
-    view: "industries",           // sectors | industries
+    view: store.get("mp.view") || "industries", // sectors | industries | themes
+    coreOnly: store.get("mp.core") !== "0",   // theme RS / breadth from core members only
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
     q: "",
     gSort: { k: "r3", d: -1 },
     sSort: { k: "r3", d: -1 },
     chartStock: null,
+    navList: [], navIdx: 0,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -255,7 +293,31 @@
   }
 
   // ---------------------------------------------------------------- groups
+  function themeGroups(d) {
+    const map = new Map();
+    (d.themes || []).forEach((t) => map.set(t.id, { key: t.id, name: t.name, sec: t.group, stocks: [], core: new Set() }));
+    for (const s of d.stocks) for (const [ti, c] of (s.th || [])) {
+      const t = d.themes[ti]; const g = t && map.get(t.id); if (!g) continue;
+      g.stocks.push(s); if (c) g.core.add(s.s);
+    }
+    const out = [];
+    for (const g of map.values()) {
+      if (g.stocks.length < 2) continue;
+      const basis = S.coreOnly && g.core.size >= 2 ? g.stocks.filter((s) => g.core.has(s.s)) : g.stocks;
+      g.n = basis.length; g.nAll = g.stocks.length;
+      for (const [k] of WIN) {
+        const v = basis.map((s) => s[k]).filter((x) => x != null);
+        g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        g["b" + k] = v.length ? (100 * v.filter((x) => x >= STRONG).length) / v.length : null;
+      }
+      out.push(g);
+    }
+    const untagged = d.stocks.filter((s) => !(s.th && s.th.length)).length;
+    return { groups: out, unlabelled: untagged };
+  }
+
   function groupsFor(d, view) {
+    if (view === "themes") return themeGroups(d);
     const map = new Map();
     let unlabelled = 0;
     for (const s of d.stocks) {
@@ -298,6 +360,32 @@
   const breadthCell = (v) => v == null ? "·" :
     `<span class="br"><span class="bar"><i style="width:${v.toFixed(0)}%"></i></span><b>${v.toFixed(0)}%</b></span>`;
 
+  function stockThemes(d, s) {
+    return (s.th || []).map(([ti, c]) => ({ t: d.themes[ti], core: !!c })).filter((x) => x.t)
+      .sort((a, b) => (b.core - a.core) || a.t.name.localeCompare(b.t.name));
+  }
+  function tagsHtml(d, s, max = 3) {
+    const ts = stockThemes(d, s); if (!ts.length) return "";
+    const shown = ts.slice(0, max).map((x) => `<span class="tag ${x.core ? "core" : ""}">${esc(x.t.name)}</span>`).join("");
+    return `<span class="tags">${shown}${ts.length > max ? `<span class="tag">+${ts.length - max}</span>` : ""}</span>`;
+  }
+  function related(d, s, n = 14) {
+    const mine = new Map((s.th || []).map(([ti, c]) => [ti, c]));
+    const out = [];
+    for (const o of d.stocks) {
+      if (o === s) continue;
+      let sc = 0, why = null, best = 0;
+      for (const [ti, c] of (o.th || [])) if (mine.has(ti)) {
+        const w = mine.get(ti) && c ? 3 : 2; sc += w;
+        if (w > best) { best = w; why = d.themes[ti].name; }
+      }
+      if (s.ind && o.ind === s.ind) { sc += 1.5; if (!why) why = o.ind; }
+      if (sc > 0) out.push({ o, sc, why });
+    }
+    out.sort((a, b) => (b.sc - a.sc) || ((b.o.r3 ?? -1) - (a.o.r3 ?? -1)));
+    return out.slice(0, n);
+  }
+
   function th(label, key, sort, cls = "") {
     const on = sort.k === key;
     return `<th data-k="${key}" class="${on ? "sorted" : ""} ${cls}">${label}<span class="arr">${on ? (sort.d < 0 ? "↓" : "↑") : ""}</span></th>`;
@@ -324,29 +412,32 @@
     let rows = q ? groups.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : groups;
     const sortKey = S.gSort.k === "b" ? "b" + S.bw : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
-    const isInd = S.view === "industries";
+    const isInd = S.view !== "sectors";
+    const isTh = S.view === "themes";
+    const noun = isTh ? "themes" : S.view;
     const bLabel = WIN.find(([k]) => k === S.bw)[1];
 
     const toolbar = `
       <div class="toolbar">
-        <input type="search" id="q" placeholder="Filter ${isInd ? "industries" : "sectors"}…" value="${esc(S.q)}">
+        <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        ${isTh ? `<span class="lbl">Measure</span><div class="seg" id="coreSeg"><button data-c="1" class="${S.coreOnly ? "on" : ""}" title="RS and breadth from the pure plays only">Core stocks</button><button data-c="0" class="${S.coreOnly ? "" : "on"}" title="RS and breadth from every member">All members</button></div>` : ""}
         <span class="grow"></span>
-        <span class="note">${rows.length} ${isInd ? "industries" : "sectors"}${unlabelled ? ` · ${unlabelled} stocks without ${isInd ? "an industry" : "a sector"} label yet` : ""}</span>
+        <span class="note">${rows.length} ${noun}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
       </div>`;
 
     const head = `<tr>
-      ${th(isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
+      ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
       ${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
       ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span></td>
+        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt" title="${isTh ? `${g.n} ${S.coreOnly ? "core" : ""} of ${g.nAll} stocks` : ""}">${g.n}${isTh && g.nAll !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.nAll}</span>` : ""}</span></td>
         <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
         <td>${breadthCell(g["b" + S.bw])}</td>
-      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? "No match." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? "No match." : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
     $("view").innerHTML = toolbar + `<div class="card"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
@@ -359,6 +450,10 @@
     $("bwSeg").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       S.bw = b.dataset.b; store.set("mp.bw", S.bw); renderGroups(d);
+    });
+    if ($("coreSeg")) $("coreSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      S.coreOnly = b.dataset.c === "1"; store.set("mp.core", S.coreOnly ? "1" : "0"); renderGroups(d);
     });
     $("gt").querySelector("thead").addEventListener("click", (e) => {
       const t = e.target.closest("th"); if (!t) return;
@@ -376,6 +471,7 @@
     const { groups } = groupsFor(d, S.view);
     const g = groups.find((x) => x.key === S.group);
     if (!g) { S.group = null; return renderGroups(d); }
+    const isTh = S.view === "themes";
     const rows = sortBy(g.stocks, S.sSort);
     const c = cur(d);
     const head = `<tr>
@@ -384,21 +480,21 @@
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
     const body = rows.map((s) => `
       <tr data-s="${esc(s.s)}">
-        <td><span class="sym">${esc(s.s)}</span><span class="nm">${esc(s.n)}</span></td>
+        <td><span class="sym">${esc(s.s)}</span>${isTh && g.core.has(s.s) ? `<span class="role" title="Pure play">Core</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3)}</td>
         <td>${c}${num(s.c, 2)}</td><td>${pct(s.d1)}</td><td>${num(s.v, 1)}</td>
         <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
       </tr>`).join("");
-    const backLabel = S.view === "industries" ? "Industries" : "Sectors";
+    const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
         <button id="back">← ${backLabel}</button>
-        <h2>${esc(g.name)}</h2>${S.view === "industries" ? `<span class="note">${esc(g.sec)}</span>` : ""}
+        <h2>${esc(g.name)}</h2>${S.view !== "sectors" ? `<span class="note">${esc(g.sec)}</span>` : ""}
         <div class="chips">
           <span class="chip">RS 3M <b>${g.r3 == null ? "·" : g.r3.toFixed(1)}</b></span>
           <span class="chip">RS 6M <b>${g.r6 == null ? "·" : g.r6.toFixed(1)}</b></span>
           <span class="chip">RS 12M <b>${g.r12 == null ? "·" : g.r12.toFixed(1)}</b></span>
           <span class="chip">Breadth ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["b" + S.bw] == null ? "·" : g["b" + S.bw].toFixed(0) + "%"}</b></span>
-          <span class="chip"><b>${g.n}</b> stocks</span>
+          <span class="chip"><b>${g.n}</b> ${isTh && g.nAll !== g.n ? `core of <b>${g.nAll}</b>` : "stocks"}</span>
         </div>
       </div>
       <div class="card"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
@@ -411,7 +507,7 @@
     });
     $("st").querySelector("tbody").addEventListener("click", (e) => {
       const tr = e.target.closest("tr[data-s]"); if (!tr) return;
-      openChart(d, g.stocks.find((s) => s.s === tr.dataset.s));
+      openChart(d, g.stocks.find((s) => s.s === tr.dataset.s), rows);
     });
   }
 
@@ -443,12 +539,12 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (v === "sectors" || v === "industries") S.view = v;
+    if (v === "sectors" || v === "industries" || v === "themes") S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
     Object.assign(S, change);
-    store.set("mp.market", S.market);
+    store.set("mp.market", S.market); store.set("mp.view", S.view);
     history.pushState({ mp: 1 }, "", hashFromState());
     window.scrollTo(0, 0);
     render();
@@ -457,6 +553,7 @@
 
   $("mktSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.dataset.m === S.market) return;
+    $("gsearch").value = ""; hideResults();
     go({ market: b.dataset.m, group: null, q: "" });
   });
   $("tabs").addEventListener("click", (e) => {
@@ -582,22 +679,59 @@
     setLegend(k.c.length - 1);
   }
 
-  function openChart(d, s) {
+  // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
+  function openChart(d, s, list) {
     if (!s) return;
+    if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
+    else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
     const c = cur(d);
+    const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
       <div><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
       <div><div class="px">${c}${num(s.c, 2)}</div><div>${pct(s.d1)}</div></div>
       <div class="cls">${esc(s.sec || "")}<br>${esc(s.ind || "")}</div>
       <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
-      <button class="x" id="mclose" aria-label="Close">×</button>`;
+      <div class="mnav">
+        <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
+        <span class="pos">${n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : ""}</span>
+        <button id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button>
+        <button class="x" id="mclose" aria-label="Close">×</button>
+      </div>`;
+    const ts = stockThemes(d, s);
+    $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
+      ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Pure play" : "Has exposure"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
+      : `<span class="none">No theme tags for this stock yet${s.ind ? `. Industry: ${esc(s.ind)}` : ""}</span>`);
+    const rel = related(d, s);
+    S.relList = rel.map((r) => r.o);
+    $("mrel").innerHTML = `<span class="lab">Related</span>` + (rel.length
+      ? rel.map((r) => `<button data-s="${esc(r.o.s)}" title="${esc(r.o.n)} · ${esc(r.why || "")}">${esc(r.o.s)}<span class="rsx">${r.o.r3 ?? "·"}</span><span class="why">${esc(r.why || "")}</span></button>`).join("")
+      : `<span class="none">No related stocks found</span>`);
     $("tvlink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s))}`;
-    $("modal").classList.add("open");
-    document.body.style.overflow = "hidden";
+    if (!$("modal").classList.contains("open")) {
+      $("modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
     $("mclose").addEventListener("click", () => closeChart());
+    $("mprev").addEventListener("click", () => stepChart(-1));
+    $("mnext").addEventListener("click", () => stepChart(1));
+    $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
     drawChart(S.market, s);
   }
+  function stepChart(dir) {
+    const n = S.navList.length; if (n < 2 || !S.chartStock) return;
+    S.navIdx = (S.navIdx + dir + n) % n;
+    openChart(S.data[S.market], S.navList[S.navIdx]);
+  }
+  $("mtags").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-t]"); if (!b) return;
+    closeChart(); go({ view: "themes", group: b.dataset.t, q: "" });
+  });
+  $("mrel").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-s]"); if (!b) return;
+    const d = S.data[S.market]; const o = d.stocks.find((x) => x.s === b.dataset.s);
+    if (o) openChart(d, o);
+  });
   function closeChart(silent) {
     if (!$("modal").classList.contains("open")) return;
     $("modal").classList.remove("open");
@@ -607,7 +741,50 @@
     $("chartOut").innerHTML = $("chartIn").innerHTML = "";
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeChart(); });
+  document.addEventListener("keydown", (e) => {
+    const open = $("modal").classList.contains("open");
+    if (e.key === "Escape") { if (open) closeChart(); else hideResults(); return; }
+    if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
+    if (!open && e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("gsearch").focus(); }
+  });
+
+  // ---------------------------------------------------------------- global stock search
+  let gResults = [], gSel = 0;
+  function hideResults() { $("gres").hidden = true; }
+  function searchStocks(q) {
+    const d = S.data[S.market]; if (!d || !q) return [];
+    const Q = q.trim().toUpperCase(); if (!Q) return [];
+    const scored = [];
+    for (const s of d.stocks) {
+      const sym = s.s.toUpperCase(), nm = (s.n || "").toUpperCase();
+      let r = -1;
+      if (sym === Q) r = 0; else if (sym.startsWith(Q)) r = 1; else if (nm.startsWith(Q)) r = 2;
+      else if (sym.includes(Q)) r = 3; else if (nm.includes(Q)) r = 4;
+      if (r >= 0) scored.push([r, -(s.v || 0), s]);
+    }
+    scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return scored.slice(0, 8).map((x) => x[2]);
+  }
+  function showResults() {
+    const box = $("gres");
+    if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${S.market === "us" ? "US" : "India"} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
+    box.innerHTML = gResults.map((s, i) => `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
+    box.hidden = false;
+  }
+  function pickResult(i) {
+    const s = gResults[i]; if (!s) return;
+    hideResults(); $("gsearch").value = ""; $("gsearch").blur();
+    openChart(S.data[S.market], s, gResults.slice());
+  }
+  $("gsearch").addEventListener("input", (e) => { gResults = searchStocks(e.target.value); gSel = 0; showResults(); });
+  $("gsearch").addEventListener("focus", (e) => { if (e.target.value) showResults(); });
+  $("gsearch").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); gSel = Math.min(gSel + 1, gResults.length - 1); showResults(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); gSel = Math.max(gSel - 1, 0); showResults(); }
+    else if (e.key === "Enter") { e.preventDefault(); pickResult(gSel); }
+  });
+  $("gres").addEventListener("mousedown", (e) => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); pickResult(Number(b.dataset.i)); } });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".gs")) hideResults(); });
 
   // ---------------------------------------------------------------- unlock
   async function unlock(pw, remember) {
