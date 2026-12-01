@@ -407,7 +407,10 @@ def load_theme_defs(market):
 def match_themes(market, rows, stocks):
     """Attach theme memberships to rated stocks. Returns the theme list for the page."""
     defs = load_theme_defs(market)
+    dump = market == "in" and os.environ.get("DUMP_UNTAGGED") == "1"
     if not defs:
+        if dump:
+            dump_untagged(rows, stocks)
         return []
     rated = {r["s"]: i for i, r in enumerate(rows)}
     by_key = {}
@@ -446,6 +449,8 @@ def match_themes(market, rows, stocks):
             s = resolve(sym, nm, isin)
             if s is None:
                 unmatched += 1
+                if dump:
+                    print(f"UNMATCHED|{d['id']}|{sym}", flush=True)
                 continue
             seen[s] = seen.get(s, False) or core
         if len(seen) < 2:
@@ -456,11 +461,16 @@ def match_themes(market, rows, stocks):
             rows[rated[s]].setdefault("th", []).append([ti, 1 if core else 0])
     tagged = sum(1 for r in rows if r.get("th"))
     log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
-    if market == "in" and os.environ.get("DUMP_UNTAGGED") == "1":
-        for r in sorted(rows, key=lambda r: -r["v"]):
-            if not r.get("th"):
-                print(f"UNTAGGED|{r['s']}|{stocks[r['s']]['name']}", flush=True)
+    if dump:
+        dump_untagged(rows, stocks)
     return out
+
+
+def dump_untagged(rows, stocks):
+    """One-off helper for theme tagging: symbol and company name only, most liquid first."""
+    for r in sorted(rows, key=lambda r: -(r["v"] or 0)):
+        if not r.get("th"):
+            print(f"UNTAGGED|{r['s']}|{stocks[r['s']]['name']}", flush=True)
 
 
 ITERATIONS = 250_000
