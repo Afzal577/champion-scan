@@ -26,6 +26,7 @@ import datetime as dt
 import gzip
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -157,6 +158,14 @@ def td_get(path, params, credits=1, retries=6):
 # Steps
 # ----------------------------------------------------------------------------
 
+FUND_HINT = re.compile(r"(NIFTY|NIF|NEXT50|SENSEX|GOLD|SILVER|BANK|BNK|BETA|ADD|AXIS|BND|ETF|BEES|LIQUID)")
+
+
+def looks_like_fund(sym, name):
+    """Twelve Data lists some NSE ETFs as common stock; their 'name' is just the symbol."""
+    return name.strip().upper() == sym.upper() and bool(FUND_HINT.search(sym.upper()))
+
+
 def fetch_universe(cfg):
     stocks = {}
     for mic in cfg["mics"]:
@@ -167,7 +176,7 @@ def fetch_universe(cfg):
             if row.get("type") not in STOCK_TYPES:
                 continue
             sym = row.get("symbol")
-            if not sym or sym in stocks:
+            if not sym or sym in stocks or looks_like_fund(sym, row.get("name", "")):
                 continue
             stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
             kept += 1
