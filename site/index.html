@@ -662,7 +662,8 @@
     });
     return libReady;
   }
-  const tvSymbol = (s) => `${s.x}:${s.s}`;
+  // TradingView spells some NSE symbols differently (BAJAJ.AUTO -> BAJAJ_AUTO, M&M -> M_M; no .SM / .IV / .RR suffix)
+  const tvSymbol = (s) => s.x === "NSE" ? `NSE:${s.s.replace(/\.(SM|IV|RR)$/, "").replace(/[.&-]/g, "_")}` : `${s.x}:${s.s.replace(" ", ".")}`;
   const chartFile = (sym) => sym.replace(/[^A-Za-z0-9_-]/g, (c) => "~" + c.charCodeAt(0).toString(16).padStart(2, "0")) + ".json";
 
   const chartKeys = {};

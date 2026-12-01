@@ -73,7 +73,6 @@ jobs:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           TD_CREDITS_PER_MIN: "360"
-          DUMP_UNTAGGED: "1"
         run: |
           set -e
           if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi

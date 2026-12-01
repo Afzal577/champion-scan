@@ -57,7 +57,14 @@ class H(BaseHTTPRequestHandler):
         if q.get("apikey") != "test":
             body = {"code": 401, "message": "bad key", "status": "error"}
         elif u.path == "/stocks":
-            body = {"data": UNIVERSE.get(q.get("mic_code"), []), "status": "ok"}
+            if q.get("exchange") == "NASDAQ":  # like Twelve Data: Nasdaq rows carry tier MIC codes
+                body = {"data": [dict(r, mic_code="XNGS") for r in UNIVERSE["XNAS"]], "status": "ok"}
+            elif q.get("exchange"):
+                body = {"data": [], "status": "ok"}
+            elif q.get("mic_code") == "XNAS":
+                body = {"data": UNIVERSE["XNAS"][:5], "status": "ok"}
+            else:
+                body = {"data": UNIVERSE.get(q.get("mic_code"), []), "status": "ok"}
         elif u.path == "/time_series":
             sym = q["symbol"]
             if sym not in META or sym.endswith("013"):

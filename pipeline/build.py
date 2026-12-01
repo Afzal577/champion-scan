@@ -42,7 +42,9 @@ MARKETS = {
     "us": {
         "label": "US",
         # Twelve Data MIC code -> TradingView exchange prefix
-        "mics": {"XNAS": "NASDAQ", "XNYS": "NYSE", "XASE": "AMEX"},
+        "mics": {"XNGS": "NASDAQ", "XNMS": "NASDAQ", "XNCM": "NASDAQ", "XNAS": "NASDAQ", "XNYS": "NYSE", "XASE": "AMEX"},
+        # Twelve Data files most Nasdaq listings under the tier codes XNGS / XNMS / XNCM, not XNAS
+        "exchanges": {"NASDAQ": "NASDAQ", "NYSE": "NYSE"},
         "currency": "USD",
         "value_divisor": 1e6,   # show average daily traded value in $ millions
         "value_unit": "$M",
@@ -170,6 +172,19 @@ def fetch_universe(cfg):
             stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
             kept += 1
         log(f"Universe {mic}: {len(rows)} listed, {kept} stocks kept")
+    # Safety net: also ask by exchange name, keeping each row's own MIC code
+    for exch, prefix in cfg.get("exchanges", {}).items():
+        data = td_get("/stocks", {"exchange": exch})
+        rows = (data or {}).get("data", []) if isinstance(data, dict) else []
+        kept = 0
+        for row in rows:
+            sym, mic = row.get("symbol"), row.get("mic_code") or ""
+            if row.get("type") not in STOCK_TYPES or not sym or sym in stocks or not mic:
+                continue
+            cfg["mics"].setdefault(mic, prefix)
+            stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
+            kept += 1
+        log(f"Universe {exch} (by exchange name): {len(rows)} listed, {kept} more stocks kept")
     if not stocks:
         raise SystemExit("No stocks returned by Twelve Data /stocks. Check the API key and plan.")
     return stocks
