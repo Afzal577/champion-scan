@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "0 13 * * 1-5"    # India: 18:30 IST / 17:00 Dubai, Mon-Fri
     - cron: "30 22 * * 1-5"   # US: after the New York close, 02:30 Dubai, Mon-Fri
+  push:
+    branches: [main]
+    paths: [".github/run-request.json"]   # commit this file to start a run without the Actions page
   workflow_dispatch:
     inputs:
       market:
@@ -54,6 +57,9 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             m="${{ inputs.market }}"; pm="${{ inputs.profile_minutes }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            m=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('market','both'))")
+            pm=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('profile_minutes',60))")
           elif [ "${{ github.event.schedule }}" = "0 13 * * 1-5" ]; then
             m=in; pm=60
           else
