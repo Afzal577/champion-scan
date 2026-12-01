@@ -5,129 +5,145 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Champion Scan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+  /* Champions Club Design System tokens */
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --ink: #14181f; --muted: #6b7380; --line: #e6e8ec;
-    --accent: #0f766e; --accent-soft: #e6f4f2;
-    --up: #0f8a4f; --up-soft: #e3f5ea; --up-strong: #c6ecd5;
-    --down: #c2362b; --down-soft: #fbe9e7;
-    --amber: #a86400; --amber-soft: #fdf1dc;
-    --radius: 10px;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #FFFFFF; --tint: #F2F9FE; --tint2: #E2F2FD;
+    --blue: #1DA1F2; --blue-d: #0C86D0; --blue-l: #BFE3FB;
+    --ink: #122B45; --body: #3E4B58; --mute: #6E7C8A; --line: #E3EBF2;
+    --up: #0C8F69; --down: #D64550; --chart-red: #C9363E; --warn: #C98309; --ma: #F08A24;
+    --font: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --radius: 12px;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
-  button { font: inherit; cursor: pointer; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+  html, body { margin: 0; background: var(--bg); color: var(--body); font: 500 14px/1.5 var(--font); }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 18px 16px 48px; }
 
   /* lock screen */
-  #lock { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
-  #lock form { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 28px; width: 100%; max-width: 360px; box-shadow: 0 6px 24px rgba(20,24,31,.06); }
-  #lock h1 { margin: 0 0 4px; font-size: 20px; }
-  #lock p { margin: 0 0 18px; color: var(--muted); }
-  #lock input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid var(--line);
-    border-radius: 8px; font-size: 15px; }
-  #lock label.rem { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; color: var(--muted); font-size: 13px; }
-  #lock button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
+  #lock { min-height: 100vh; display: grid; place-items: center; padding: 16px;
+    background: linear-gradient(180deg, var(--tint2) 0%, var(--tint) 40%, #fff 100%); }
+  #lock form { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px;
+    width: 100%; max-width: 380px; box-shadow: 0 6px 18px rgba(18,43,69,.06); }
+  #lock img { width: 170px; display: block; margin-bottom: 20px; }
+  #lock h1 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--ink); }
+  #lock p { margin: 0 0 18px; color: var(--mute); }
+  #lock input[type=password] { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; color: var(--ink); }
+  #lock input[type=password]:focus { outline: 2px solid var(--blue-l); border-color: var(--blue); }
+  #lock label.rem { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; color: var(--mute); font-size: 13px; }
+  #lock button { width: 100%; padding: 12px; border: 0; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 700; letter-spacing: .03em; }
   #lock .err { color: var(--down); font-size: 13px; min-height: 18px; margin-top: 10px; }
 
   /* header */
-  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 6px; }
-  header.top h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
-  header.top h1 .sect { font-weight: 500; color: var(--muted); font-size: 16px; margin-left: 6px; }
-  .seg { display: inline-flex; background: #eceef1; border-radius: 8px; padding: 3px; }
-  .seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; color: var(--muted); font-weight: 600; font-size: 13px; }
-  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .meta { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
-  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  header.top .logo { height: 34px; width: auto; display: block; }
+  header.top .title { display: flex; flex-direction: column; line-height: 1.15; padding-left: 16px; border-left: 1px solid var(--line); }
+  header.top .title b { color: var(--ink); font-size: 18px; font-weight: 700; }
+  header.top .title span { color: var(--blue-d); font-size: 12px; font-weight: 600; }
+  .seg { display: inline-flex; background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 5px 14px; border-radius: 999px; color: var(--body); font-weight: 600; font-size: 13px; }
+  .seg button.on { background: var(--blue); color: #fff; }
+  .meta { color: var(--mute); font-size: 13px; margin-left: auto; text-align: right; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .sub { color: var(--mute); margin: 0 0 14px; font-size: 13px; max-width: 900px; }
 
-  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
-  .tabs button { border: 0; background: none; padding: 8px 0 10px; color: var(--muted); font-weight: 600;
-    letter-spacing: .04em; text-transform: uppercase; font-size: 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .tabs button.on { color: var(--ink); border-color: var(--accent); }
+  .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs button { border: 0; background: none; padding: 8px 0 10px; color: var(--mute); font-weight: 600; font-size: 14px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--ink); border-color: var(--blue); }
 
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
-  .toolbar .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .toolbar input[type=search] { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 200px; background: var(--card); }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 10px; }
+  .toolbar .lbl { color: var(--mute); font-size: 13px; }
+  .toolbar input[type=search] { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; min-width: 220px; background: #fff; color: var(--ink); }
+  .toolbar input[type=search]:focus { outline: 2px solid var(--blue-l); border-color: var(--blue); }
   .toolbar .grow { flex: 1; }
-  .note { color: var(--muted); font-size: 12px; }
+  .note { color: var(--mute); font-size: 12px; }
 
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
-    font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; user-select: none; cursor: pointer; background: #fafbfc; }
+  th { text-align: right; font-size: 12px; color: var(--mute); font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--line);
+    white-space: nowrap; user-select: none; cursor: pointer; background: var(--tint); }
   th:first-child, td:first-child { text-align: left; }
-  th.sorted { color: var(--accent); }
-  th .arr { display: inline-block; width: 10px; }
-  td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th.sorted { color: var(--blue-d); }
+  th .arr { display: inline-block; width: 12px; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--body); }
   tr:last-child td { border-bottom: 0; }
   tbody tr { cursor: pointer; }
-  tbody tr:hover { background: #f8fafb; }
-  .gname { font-weight: 600; }
-  .gsec { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1px; }
-  .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; font-weight: 500; }
-  .sym { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 13px; }
-  .nm { display: block; color: var(--muted); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  tbody tr:hover { background: var(--tint); }
+  .gname { font-weight: 600; color: var(--ink); }
+  .gsec { display: block; font-size: 11px; color: var(--mute); margin-bottom: 1px; }
+  .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 7px; font-weight: 600; }
+  .sym { font-weight: 700; color: var(--blue-d); font-size: 13px; }
+  .nm { display: block; color: var(--mute); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  .tags { display: block; margin-top: 3px; white-space: normal; max-width: 320px; }
+  .tag { display: inline-block; font-size: 10.5px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 6px; margin: 0 4px 2px 0; font-weight: 600; }
+  .tag.core { background: var(--tint2); }
 
-  .rs { display: inline-block; min-width: 38px; text-align: center; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-family: var(--mono); font-size: 13px; }
-  .rs.hi { background: var(--up-strong); color: #0b5e37; }
-  .rs.ok { background: var(--up-soft); color: var(--up); }
-  .rs.mid { background: #f0f1f3; color: #3b4250; }
-  .rs.lo { background: var(--amber-soft); color: var(--amber); }
-  .rs.na { color: #b0b6bf; background: none; }
+  .rs { display: inline-block; min-width: 40px; text-align: center; padding: 2px 7px; border-radius: 8px; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .rs.hi { background: rgba(12,143,105,.16); color: #0A6E51; }
+  .rs.ok { background: rgba(12,143,105,.07); color: var(--up); }
+  .rs.mid { background: var(--tint); color: var(--body); }
+  .rs.lo { background: rgba(201,131,9,.11); color: #9A6406; }
+  .rs.na { color: #A9B4BF; background: none; }
   .pos { color: var(--up); } .neg { color: var(--down); }
 
   .br { display: inline-flex; align-items: center; gap: 8px; }
-  .br .bar { width: 90px; height: 6px; background: #eceef1; border-radius: 4px; overflow: hidden; }
-  .br .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-  .br b { font-weight: 600; min-width: 42px; text-align: right; font-family: var(--mono); font-size: 13px; }
+  .br .bar { width: 90px; height: 6px; background: var(--tint2); border-radius: 4px; overflow: hidden; }
+  .br .bar i { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+  .br b { font-weight: 600; min-width: 42px; text-align: right; font-size: 13px; color: var(--ink); }
 
   .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 2px 0 12px; }
-  .crumb button { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 600; }
-  .crumb h2 { margin: 0; font-size: 18px; }
+  .crumb button { border: 0; background: none; color: var(--blue-d); padding: 0; font-weight: 600; }
+  .crumb h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
   .crumb .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
-  .chip b { color: var(--ink); font-family: var(--mono); }
+  .chip { background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--blue-d); font-weight: 600; }
+  .chip b { color: var(--ink); }
 
-  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  .empty { padding: 40px; text-align: center; color: var(--mute); }
 
   /* chart modal */
-  #modal { position: fixed; inset: 0; background: rgba(15,18,24,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  #modal { position: fixed; inset: 0; background: rgba(18,43,69,.35); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
   #modal.open { display: flex; }
-  .mbox { background: var(--card); border-radius: 14px; width: 100%; max-width: 980px; max-height: 96vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .mbox { background: #fff; border-radius: 16px; width: 100%; max-width: 1000px; max-height: 96vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(18,43,69,.25); }
   .mhead { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; padding: 16px 18px 10px; border-bottom: 1px solid var(--line); }
-  .mhead .t { font-size: 18px; font-weight: 700; font-family: var(--mono); }
-  .mhead .n { color: var(--muted); font-size: 13px; }
-  .mhead .px { font-size: 18px; font-weight: 700; font-family: var(--mono); }
-  .mhead .cls { color: var(--muted); font-size: 12px; line-height: 1.6; }
-  .mhead .x { margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--muted); }
-  .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+  .mhead .t { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .mhead .n { color: var(--mute); font-size: 13px; }
+  .mhead .px { font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mhead .cls { color: var(--mute); font-size: 12px; line-height: 1.6; }
+  .mhead .x { margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--mute); }
+  .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--mute); }
+  .mtags { width: 100%; }
   .mhead, #chartLegend, .mfoot { flex-shrink: 0; }
   .mcharts { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .pane { position: relative; border-bottom: 1px solid var(--line); }
   .pane:last-child { border-bottom: 0; }
-  .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; pointer-events: none; }
-  .carea { height: calc((96vh - 210px) / 2); min-height: 240px; }
-  #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: #3b4250; font-family: var(--mono); line-height: 1.6; min-height: 44px; }
-
+  .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--blue-d); background: rgba(242,249,254,.92); padding: 1px 8px; border-radius: 8px; pointer-events: none; }
+  .carea { height: calc((96vh - 220px) / 2); min-height: 240px; }
+  #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: var(--body); line-height: 1.6; min-height: 44px; font-variant-numeric: tabular-nums; }
   .mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
-  .mfoot a { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px; }
+  .mfoot a { margin-left: auto; color: var(--blue-d); font-weight: 600; text-decoration: none; font-size: 13px; }
 
   @media (max-width: 640px) {
-    .wrap { padding: 14px 10px 40px; }
+    .wrap { padding: 12px 12px 40px; }
+    header.top .logo { height: 26px; }
+    header.top .title { padding-left: 12px; }
     .meta { margin-left: 0; text-align: left; width: 100%; }
     th, td { padding: 9px 10px; }
     .nm { max-width: 150px; }
     .br .bar { width: 50px; }
     .carea { height: 42vh; min-height: 220px; }
-    .mfoot { padding: 8px 10px; }
+    .mfoot { padding: 8px 12px; }
     .mfoot a { margin-left: 0; width: 100%; }
-    #chartLegend { font-size: 11px; padding: 6px 10px 2px; }
+    #chartLegend { font-size: 11px; padding: 6px 12px 2px; }
     .crumb .chips { margin-left: 0; }
+    .toolbar input[type=search] { min-width: 0; width: 100%; }
   }
 </style>
 </head>
@@ -135,6 +151,7 @@
 
 <div id="lock" hidden>
   <form id="lockForm" autocomplete="on">
+    <img src="img/logo.png" alt="Champions Club">
     <h1>Champion Scan</h1>
     <p>Enter your password to open the page.</p>
     <input type="text" name="username" value="champion-scan" autocomplete="username" hidden>
@@ -148,14 +165,15 @@
 <div id="app" hidden>
   <div class="wrap">
     <header class="top">
-      <h1>Champion Scan <span class="sect">Market Pulse</span></h1>
+      <img class="logo" src="img/logo.png" alt="Champions Club">
+      <div class="title"><b>Champion Scan</b><span>Market Pulse</span></div>
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
         <button data-m="in">India</button>
       </div>
       <div class="meta" id="meta"></div>
     </header>
-    <p class="sub">Relative strength and breadth by sector and industry. RS is each stock's 3, 6 and 12-month return ranked 1–99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
+    <p class="sub">Relative strength and breadth by sector and industry. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -175,7 +193,7 @@
       <div class="pane"><div class="ptitle">Zoomed in · daily · 205 bars</div><div class="carea" id="chartIn"></div></div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#FF6D00;font-weight:700">━</span> SMA 30 · hover a candle for its values</span>
+      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · hover a candle for its values</span>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
     </div>
   </div>
@@ -273,11 +291,11 @@
 
   // ---------------------------------------------------------------- formatting
   const rsCls = (v) => v == null ? "na" : v >= 80 ? "hi" : v >= 70 ? "ok" : v >= 40 ? "mid" : "lo";
-  const rsCell = (v, dec = 0) => `<span class="rs ${rsCls(v)}">${v == null ? "–" : v.toFixed(dec)}</span>`;
-  const pct = (v) => v == null ? "–" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
-  const num = (v, dec) => v == null ? "–" : v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const rsCell = (v, dec = 0) => `<span class="rs ${rsCls(v)}">${v == null ? "·" : v.toFixed(dec)}</span>`;
+  const pct = (v) => v == null ? "·" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+  const num = (v, dec) => v == null ? "·" : v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const cur = (d) => (d.currency === "INR" ? "₹" : "$");
-  const breadthCell = (v) => v == null ? "–" :
+  const breadthCell = (v) => v == null ? "·" :
     `<span class="br"><span class="bar"><i style="width:${v.toFixed(0)}%"></i></span><b>${v.toFixed(0)}%</b></span>`;
 
   function th(label, key, sort, cls = "") {
@@ -315,7 +333,7 @@
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <span class="grow"></span>
-        <span class="note">${rows.length} ${isInd ? "industries" : "sectors"}${unlabelled ? ` · ${unlabelled} stocks without a ${isInd ? "industry" : "sector"} label yet` : ""}</span>
+        <span class="note">${rows.length} ${isInd ? "industries" : "sectors"}${unlabelled ? ` · ${unlabelled} stocks without ${isInd ? "an industry" : "a sector"} label yet` : ""}</span>
       </div>`;
 
     const head = `<tr>
@@ -376,10 +394,10 @@
         <button id="back">← ${backLabel}</button>
         <h2>${esc(g.name)}</h2>${S.view === "industries" ? `<span class="note">${esc(g.sec)}</span>` : ""}
         <div class="chips">
-          <span class="chip">RS 3M <b>${g.r3 == null ? "–" : g.r3.toFixed(1)}</b></span>
-          <span class="chip">RS 6M <b>${g.r6 == null ? "–" : g.r6.toFixed(1)}</b></span>
-          <span class="chip">RS 12M <b>${g.r12 == null ? "–" : g.r12.toFixed(1)}</b></span>
-          <span class="chip">Breadth ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["b" + S.bw] == null ? "–" : g["b" + S.bw].toFixed(0) + "%"}</b></span>
+          <span class="chip">RS 3M <b>${g.r3 == null ? "·" : g.r3.toFixed(1)}</b></span>
+          <span class="chip">RS 6M <b>${g.r6 == null ? "·" : g.r6.toFixed(1)}</b></span>
+          <span class="chip">RS 12M <b>${g.r12 == null ? "·" : g.r12.toFixed(1)}</b></span>
+          <span class="chip">Breadth ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["b" + S.bw] == null ? "·" : g["b" + S.bw].toFixed(0) + "%"}</b></span>
           <span class="chip"><b>${g.n}</b> stocks</span>
         </div>
       </div>
@@ -448,7 +466,7 @@
 
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
   const ZOOM_OUT_BARS = 436, ZOOM_IN_BARS = 205;
-  const UP = "#089981", DOWN = "#F23645", SMA_COLOR = "#FF6D00", SMA_LEN = 30;
+  const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30;
   let libReady = null;
   function loadLib() {
     if (!libReady) libReady = new Promise((resolve, reject) => {
@@ -495,7 +513,7 @@
     return out;
   }
   function money(v, currency) {
-    if (v == null) return "–";
+    if (v == null) return "·";
     return currency === "INR" ? `₹${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
   }
 
@@ -509,8 +527,8 @@
     const s30 = k.sma[i];
     $("chartLegend").innerHTML = `${d} &nbsp; O ${num(k.o[i], 2)} H ${num(k.h[i], 2)} L ${num(k.l[i], 2)} C ${num(k.c[i], 2)}
       <span class="${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span> &nbsp; Vol ${fmtVol(k.v[i])}
-      &nbsp; <span style="color:${SMA_COLOR}">SMA 30 ${s30 == null ? "–" : num(s30, 2)}</span>
-      &nbsp; <span style="color:#2962FF">Avg turnover (50 day) ${money(k.tov[i], chartCur)}</span>`;
+      &nbsp; <span style="color:${SMA_COLOR}">SMA 30 ${s30 == null ? "·" : num(s30, 2)}</span>
+      &nbsp; <span style="color:#0C86D0">Avg turnover (50 day) ${money(k.tov[i], chartCur)}</span>`;
   }
   function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
 
@@ -518,10 +536,10 @@
     const LC = window.LightweightCharts;
     const ch = LC.createChart(el, {
       autoSize: true,
-      layout: { background: { color: "#ffffff" }, textColor: "#131722", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 11 },
+      layout: { background: { color: "#ffffff" }, textColor: "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { borderColor: "#E0E3EB", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
-      timeScale: { borderColor: "#E0E3EB", rightOffset: 4 },
+      rightPriceScale: { borderColor: "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
+      timeScale: { borderColor: "#E3EBF2", rightOffset: 4 },
       crosshair: { mode: LC.CrosshairMode.Normal },
     });
     const time = (i) => k.t[i] * 86400;
@@ -531,7 +549,7 @@
     candles.setData(k.c.map((c, i) => ({ time: time(i), open: k.o[i], high: k.h[i], low: k.l[i], close: c })));
     const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-    vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(8,153,129,.55)" : "rgba(242,54,69,.55)" })));
+    vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
     const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const n = k.c.length;
