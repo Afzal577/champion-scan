@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""
+Market Pulse data builder.
+
+Downloads end-of-day prices from Twelve Data for every US (NASDAQ, NYSE,
+NYSE American) or India (NSE) stock, works out each stock's relative
+strength over 3, 6 and 12 months, and writes one encrypted data file
+that the Market Pulse page reads.
+
+Usage:
+    python pipeline/build.py --market us
+    python pipeline/build.py --market in
+
+Environment variables:
+    TWELVEDATA_API_KEY   your Twelve Data key (required)
+    SITE_PASSWORD        password used to lock the data file (required
+                         unless --no-encrypt)
+    TD_CREDITS_PER_MIN   pace of requests; default 360 (Grow 377 plan)
+    PROFILE_MINUTES      minutes per run allowed for fetching sector /
+                         industry labels for new stocks; default 60
+"""
+
+import argparse
+import base64
+import datetime as dt
+import gzip
+import json
+import os
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import numpy as np
+import requests
+
+# ----------------------------------------------------------------------------
+# Settings you may want to change
+# ----------------------------------------------------------------------------
+
+MARKETS = {
+    "us": {
+        "label": "US",
+        # Twelve Data MIC code -> TradingView exchange prefix
+        "mics": {"XNAS": "NASDAQ", "XNYS": "NYSE", "XASE": "AMEX"},
+        "currency": "USD",
+        "value_divisor": 1e6,   # show average daily traded value in $ millions
+        "value_unit": "$M",
+        "min_price": 1.0,       # ignore stocks below $1
+        "min_value": 1.0,       # ignore stocks trading under $1M a day (50-day avg)
+    },
+    "in": {
+        "label": "India",
+        "mics": {"XNSE": "NSE"},
+        "currency": "INR",
+        "value_divisor": 1e7,   # show average daily traded value in ₹ crores
+        "value_unit": "₹ Cr",
+        "min_price": 10.0,      # ignore stocks below ₹10
+        "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (50-day avg)
+    },
+}
+
+# Instrument types included in the universe
+STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
+
+# RS windows in trading days
+WINDOWS = {"r3": 63, "r6": 126, "r12": 252}
+
+HISTORY_BARS = 300          # daily bars requested per stock (costs 1 credit regardless)
+PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
+STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
+
+# ----------------------------------------------------------------------------
+
+BASE_URL = os.environ.get("TD_BASE_URL", "https://api.twelvedata.com").rstrip("/")
+API_KEY = os.environ.get("TWELVEDATA_API_KEY", "")
+CREDITS_PER_MIN = float(os.environ.get("TD_CREDITS_PER_MIN", "360"))
+PROFILE_MINUTES = float(os.environ.get("PROFILE_MINUTES", "60"))
+WORKERS = int(os.environ.get("TD_WORKERS", "8"))
+
+STATE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state")
+
+
+def log(msg):
+    print(f"[{dt.datetime.now(dt.timezone.utc):%H:%M:%S}] {msg}", flush=True)
+
+
+class Pacer:
+    """Spaces requests so we never exceed the plan's credits per minute."""
+
+    def __init__(self, credits_per_min):
+        self.interval = 60.0 / credits_per_min
+        self.next_time = time.monotonic()
+        self.lock = threading.Lock()
+
+    def wait(self, credits):
+        with self.lock:
+            now = time.monotonic()
+            start = max(now, self.next_time)
+            self.next_time = start + credits * self.interval
+        delay = start - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+
+
+PACER = Pacer(CREDITS_PER_MIN)
+SESSION = requests.Session()
+STATS = {"requests": 0, "credits": 0, "errors": 0}
+STATS_LOCK = threading.Lock()
+
+
+class PlanError(Exception):
+    pass
+
+
+def td_get(path, params, credits=1, retries=6):
+    """Call a Twelve Data endpoint. Returns parsed JSON, or None if the symbol has no data."""
+    params = dict(params)
+    params["apikey"] = API_KEY
+    for attempt in range(retries):
+        PACER.wait(credits)
+        try:
+            r = SESSION.get(f"{BASE_URL}{path}", params=params, timeout=30)
+            data = r.json()
+        except (requests.RequestException, ValueError) as e:
+            log(f"  network problem on {path} {params.get('symbol', '')}: {e}; retrying")
+            time.sleep(5 * (attempt + 1))
+            continue
+        with STATS_LOCK:
+            STATS["requests"] += 1
+            STATS["credits"] += credits
+        if isinstance(data, dict) and data.get("status") == "error":
+            code = data.get("code")
+            if code == 429:  # out of credits for this minute
+                time.sleep(20)
+                continue
+            if code == 401:
+                raise PlanError("Twelve Data says the API key is invalid (401). Check the TWELVEDATA_API_KEY secret.")
+            if code in (400, 404):
+                return None
+            if code == 403:
+                with STATS_LOCK:
+                    STATS["errors"] += 1
+                return {"_forbidden": True, "message": data.get("message", "")}
+            time.sleep(5 * (attempt + 1))
+            continue
+        return data
+    with STATS_LOCK:
+        STATS["errors"] += 1
+    return None
+
+
+# ----------------------------------------------------------------------------
+# Steps
+# ----------------------------------------------------------------------------
+
+def fetch_universe(cfg):
+    stocks = {}
+    for mic in cfg["mics"]:
+        data = td_get("/stocks", {"mic_code": mic})
+        rows = (data or {}).get("data", []) if isinstance(data, dict) else []
+        kept = 0
+        for row in rows:
+            if row.get("type") not in STOCK_TYPES:
+                continue
+            sym = row.get("symbol")
+            if not sym or sym in stocks:
+                continue
+            stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
+            kept += 1
+        log(f"Universe {mic}: {len(rows)} listed, {kept} stocks kept")
+    if not stocks:
+        raise SystemExit("No stocks returned by Twelve Data /stocks. Check the API key and plan.")
+    return stocks
+
+
+def fetch_prices(stocks):
+    out = {}
+    forbidden = 0
+
+    def one(sym, mic):
+        data = td_get("/time_series", {
+            "symbol": sym, "mic_code": mic, "interval": "1day",
+            "outputsize": HISTORY_BARS, "order": "asc",
+        })
+        return sym, data
+
+    done = 0
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = [pool.submit(one, s["symbol"], s["mic"]) for s in stocks.values()]
+        for f in as_completed(futures):
+            sym, data = f.result()
+            done += 1
+            if done % 500 == 0:
+                log(f"  prices: {done}/{len(stocks)}")
+            if not data:
+                continue
+            if data.get("_forbidden"):
+                forbidden += 1
+                continue
+            values = data.get("values") or []
+            if len(values) < 20:
+                continue
+            try:
+                dates = [v["datetime"][:10] for v in values]
+                close = np.array([float(v["close"]) for v in values])
+                vol = np.array([float(v.get("volume") or 0) for v in values])
+            except (KeyError, ValueError, TypeError):
+                continue
+            out[sym] = {"dates": dates, "close": close, "volume": vol}
+    if forbidden:
+        log(f"  {forbidden} symbols were not available on this plan")
+    log(f"Prices loaded for {len(out)} of {len(stocks)} stocks")
+    return out
+
+
+def compute(stocks, prices, cfg):
+    latest = max(p["dates"][-1] for p in prices.values())
+    latest_d = dt.date.fromisoformat(latest)
+    rows = []
+    for sym, p in prices.items():
+        last_d = dt.date.fromisoformat(p["dates"][-1])
+        if (latest_d - last_d).days > STALE_DAYS:
+            continue
+        close, vol = p["close"], p["volume"]
+        c = float(close[-1])
+        if c < cfg["min_price"]:
+            continue
+        n50 = min(50, len(close))
+        value = float(np.mean(close[-n50:] * vol[-n50:])) / cfg["value_divisor"]
+        if value < cfg["min_value"]:
+            continue
+        row = {
+            "s": sym,
+            "n": stocks[sym]["name"],
+            "x": cfg["mics"][stocks[sym]["mic"]],
+            "c": round(c, 2),
+            "d1": round((c / float(close[-2]) - 1) * 100, 2) if len(close) > 1 and close[-2] else None,
+            "v": round(value, 2),
+        }
+        for key, n in WINDOWS.items():
+            row["_" + key] = (c / float(close[-1 - n]) - 1) if len(close) > n and close[-1 - n] > 0 else None
+        rows.append(row)
+
+    # Percentile rank 1-99 within the market, per window
+    for key in WINDOWS:
+        vals = [(i, r["_" + key]) for i, r in enumerate(rows) if r["_" + key] is not None]
+        if not vals:
+            continue
+        idx = np.array([i for i, _ in vals])
+        rets = np.array([v for _, v in vals])
+        order = rets.argsort().argsort()  # 0 = weakest
+        pct = (order + 1) / len(rets)
+        rs = np.clip(np.rint(pct * 99), 1, 99).astype(int)
+        for i, score in zip(idx, rs):
+            rows[i][key] = int(score)
+    for r in rows:
+        for key in WINDOWS:
+            r.setdefault(key, None)
+            r.pop("_" + key, None)
+    log(f"Rated {len(rows)} stocks (after price / liquidity filters); latest bar {latest}")
+    return rows, latest
+
+
+def load_profiles(market):
+    path = os.path.join(STATE_DIR, f"profiles_{market}.json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    return {}
+
+
+def save_profiles(market, profiles):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    path = os.path.join(STATE_DIR, f"profiles_{market}.json")
+    with open(path, "w") as f:
+        json.dump(profiles, f, separators=(",", ":"))
+
+
+def update_profiles(market, rows, stocks, profiles, minutes):
+    """Fetch sector / industry for stocks that don't have it yet, most liquid first."""
+    today = dt.date.today()
+    need = []
+    for r in sorted(rows, key=lambda r: -r["v"]):
+        p = profiles.get(r["s"])
+        if p is None:
+            need.append(r["s"])
+        else:
+            age = (today - dt.date.fromisoformat(p.get("t", "2000-01-01"))).days
+            # retry blanks after 30 days, refresh labels after PROFILE_REFRESH_DAYS
+            if (not p.get("sec") and age > 30) or age > PROFILE_REFRESH_DAYS:
+                need.append(r["s"])
+    if not need:
+        log("All rated stocks already have sector / industry labels")
+        return profiles
+    deadline = time.monotonic() + minutes * 60
+    log(f"Fetching sector / industry for up to {len(need)} stocks ({minutes:.0f} min budget)")
+    fetched = 0
+    forbidden = 0
+
+    def one(sym):
+        if time.monotonic() > deadline:
+            return sym, "skip"
+        return sym, td_get("/profile", {"symbol": sym, "mic_code": stocks[sym]["mic"]}, credits=10)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for f in as_completed([pool.submit(one, s) for s in need]):
+            sym, data = f.result()
+            if data == "skip":
+                continue
+            if isinstance(data, dict) and data.get("_forbidden"):
+                forbidden += 1
+                continue
+            data = data or {}
+            profiles[sym] = {
+                "sec": (data.get("sector") or "").strip(),
+                "ind": (data.get("industry") or "").strip(),
+                "t": today.isoformat(),
+            }
+            fetched += 1
+            if fetched % 250 == 0:
+                save_profiles(market, profiles)
+    save_profiles(market, profiles)
+    left = sum(1 for r in rows if r["s"] not in profiles)
+    log(f"Labels fetched this run: {fetched}; still unlabelled: {left}" + (f"; {forbidden} not on plan" if forbidden else ""))
+    return profiles
+
+
+def encrypt(payload_bytes, password):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    iterations = 250_000
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations).derive(password.encode())
+    ct = AESGCM(key).encrypt(iv, gzip.compress(payload_bytes), None)
+    b64 = lambda b: base64.b64encode(b).decode()
+    return {"v": 1, "iter": iterations, "salt": b64(salt), "iv": b64(iv), "data": b64(ct)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--market", choices=list(MARKETS), required=True)
+    ap.add_argument("--no-encrypt", action="store_true", help="write plain JSON (local testing only)")
+    ap.add_argument("--profile-minutes", type=float, default=PROFILE_MINUTES)
+    args = ap.parse_args()
+
+    if not API_KEY:
+        raise SystemExit("TWELVEDATA_API_KEY is not set")
+    password = os.environ.get("SITE_PASSWORD", "")
+    if not args.no_encrypt and not password:
+        raise SystemExit("SITE_PASSWORD is not set")
+
+    cfg = MARKETS[args.market]
+    t0 = time.monotonic()
+    log(f"Market Pulse build: {cfg['label']} (pacing {CREDITS_PER_MIN:.0f} credits/min)")
+
+    stocks = fetch_universe(cfg)
+    prices = fetch_prices(stocks)
+    if not prices:
+        raise SystemExit("No price data downloaded; stopping without changing the page.")
+    rows, latest = compute(stocks, prices, cfg)
+
+    profiles = load_profiles(args.market)
+    profiles = update_profiles(args.market, rows, stocks, profiles, args.profile_minutes)
+    for r in rows:
+        p = profiles.get(r["s"]) or {}
+        r["sec"] = p.get("sec") or None
+        r["ind"] = p.get("ind") or None
+
+    payload = {
+        "market": args.market,
+        "label": cfg["label"],
+        "currency": cfg["currency"],
+        "valueUnit": cfg["value_unit"],
+        "asOf": latest,
+        "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "stocks": rows,
+    }
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
+
+    os.makedirs(STATE_DIR, exist_ok=True)
+    if args.no_encrypt:
+        out_path = os.path.join(STATE_DIR, f"{args.market}.json")
+        with open(out_path, "wb") as f:
+            f.write(body)
+    else:
+        out_path = os.path.join(STATE_DIR, f"{args.market}.enc.json")
+        with open(out_path, "w") as f:
+            json.dump(encrypt(body, password), f)
+
+    labelled = sum(1 for r in rows if r["sec"])
+    log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")
+    log(f"Used {STATS['credits']} credits in {STATS['requests']} requests, {(time.monotonic() - t0) / 60:.1f} min")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except PlanError as e:
+        log(str(e))
+        sys.exit(1)

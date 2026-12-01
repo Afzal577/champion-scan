@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Champion Scan</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #14181f; --muted: #6b7380; --line: #e6e8ec;
+    --accent: #0f766e; --accent-soft: #e6f4f2;
+    --up: #0f8a4f; --up-soft: #e3f5ea; --up-strong: #c6ecd5;
+    --down: #c2362b; --down-soft: #fbe9e7;
+    --amber: #a86400; --amber-soft: #fdf1dc;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  /* lock screen */
+  #lock { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  #lock form { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px; width: 100%; max-width: 360px; box-shadow: 0 6px 24px rgba(20,24,31,.06); }
+  #lock h1 { margin: 0 0 4px; font-size: 20px; }
+  #lock p { margin: 0 0 18px; color: var(--muted); }
+  #lock input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 15px; }
+  #lock label.rem { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; color: var(--muted); font-size: 13px; }
+  #lock button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
+  #lock .err { color: var(--down); font-size: 13px; min-height: 18px; margin-top: 10px; }
+
+  /* header */
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 6px; }
+  header.top h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  header.top h1 .sect { font-weight: 500; color: var(--muted); font-size: 16px; margin-left: 6px; }
+  .seg { display: inline-flex; background: #eceef1; border-radius: 8px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .meta { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs button { border: 0; background: none; padding: 8px 0 10px; color: var(--muted); font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; font-size: 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--ink); border-color: var(--accent); }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+  .toolbar .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .toolbar input[type=search] { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 200px; background: var(--card); }
+  .toolbar .grow { flex: 1; }
+  .note { color: var(--muted); font-size: 12px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+    font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; user-select: none; cursor: pointer; background: #fafbfc; }
+  th:first-child, td:first-child { text-align: left; }
+  th.sorted { color: var(--accent); }
+  th .arr { display: inline-block; width: 10px; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #f8fafb; }
+  .gname { font-weight: 600; }
+  .gsec { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1px; }
+  .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; font-weight: 500; }
+  .sym { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 13px; }
+  .nm { display: block; color: var(--muted); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+
+  .rs { display: inline-block; min-width: 38px; text-align: center; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-family: var(--mono); font-size: 13px; }
+  .rs.hi { background: var(--up-strong); color: #0b5e37; }
+  .rs.ok { background: var(--up-soft); color: var(--up); }
+  .rs.mid { background: #f0f1f3; color: #3b4250; }
+  .rs.lo { background: var(--amber-soft); color: var(--amber); }
+  .rs.na { color: #b0b6bf; background: none; }
+  .pos { color: var(--up); } .neg { color: var(--down); }
+
+  .br { display: inline-flex; align-items: center; gap: 8px; }
+  .br .bar { width: 90px; height: 6px; background: #eceef1; border-radius: 4px; overflow: hidden; }
+  .br .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .br b { font-weight: 600; min-width: 42px; text-align: right; font-family: var(--mono); font-size: 13px; }
+
+  .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 2px 0 12px; }
+  .crumb button { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 600; }
+  .crumb h2 { margin: 0; font-size: 18px; }
+  .crumb .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+  .chip b { color: var(--ink); font-family: var(--mono); }
+
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+
+  /* chart modal */
+  #modal { position: fixed; inset: 0; background: rgba(15,18,24,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  #modal.open { display: flex; }
+  .mbox { background: var(--card); border-radius: 14px; width: 100%; max-width: 980px; max-height: 96vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .mhead { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; padding: 16px 18px 10px; border-bottom: 1px solid var(--line); }
+  .mhead .t { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .mhead .n { color: var(--muted); font-size: 13px; }
+  .mhead .px { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .mhead .cls { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .mhead .x { margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--muted); }
+  .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+  #tvchart { height: 520px; min-height: 320px; }
+  .mfoot { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
+  .mfoot a { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 10px 40px; }
+    .meta { margin-left: 0; text-align: left; width: 100%; }
+    th, td { padding: 9px 10px; }
+    .nm { max-width: 150px; }
+    .br .bar { width: 50px; }
+    #tvchart { height: 60vh; }
+    .crumb .chips { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="lock" hidden>
+  <form id="lockForm" autocomplete="on">
+    <h1>Champion Scan</h1>
+    <p>Enter your password to open the page.</p>
+    <input type="text" name="username" value="champion-scan" autocomplete="username" hidden>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+    <label class="rem"><input id="remember" type="checkbox" checked> Remember on this device</label>
+    <button type="submit">Open</button>
+    <div class="err" id="lockErr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="wrap">
+    <header class="top">
+      <h1>Champion Scan <span class="sect">Market Pulse</span></h1>
+      <div class="seg" id="mktSeg">
+        <button data-m="us">US</button>
+        <button data-m="in">India</button>
+      </div>
+      <div class="meta" id="meta"></div>
+    </header>
+    <p class="sub">Relative strength and breadth by sector and industry. RS is each stock's 3, 6 and 12-month return ranked 1–99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above.</p>
+
+    <div class="tabs" id="tabs">
+      <button data-v="sectors">Sectors</button>
+      <button data-v="industries">Industries</button>
+    </div>
+
+    <div id="view"></div>
+  </div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhead" id="mhead"></div>
+    <div id="tvchart"></div>
+    <div class="mfoot">
+      <div class="seg" id="rangeSeg">
+        <button data-r="3M">3M</button>
+        <button data-r="6M">6M</button>
+        <button data-r="12M">1Y</button>
+      </div>
+      <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const WIN = [["r3", "3M"], ["r6", "6M"], ["r12", "12M"]];
+  const STRONG = 70;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  const S = {
+    password: null,
+    data: {},                     // market -> payload
+    market: store.get("mp.market") || "us",
+    view: "industries",           // sectors | industries
+    group: null,                  // selected group key
+    bw: store.get("mp.bw") || "r3", // breadth window
+    q: "",
+    gSort: { k: "r3", d: -1 },
+    sSort: { k: "r3", d: -1 },
+    range: store.get("mp.range") || "6M",
+    chartStock: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------------------------------------------------------------- data
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function decrypt(enc, password) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.data));
+    const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text());
+  }
+
+  async function loadMarket(m) {
+    if (S.data[m]) return S.data[m];
+    const bust = "?t=" + Math.floor(Date.now() / 600000);
+    let res = await fetch(`data/${m}.enc.json${bust}`, { cache: "no-store" });
+    if (res.ok) {
+      const enc = await res.json();
+      S.data[m] = await decrypt(enc, S.password);   // throws on wrong password
+    } else {
+      res = await fetch(`data/${m}.json${bust}`, { cache: "no-store" }); // unencrypted local test file
+      if (!res.ok) throw new Error("nodata");
+      S.data[m] = await res.json();
+    }
+    return S.data[m];
+  }
+
+  // ---------------------------------------------------------------- groups
+  function groupsFor(d, view) {
+    const map = new Map();
+    let unlabelled = 0;
+    for (const s of d.stocks) {
+      if (!s.sec || (view === "industries" && !s.ind)) { unlabelled++; continue; }
+      const key = view === "sectors" ? s.sec : s.sec + " | " + s.ind;
+      let g = map.get(key);
+      if (!g) { g = { key, name: view === "sectors" ? s.sec : s.ind, sec: s.sec, stocks: [] }; map.set(key, g); }
+      g.stocks.push(s);
+    }
+    const out = [];
+    for (const g of map.values()) {
+      g.n = g.stocks.length;
+      for (const [k] of WIN) {
+        const v = g.stocks.map((s) => s[k]).filter((x) => x != null);
+        g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        g["b" + k] = v.length ? (100 * v.filter((x) => x >= STRONG).length) / v.length : null;
+      }
+      out.push(g);
+    }
+    return { groups: out, unlabelled };
+  }
+
+  function sortBy(arr, { k, d }) {
+    return arr.slice().sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      if (typeof x === "string") return d * x.localeCompare(y);
+      return d * (x - y);
+    });
+  }
+
+  // ---------------------------------------------------------------- formatting
+  const rsCls = (v) => v == null ? "na" : v >= 80 ? "hi" : v >= 70 ? "ok" : v >= 40 ? "mid" : "lo";
+  const rsCell = (v, dec = 0) => `<span class="rs ${rsCls(v)}">${v == null ? "–" : v.toFixed(dec)}</span>`;
+  const pct = (v) => v == null ? "–" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+  const num = (v, dec) => v == null ? "–" : v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const cur = (d) => (d.currency === "INR" ? "₹" : "$");
+  const breadthCell = (v) => v == null ? "–" :
+    `<span class="br"><span class="bar"><i style="width:${v.toFixed(0)}%"></i></span><b>${v.toFixed(0)}%</b></span>`;
+
+  function th(label, key, sort, cls = "") {
+    const on = sort.k === key;
+    return `<th data-k="${key}" class="${on ? "sorted" : ""} ${cls}">${label}<span class="arr">${on ? (sort.d < 0 ? "↓" : "↑") : ""}</span></th>`;
+  }
+
+  // ---------------------------------------------------------------- render
+  function renderHeader(d) {
+    document.querySelectorAll("#mktSeg button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
+    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.view));
+    $("meta").innerHTML = d
+      ? `End of day <b>${esc(fmtDate(d.asOf))}</b> · ${d.stocks.length.toLocaleString()} rated stocks`
+      : "";
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    const dt = new Date(iso + "T00:00:00Z");
+    return dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  }
+
+  function renderGroups(d) {
+    const { groups, unlabelled } = groupsFor(d, S.view);
+    const q = S.q.trim().toLowerCase();
+    let rows = q ? groups.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : groups;
+    const sortKey = S.gSort.k === "b" ? "b" + S.bw : S.gSort.k;
+    rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
+    const isInd = S.view === "industries";
+    const bLabel = WIN.find(([k]) => k === S.bw)[1];
+
+    const toolbar = `
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Filter ${isInd ? "industries" : "sectors"}…" value="${esc(S.q)}">
+        <span class="lbl">Breadth window</span>
+        <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="grow"></span>
+        <span class="note">${rows.length} ${isInd ? "industries" : "sectors"}${unlabelled ? ` · ${unlabelled} stocks without a ${isInd ? "industry" : "sector"} label yet` : ""}</span>
+      </div>`;
+
+    const head = `<tr>
+      ${th(isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
+      ${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
+      ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
+
+    const body = rows.length ? rows.map((g) => `
+      <tr data-g="${esc(g.key)}">
+        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span></td>
+        <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
+        <td>${breadthCell(g["b" + S.bw])}</td>
+      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? "No match." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+
+    $("view").innerHTML = toolbar + `<div class="card"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+
+    $("q").addEventListener("input", (e) => {
+      S.q = e.target.value;
+      const pos = e.target.selectionStart;
+      renderGroups(d);
+      const q2 = $("q"); q2.focus(); q2.setSelectionRange(pos, pos);
+    });
+    $("bwSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      S.bw = b.dataset.b; store.set("mp.bw", S.bw); renderGroups(d);
+    });
+    $("gt").querySelector("thead").addEventListener("click", (e) => {
+      const t = e.target.closest("th"); if (!t) return;
+      const k = t.dataset.k;
+      S.gSort = { k, d: S.gSort.k === k ? -S.gSort.d : (k === "name" ? 1 : -1) };
+      renderGroups(d);
+    });
+    $("gt").querySelector("tbody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-g]"); if (!tr) return;
+      go({ group: tr.dataset.g });
+    });
+  }
+
+  function renderStocks(d) {
+    const { groups } = groupsFor(d, S.view);
+    const g = groups.find((x) => x.key === S.group);
+    if (!g) { S.group = null; return renderGroups(d); }
+    const rows = sortBy(g.stocks, S.sSort);
+    const c = cur(d);
+    const head = `<tr>
+      ${th("Stock", "s", S.sSort)}${th("Price", "c", S.sSort)}${th("1D", "d1", S.sSort)}
+      ${th(`Avg 50D value (${esc(d.valueUnit)})`, "v", S.sSort)}
+      ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
+    const body = rows.map((s) => `
+      <tr data-s="${esc(s.s)}">
+        <td><span class="sym">${esc(s.s)}</span><span class="nm">${esc(s.n)}</span></td>
+        <td>${c}${num(s.c, 2)}</td><td>${pct(s.d1)}</td><td>${num(s.v, 1)}</td>
+        <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
+      </tr>`).join("");
+    const backLabel = S.view === "industries" ? "Industries" : "Sectors";
+    $("view").innerHTML = `
+      <div class="crumb">
+        <button id="back">← ${backLabel}</button>
+        <h2>${esc(g.name)}</h2>${S.view === "industries" ? `<span class="note">${esc(g.sec)}</span>` : ""}
+        <div class="chips">
+          <span class="chip">RS 3M <b>${g.r3 == null ? "–" : g.r3.toFixed(1)}</b></span>
+          <span class="chip">RS 6M <b>${g.r6 == null ? "–" : g.r6.toFixed(1)}</b></span>
+          <span class="chip">RS 12M <b>${g.r12 == null ? "–" : g.r12.toFixed(1)}</b></span>
+          <span class="chip">Breadth ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["b" + S.bw] == null ? "–" : g["b" + S.bw].toFixed(0) + "%"}</b></span>
+          <span class="chip"><b>${g.n}</b> stocks</span>
+        </div>
+      </div>
+      <div class="card"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+    $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
+    $("st").querySelector("thead").addEventListener("click", (e) => {
+      const t = e.target.closest("th"); if (!t) return;
+      const k = t.dataset.k;
+      S.sSort = { k, d: S.sSort.k === k ? -S.sSort.d : (k === "s" ? 1 : -1) };
+      renderStocks(d);
+    });
+    $("st").querySelector("tbody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-s]"); if (!tr) return;
+      openChart(d, g.stocks.find((s) => s.s === tr.dataset.s));
+    });
+  }
+
+  let renderSeq = 0;
+  async function render() {
+    const seq = ++renderSeq;
+    renderHeader(S.data[S.market]);
+    if (!S.data[S.market]) $("view").innerHTML = `<div class="card empty">Loading…</div>`;
+    let d;
+    try {
+      d = await loadMarket(S.market);
+      if (seq !== renderSeq) return;   // a newer click has taken over
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      if (e.message === "nodata") {
+        $("view").innerHTML = `<div class="card empty">No ${S.market === "us" ? "US" : "India"} data yet. It appears after the first nightly run for this market.</div>`;
+        return;
+      }
+      throw e;
+    }
+    renderHeader(d);
+    S.group ? renderStocks(d) : renderGroups(d);
+  }
+
+  // ---------------------------------------------------------------- navigation (hash: #market/view/group)
+  function hashFromState() {
+    return "#" + [S.market, S.view, S.group ? encodeURIComponent(S.group) : ""].filter(Boolean).join("/");
+  }
+  function stateFromHash() {
+    const [m, v, g] = location.hash.slice(1).split("/");
+    if (m === "us" || m === "in") S.market = m;
+    if (v === "sectors" || v === "industries") S.view = v;
+    S.group = g ? decodeURIComponent(g) : null;
+  }
+  function go(change) {
+    Object.assign(S, change);
+    store.set("mp.market", S.market);
+    history.pushState({ mp: 1 }, "", hashFromState());
+    window.scrollTo(0, 0);
+    render();
+  }
+  window.addEventListener("popstate", () => { closeChart(true); stateFromHash(); render(); });
+
+  $("mktSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.dataset.m === S.market) return;
+    go({ market: b.dataset.m, group: null, q: "" });
+  });
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    go({ view: b.dataset.v, group: null, q: "" });
+  });
+
+  // ---------------------------------------------------------------- chart
+  let tvReady = null;
+  function loadTV() {
+    if (!tvReady) tvReady = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://s3.tradingview.com/tv.js";
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return tvReady;
+  }
+  const tvSymbol = (s) => `${s.x}:${s.s}`;
+
+  function drawChart() {
+    const s = S.chartStock; if (!s) return;
+    document.querySelectorAll("#rangeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.r === S.range));
+    $("tvchart").innerHTML = "";
+    loadTV().then(() => {
+      if (S.chartStock !== s) return;
+      new window.TradingView.widget({
+        container_id: "tvchart",
+        autosize: true,
+        symbol: tvSymbol(s),
+        interval: "D",
+        range: S.range,
+        timezone: "Etc/UTC",
+        theme: "light",
+        style: "1",
+        locale: "en",
+        allow_symbol_change: false,
+        hide_side_toolbar: true,
+        save_image: false,
+        withdateranges: false,
+        studies: [
+          { id: "MASimple@tv-basicstudies", inputs: { length: 10 } },
+          { id: "MASimple@tv-basicstudies", inputs: { length: 20 } },
+          { id: "MASimple@tv-basicstudies", inputs: { length: 50 } },
+          { id: "MASimple@tv-basicstudies", inputs: { length: 200 } },
+        ],
+      });
+    }).catch(() => {
+      $("tvchart").innerHTML = `<div class="empty">Couldn't load the TradingView chart. Use the link below to open it on TradingView.</div>`;
+    });
+  }
+
+  function openChart(d, s) {
+    if (!s) return;
+    S.chartStock = s;
+    const c = cur(d);
+    $("mhead").innerHTML = `
+      <div><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
+      <div><div class="px">${c}${num(s.c, 2)}</div><div>${pct(s.d1)}</div></div>
+      <div class="cls">${esc(s.sec || "")}<br>${esc(s.ind || "")}</div>
+      <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
+      <button class="x" id="mclose" aria-label="Close">×</button>`;
+    $("tvlink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s))}`;
+    $("modal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    $("mclose").addEventListener("click", () => closeChart());
+    drawChart();
+  }
+  function closeChart(silent) {
+    if (!$("modal").classList.contains("open")) return;
+    $("modal").classList.remove("open");
+    document.body.style.overflow = "";
+    S.chartStock = null;
+    $("tvchart").innerHTML = "";
+  }
+  $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeChart(); });
+  $("rangeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    S.range = b.dataset.r; store.set("mp.range", S.range); drawChart();
+  });
+
+  // ---------------------------------------------------------------- unlock
+  async function unlock(pw, remember) {
+    S.password = pw;
+    S.data = {};
+    try {
+      await loadMarket(S.market);
+    } catch (e) {
+      if (e.message === "nodata") {
+        const other = S.market === "us" ? "in" : "us";
+        try { await loadMarket(other); } catch (e2) { if (e2.message !== "nodata") throw e2; }
+      } else throw e;
+    }
+    if (remember) store.set("mp.pw", pw); else store.del("mp.pw");
+    $("lock").hidden = true;
+    $("app").hidden = false;
+    history.replaceState({ mp: 1 }, "", hashFromState());
+    render();
+  }
+
+  $("lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("lockErr").textContent = "Checking…";
+    try {
+      await unlock($("pw").value, $("remember").checked);
+      $("lockErr").textContent = "";
+    } catch (err) {
+      $("lockErr").textContent = "That password didn't work.";
+    }
+  });
+
+  (async function start() {
+    stateFromHash();
+    const saved = store.get("mp.pw");
+    if (saved) {
+      try { await unlock(saved, true); return; } catch (e) { store.del("mp.pw"); }
+    }
+    $("lock").hidden = false;
+    $("pw").focus();
+  })();
+})();
+</script>
+</body>
+</html>

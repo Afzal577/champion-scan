@@ -1,0 +1,85 @@
+"""Fake Twelve Data API for local testing (synthetic prices, no real data)."""
+import datetime as dt
+import json
+import random
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+SECTORS = {
+    "Technology": ["Software - Infrastructure", "Semiconductors", "Software - Application"],
+    "Healthcare": ["Biotechnology", "Medical Devices"],
+    "Industrials": ["Airlines", "Railroads", "Integrated Freight & Logistics"],
+    "Real Estate": ["REIT - Hotel & Motel", "REIT - Retail"],
+    "Consumer Cyclical": ["Lodging", "Restaurants"],
+    "Financial Services": ["Banks - Regional", "Insurance - Diversified"],
+}
+IND = [(s, i) for s, inds in SECTORS.items() for i in inds]
+
+rnd = random.Random(7)
+UNIVERSE = {"XNAS": [], "XNYS": [], "XASE": [], "XNSE": []}
+META = {}
+for mic, n in (("XNAS", 180), ("XNYS", 140), ("XASE", 10), ("XNSE", 150)):
+    for k in range(n):
+        sym = f"{mic[1:3]}{k:03d}"
+        sec, ind = IND[rnd.randrange(len(IND))]
+        typ = rnd.choice(["Common Stock"] * 8 + ["REIT", "Warrant"])
+        UNIVERSE[mic].append({"symbol": sym, "name": f"{sym} Holdings Ltd", "type": typ, "mic_code": mic})
+        drift = rnd.gauss(0.0006, 0.0012) + (0.0008 if sec == "Real Estate" else 0)
+        META[sym] = dict(sec=sec, ind=ind, drift=drift, px=rnd.uniform(3, 400) * (80 if mic == "XNSE" else 1),
+                         vol=rnd.uniform(5e4, 5e6), seed=rnd.randrange(10**9), labelled=rnd.random() > 0.05)
+
+
+def series(sym, n):
+    m = META[sym]
+    r = random.Random(m["seed"])
+    days, d = [], dt.date(2026, 11, 30)
+    while len(days) < n:
+        if d.weekday() < 5:
+            days.append(d)
+        d -= dt.timedelta(days=1)
+    days.reverse()
+    px, out = m["px"], []
+    for day in days:
+        px *= 1 + m["drift"] + r.gauss(0, 0.018)
+        out.append({"datetime": day.isoformat(), "open": f"{px:.2f}", "high": f"{px*1.01:.2f}",
+                    "low": f"{px*0.99:.2f}", "close": f"{px:.2f}", "volume": str(int(m["vol"] * r.uniform(.5, 1.5)))})
+    return out
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if q.get("apikey") != "test":
+            body = {"code": 401, "message": "bad key", "status": "error"}
+        elif u.path == "/stocks":
+            body = {"data": UNIVERSE.get(q.get("mic_code"), []), "status": "ok"}
+        elif u.path == "/time_series":
+            sym = q["symbol"]
+            if sym not in META or sym.endswith("013"):
+                body = {"code": 404, "message": "not found", "status": "error"}
+            else:
+                n = 90 if sym.endswith("7") else int(q.get("outputsize", 30))   # some short histories
+                vals = series(sym, n)
+                if q.get("order") != "asc":
+                    vals.reverse()
+                body = {"meta": {"symbol": sym}, "values": vals, "status": "ok"}
+        elif u.path == "/profile":
+            m = META.get(q["symbol"], {})
+            body = {"symbol": q["symbol"], "sector": m.get("sec", "") if m.get("labelled") else "",
+                    "industry": m.get("ind", "") if m.get("labelled") else ""}
+        else:
+            body = {"code": 404, "status": "error"}
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(data)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 8765), H).serve_forever()

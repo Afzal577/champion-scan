@@ -1,0 +1,106 @@
+name: Update Champion Scan
+
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"    # India: 18:30 IST / 17:00 Dubai, Mon-Fri
+    - cron: "30 22 * * 1-5"   # US: after the New York close, 02:30 Dubai, Mon-Fri
+  workflow_dispatch:
+    inputs:
+      market:
+        description: Which market to update
+        type: choice
+        options: [both, us, in]
+        default: both
+      profile_minutes:
+        description: Minutes allowed per market for loading sector / industry labels (use 150 on the first run)
+        default: "60"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: market-pulse
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Restore saved labels and data
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Pick market
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            m="${{ inputs.market }}"; pm="${{ inputs.profile_minutes }}"
+          elif [ "${{ github.event.schedule }}" = "0 13 * * 1-5" ]; then
+            m=in; pm=60
+          else
+            m=us; pm=60
+          fi
+          echo "market=$m" >> "$GITHUB_OUTPUT"
+          echo "pm=$pm" >> "$GITHUB_OUTPUT"
+
+      - name: Download prices and calculate RS
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          TD_CREDITS_PER_MIN: "360"
+        run: |
+          set -e
+          if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
+          for m in $list; do
+            python pipeline/build.py --market "$m" --profile-minutes "${{ steps.pick.outputs.pm }}"
+          done
+
+      - name: Save labels and data for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Assemble page
+        run: |
+          mkdir -p _site/data
+          cp site/index.html _site/
+          touch _site/.nojekyll
+          for m in us in; do
+            if [ -f "state/$m.enc.json" ]; then
+              cp "state/$m.enc.json" _site/data/
+            else
+              # keep whatever is already live for the market we didn't rebuild
+              curl -fsSL "${{ steps.pages.outputs.base_url }}/data/$m.enc.json" -o "_site/data/$m.enc.json" || rm -f "_site/data/$m.enc.json"
+            fi
+          done
+          ls -la _site/data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
