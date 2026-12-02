@@ -138,3 +138,49 @@ def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise):
     return {"s": int(s), "t": int(t), "top": float(top), "bot": float(bot), "len": int(L), "depth": round(depth * 100, 1),
             "tt": len(tt), "bt": len(bt), "pos": round(pos * 100), "dist": round((top / c[t] - 1) * 100, 1),
             "rise": round(rise * 100), "score": round(sc)}
+
+
+def box_features(h, l, c, v, b):
+    """Shape measures for one box (ratios only), used to learn from Afzal's stars and crosses."""
+    h, l, c = np.asarray(h, float), np.asarray(l, float), np.asarray(c, float)
+    v = np.asarray(v, float) if v is not None else None
+    s, t, top, bot = b["s"], b["t"], b["top"], b["bot"]
+    sl = slice(s, t + 1)
+    cs, hs, ls = c[sl], h[sl], l[sl]
+    n = len(cs)
+    lh = np.log(top / bot)
+    pos = (cs - bot) / (top - bot)
+    x = np.arange(n)
+    lc = np.log(cs)
+    k, a = np.polyfit(x, lc, 1)
+    fit = k * x + a
+    r2 = 1 - np.sum((lc - fit) ** 2) / max(np.sum((lc - lc.mean()) ** 2), 1e-12)
+    ph, pl = _pivots(hs, ls)
+    def slope(idx, vals):
+        if len(idx) < 3:
+            return 0.0
+        return float(np.polyfit(idx, np.log(vals), 1)[0] * n / lh)   # share of box height the line climbs over the box
+    zone, swings = None, 0
+    for p in pos:
+        z = "u" if p > 0.75 else "d" if p < 0.25 else None
+        if z and z != zone:
+            if zone:
+                swings += 1
+            zone = z
+    half = n // 2
+    rng = lambda a, b_: (a.max() - b_.min())
+    contr = rng(hs[half:], ls[half:]) / max(rng(hs[:half], ls[:half]), 1e-9)
+    atr = float(np.mean((hs - ls) / cs) * 100)
+    out = {
+        "len": n, "depth": round((top / bot - 1) * 100, 1), "rise": b.get("rise"), "tt": b["tt"], "bt": b["bt"],
+        "pos": b["pos"], "atr": round(atr, 2), "d_atr": round((top / bot - 1) * 100 / atr, 1),
+        "drift": round(float(k * n / lh), 2), "r2": round(float(r2), 2),
+        "hi_slope": round(slope(ph, hs[ph]), 2), "lo_slope": round(slope(pl, ls[pl]), 2),
+        "swings": swings, "mid": round(float(np.mean((pos > 0.25) & (pos < 0.75))), 2),
+        "upper": round(float(np.mean(pos > 0.5)), 2), "contr": round(float(contr), 2),
+        "pivots": len(ph) + len(pl), "score": b["score"],
+    }
+    if v is not None and len(v) > t:
+        vs = v[sl]
+        out["vol20"] = round(float(np.mean(vs[-20:]) / max(np.mean(vs), 1e-9)), 2)
+    return out

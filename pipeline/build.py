@@ -498,6 +498,33 @@ def rect_checks(market, prices, days, hsyms, shown_on, rs_on=None):
             log(f"  {sym} RS that day 5D/21D/3M/6M/12M: {'/'.join(str(x) for x in rs[sym])}")
 
 
+def rect_feedback(market, prices, res):
+    """Shape measures for every box today, labelled with Afzal's stars (G) and crosses (X); ratios only, no prices."""
+    import patterns
+    path = os.path.join(os.path.dirname(__file__), "..", "tools", "rect_feedback.json")
+    if not os.path.exists(path):
+        return
+    fb = json.load(open(path)).get(market)
+    if not fb:
+        return
+    lab = {}
+    for kind, tag in (("great", "G"), ("not", "X")):
+        for sym, f in fb.get(kind, []):
+            lab[(sym, f)] = tag
+    cols = None
+    for sym, bx in sorted(res.items()):
+        p = prices[sym]
+        for b in bx:
+            f = p["dates"][b["s"]]
+            ft = patterns.box_features(p["high"], p["low"], p["close"], p.get("volume"), b)
+            if cols is None:
+                cols = list(ft)
+                log("FB|label|sym|start|" + "|".join(cols))
+            log(f"FB|{lab.get((sym, f), '-')}|{sym}|{f}|" + "|".join(str(ft.get(k_, '')) for k_ in cols))
+    found = {k for k in lab if any(prices[k[0]]["dates"][b["s"]] == k[1] for b in res.get(k[0], []))}
+    log(f"Feedback boxes matched today: {len(found)} of {len(lab)}")
+
+
 def write_rects(market, res, asof, password, encrypted=True):
     """hist_<market>/rect.json: today's boxes, encrypted with the history key."""
     hdir = os.path.join(STATE_DIR, f"hist_{market}")
@@ -556,7 +583,8 @@ def patterns_only(market, password, encrypted):
         k = copen(path)
         prices[st["s"]] = {"dates": [(epoch + dt.timedelta(days=x)).isoformat() for x in k["t"]],
                            "open": np.array(k["o"], float), "high": np.array(k["h"], float),
-                           "low": np.array(k["l"], float), "close": np.array(k["c"], float)}
+                           "low": np.array(k["l"], float), "close": np.array(k["c"], float),
+                           "volume": np.array(k["v"], float)}
     log(f"Patterns only: {len(prices)} saved charts, history to {days[-1]}")
     shown_on = lambda k: [ustocks[i]["s"] for i in snap(k)["i"]]
     t0 = time.monotonic()
@@ -568,6 +596,7 @@ def patterns_only(market, password, encrypted):
         return {ustocks[i]["s"]: (w, m, a, b, c) for i, w, m, a, b, c in
                 zip(x["i"], x.get("w", [0] * len(x["i"])), x.get("m", [0] * len(x["i"])), x["a"], x["b"], x["c"])}
     rect_checks(market, prices, days, [s["s"] for s in ustocks], shown_on, rs_on)
+    rect_feedback(market, prices, res)
 
 
 def write_history(market, days, syms, snaps, info, password, encrypted=True):
