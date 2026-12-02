@@ -90,12 +90,15 @@ def find_boxes(o, h, l, c, end=None):
                 if tt[-1] - tt[0] < 0.3 * L or bt[-1] - bt[0] < 0.3 * L:
                     continue                                       # each side tested more than once over time
                 pre = slice(max(0, s - 126), s)
-                if s - pre.start < 40 or top / l[pre].min() - 1 < PRIOR_RISE:
-                    continue                                       # needs a rise into the box
+                if s - pre.start < 40:
+                    continue
+                rise = top / l[pre].min() - 1                      # the run-up into the box
+                if rise < PRIOR_RISE:
+                    continue
                 yr = slice(max(0, s - 252), s)
                 if top < NEAR_HIGH * h[yr].max():
                     continue
-                found.append(_score(h, l, c, s, t, top, bot, tt, bt, depth, tol))
+                found.append(_score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise))
     # near-identical boxes (ceiling within 3%, floor within 5%) count once, best score first;
     # a nested box with a clearly higher floor stays as its own box
     # (within a group, the earliest start scoring within 4 points of the best, so the box is drawn from its first touch)
@@ -117,7 +120,7 @@ def find_boxes(o, h, l, c, end=None):
     return keep
 
 
-def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol):
+def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise):
     L = t - s + 1
     height = top - bot
     pos = (c[t] - bot) / height                                  # 0 = floor, 1 = ceiling
@@ -125,12 +128,13 @@ def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol):
     flat_bot = np.std(l[bt]) / bot if len(bt) > 1 else tol
     recent = (h[t - 9:t + 1].max() - l[t - 9:t + 1].min()) / height  # last 2 weeks' range vs box height
     sc = 0.0
-    sc += 25 * min(1, (min(len(tt), 4) + min(len(bt), 3)) / 7)        # touches
+    sc += 20 * min(1, (min(len(tt), 4) + min(len(bt), 3)) / 7)        # touches
     sc += 15 * max(0, 1 - (flat_top + flat_bot) / (2 * tol))        # flat lines
     sc += 20 * min(1, max(0, pos))                                   # sitting high in the box
-    sc += 15 * max(0, 1 - recent)                                    # coiling
+    sc += 10 * max(0, 1 - recent)                                    # coiling
     sc += 10 * (1 if 50 <= L <= 260 else 0.5)                        # 2.5-12 months
-    sc += 15 * (1 if 0.05 <= depth <= 0.30 else 0.7 if depth <= 0.45 else 0.4)
+    sc += 10 * (1 if 0.05 <= depth <= 0.30 else 0.7 if depth <= 0.45 else 0.4)
+    sc += 15 * min(1, np.log1p(rise) / np.log(2))                    # strength of the run-up (100%+ = full marks)
     return {"s": int(s), "t": int(t), "top": float(top), "bot": float(bot), "len": int(L), "depth": round(depth * 100, 1),
             "tt": len(tt), "bt": len(bt), "pos": round(pos * 100), "dist": round((top / c[t] - 1) * 100, 1),
-            "score": round(sc)}
+            "rise": round(rise * 100), "score": round(sc)}

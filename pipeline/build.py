@@ -491,6 +491,13 @@ def rect_checks(market, prices, days, hsyms, shown_on):
         what = f"found, score {res[sym][0]['score']}, rank {rank}" if rank else ("NOT found" if sym in shown else "not shown that day")
         log(f"Rect check {sym} {day}: {what}; {len(res)} of {len(shown)} stocks have a box ({hi} scoring 75+); "
             f"top: {' '.join(s for s, _ in ranked[:15])}")
+        if sym in res:
+            log(f"  {sym} run-up into the box {res[sym][0]['rise']}%")
+        for thr in (25, 30, 40, 50):   # tuning: what a minimum run-up would do
+            sub = {s: [b for b in bx if b["rise"] >= thr] for s, bx in res.items()}
+            sub = sorted(((s, bx) for s, bx in sub.items() if bx), key=lambda kv: -kv[1][0]["score"])
+            r = next((i + 1 for i, (s, _) in enumerate(sub) if s == sym), None)
+            log(f"  run-up {thr}%+: {len(sub)} stocks; {sym} rank {r}; top: {' '.join(s for s, _ in sub[:10])}")
 
 
 def write_rects(market, res, asof, password, encrypted=True):
