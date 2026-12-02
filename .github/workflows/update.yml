@@ -12,7 +12,7 @@ on:
       market:
         description: Which market to update
         type: choice
-        options: [both, us, in]
+        options: [both, us, in, page]   # page = publish page changes only, keep the current data
         default: both
       profile_minutes:
         description: Minutes allowed per market for loading sector / industry labels (use 150 on the first run)
@@ -69,6 +69,7 @@ jobs:
           echo "pm=$pm" >> "$GITHUB_OUTPUT"
 
       - name: Download prices and calculate RS
+        if: steps.pick.outputs.market != 'page'
         env:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
@@ -81,7 +82,7 @@ jobs:
           done
 
       - name: Save labels and data for the next run
-        if: always()
+        if: always() && steps.pick.outputs.market != 'page'
         uses: actions/cache/save@v4
         with:
           path: state
