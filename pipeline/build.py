@@ -244,6 +244,26 @@ def fetch_prices(stocks):
     return out
 
 
+def drop_duplicates(stocks, prices, prefer):
+    """Twelve Data sometimes serves the same NSE stock under an old and a new symbol (MOTHERSUMI / MOTHERSON).
+    Identical recent prices and volumes = one stock. Keep the symbol used in the theme map, else the busier one."""
+    groups = {}
+    for sym, p in prices.items():
+        if len(p["close"]) < 30:
+            continue
+        sig = (p["dates"][-1], tuple(np.round(p["close"][-30:], 2)), tuple(np.round(p["volume"][-30:], 0)))
+        groups.setdefault(sig, []).append(sym)
+    dropped = 0
+    for syms in groups.values():
+        if len(syms) < 2:
+            continue
+        syms.sort(key=lambda x: (x not in prefer, -float(np.mean(prices[x]["volume"][-50:])), len(x), x))
+        for x in syms[1:]:
+            prices.pop(x, None); dropped += 1
+        log(f"Duplicate listing: kept {syms[0]}, dropped {' '.join(syms[1:])}")
+    return dropped
+
+
 def compute(stocks, prices, cfg):
     latest = max(p["dates"][-1] for p in prices.values())
     latest_d = dt.date.fromisoformat(latest)
@@ -292,7 +312,10 @@ def compute(stocks, prices, cfg):
         for key in WINDOWS:
             r.setdefault(key, None)
             r.pop("_" + key, None)
-    log(f"Rated {len(rows)} stocks (after price / liquidity filters); latest bar {latest}")
+    # RS is ranked against every rated stock; only stocks at or above the group floor are shown
+    ranked = len(rows)
+    rows = [r for r in rows if r["v"] >= cfg["group_min_value"]]
+    log(f"Rated {ranked} stocks (after price / liquidity filters), {len(rows)} shown at {cfg['group_min_value']}+ a day; latest bar {latest}")
     return rows, latest
 
 
@@ -598,6 +621,8 @@ def main():
     prices = fetch_prices(stocks)
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
+    prefer = {m[0].replace(" ", ".") for t in load_theme_defs(args.market) for m in t["members"] if m[3] >= 1}
+    drop_duplicates(stocks, prices, prefer)
     rows, latest = compute(stocks, prices, cfg)
 
     profiles = load_profiles(args.market)

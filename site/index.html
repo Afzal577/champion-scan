@@ -647,7 +647,7 @@
   }
 
   // every rated stock, with filters: a leaders list across the whole market
-  function valSteps(d) { return d.currency === "INR" ? [0, 1, 5, 25, 100] : [0, 5, 20, 100, 500]; }
+  function valSteps(d) { return d.currency === "INR" ? [0, 25, 50, 100, 250] : [0, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
     let rows = d.stocks.filter((s) => (s.r3 ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal &&
