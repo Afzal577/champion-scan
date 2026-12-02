@@ -163,6 +163,9 @@ def td_get(path, params, credits=1, retries=6):
 FUND_HINT = re.compile(r"(NIFTY|NIF|NEXT50|SENSEX|GOLD|SILVER|BANK|BNK|BETA|ADD|AXIS|BND|ETF|BEES|LIQUID)")
 
 
+PREFERRED = re.compile(r"\.PR\.|-[A-Z]$|\.PR[A-Z]$")
+
+
 def looks_like_fund(sym, name):
     """Twelve Data lists some NSE ETFs as common stock; their 'name' is just the symbol."""
     return name.strip().upper() == sym.upper() and bool(FUND_HINT.search(sym.upper()))
@@ -178,7 +181,7 @@ def fetch_universe(cfg):
             if row.get("type") not in STOCK_TYPES:
                 continue
             sym = row.get("symbol")
-            if not sym or sym in stocks or looks_like_fund(sym, row.get("name", "")):
+            if not sym or sym in stocks or looks_like_fund(sym, row.get("name", "")) or PREFERRED.search(sym):
                 continue
             stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
             kept += 1
@@ -247,12 +250,16 @@ def fetch_prices(stocks):
 def drop_duplicates(stocks, prices, prefer):
     """Twelve Data sometimes serves the same NSE stock under an old and a new symbol (MOTHERSUMI / MOTHERSON).
     Identical recent prices and volumes = one stock. Keep the symbol used in the theme map, else the busier one."""
+    # Daily returns match even when one symbol's history is not adjusted for a split or bonus
     groups = {}
     for sym, p in prices.items():
-        if len(p["close"]) < 30:
+        c = np.asarray(p["close"][-31:], float)
+        if len(c) < 31 or (c <= 0).any():
             continue
-        sig = (p["dates"][-1], tuple(np.round(p["close"][-30:], 2)), tuple(np.round(p["volume"][-30:], 0)))
-        groups.setdefault(sig, []).append(sym)
+        ret = np.round(c[1:] / c[:-1] - 1, 4)
+        if np.count_nonzero(ret) < 12:   # too few price moves to tell stocks apart
+            continue
+        groups.setdefault((p["dates"][-1], tuple(ret)), []).append(sym)
     dropped = 0
     for syms in groups.values():
         if len(syms) < 2:
@@ -624,6 +631,9 @@ def main():
     prefer = {m[0].replace(" ", ".") for t in load_theme_defs(args.market) for m in t["members"] if m[3] >= 1}
     drop_duplicates(stocks, prices, prefer)
     rows, latest = compute(stocks, prices, cfg)
+    if args.market == "in":   # check line: old NSE symbols that should no longer show
+        old = {"MOTHERSUMI", "ADANITRANS", "IBULHSGFIN", "MCDOWELL.N", "PVR", "TATAMOTORS", "L&TFH", "AMARAJABAT", "GMRINFRA"}
+        log(f"Check old symbols still shown: {' '.join(sorted(r['s'] for r in rows if r['s'] in old)) or 'none'}")
 
     profiles = load_profiles(args.market)
     profiles = update_profiles(args.market, rows, stocks, profiles, args.profile_minutes)
