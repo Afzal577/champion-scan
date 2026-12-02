@@ -496,11 +496,6 @@ def rect_checks(market, prices, days, hsyms, shown_on, rs_on=None):
         rs = rs_on(k) if rs_on else {}
         if sym in rs:
             log(f"  {sym} RS that day 5D/21D/3M/6M/12M: {'/'.join(str(x) for x in rs[sym])}")
-        for name, ix in (("3M", 2), ("6M", 3), ("12M", 4)):   # tuning: what an RS filter would do
-            for thr in (70, 80):
-                sub = [(s_, bx) for s_, bx in ranked if s_ in rs and rs[s_][ix] >= thr]
-                r = next((i + 1 for i, (s_, _) in enumerate(sub) if s_ == sym), None)
-                log(f"  RS {name} {thr}+: {len(sub)} stocks; {sym} rank {r}; top: {' '.join(s_ for s_, _ in sub[:10])}")
 
 
 def write_rects(market, res, asof, password, encrypted=True):
@@ -519,7 +514,9 @@ def write_rects(market, res, asof, password, encrypted=True):
         out = json.loads(body)
     with open(os.path.join(hdir, "rect.json"), "w") as f:
         json.dump(out, f, separators=(",", ":"))
-    log(f"Rectangles: {len(rows)} stocks with a box today ({sum(1 for r in rows if r['b'][0]['sc'] >= 75)} scoring 75+)")
+    near = [r for r in rows if r["b"][0]["x"] <= 5]
+    log(f"Rectangles: {len(rows)} stocks with a box today ({sum(1 for r in rows if r['b'][0]['sc'] >= 75)} scoring 75+); "
+        f"{len(near)} within 5% of the ceiling ({sum(1 for r in near if r['b'][0]['sc'] >= 75)} scoring 75+)")
 
 
 def open_box(key, box):

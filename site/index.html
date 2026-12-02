@@ -195,6 +195,11 @@
   .rspick button { border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
   .rspick button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   .rspick button.on::before { content: "✓ "; }
+  /* rectangles */
+  .rnote { max-width: 920px; margin: -4px auto 10px; font-size: 12px; color: var(--mute); line-height: 1.5; }
+  .rt .score { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; color: var(--ink); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 1px 6px; }
+  .rt td:nth-child(2), .rt td:nth-child(3), .rt td.rcol { text-align: center; white-space: nowrap; }
+  @media (min-width: 700px) { #st.rt td.hc { width: 58px; } #st.rt .tags { display: none; } #st.rt .nm { max-width: 170px; } }
   .pos { color: var(--up); } .neg { color: var(--down); }
 
   .br { display: inline-flex; align-items: center; gap: 8px; }
@@ -326,6 +331,11 @@
     .mlabel { flex: 0 0 auto; }
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
     #mktSeg, .meta, .themebtn, .asof, #rsPick { display: none !important; }
+    .rt .rcol { display: none; }
+    .rt th:nth-child(n+7), .rt td:nth-child(n+7) { display: none; }   /* phone: score, distance and the first RS column only */
+    #st.rt td.hc .rs { min-width: 44px; }
+    .rnote { display: none; }
+    .rt td:nth-child(2), .rt td:nth-child(3) { padding-left: 4px; padding-right: 4px; font-size: 12.5px; }
     .rspick button { padding: 4px 9px; }
     #st.w4 td.hc .rs, #gt.w4 td.hc .rs { min-width: 40px; font-size: 12.5px; }
     #st.w5 td.hc .rs, #gt.w5 td.hc .rs { min-width: 36px; font-size: 12px; }
@@ -358,7 +368,7 @@
     #st th, #gt th { font-size: 10px; letter-spacing: .03em; padding: 9px 6px; }
     #st th:first-child, #gt th:first-child { padding-left: 10px; }
     .dk2 { display: none; }
-    #st th:nth-child(2), #st td:nth-child(2):not([colspan]) { display: none; }
+    #st:not(.rt) th:nth-child(2), #st:not(.rt) td:nth-child(2):not([colspan]) { display: none; }
     #st td:first-child { padding: 8px 6px 8px 10px; max-width: 0; width: 100%; overflow: hidden; }
     #st .sym { font-size: 14px; }
     #st .nm { display: block; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; margin-left: 20px; }
@@ -466,7 +476,8 @@
       <button data-v="industries">Industries</button>
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
-      <button data-v="watch">★ Watchlist</button>
+      <button data-v="rect" title="Stocks inside a flat-topped rectangle, before the breakout"><span class="dk">Rectangles</span><span class="ph">Boxes</span></button>
+      <button data-v="watch">★ <span class="dk">Watchlist</span><span class="ph">Watch</span></button>
     </div>
     <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
@@ -520,6 +531,7 @@
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
+    rSort: { k: "sc", d: -1 }, rMin: Number(store.get("mp.rMin") || 0), rNear: Number(store.get("mp.rNear") || 0),
     rsCols: (() => { try { const v = JSON.parse(store.get("mp.rsCols") || "null"); return Array.isArray(v) && v.length ? v : ["r5", "r21", "r3", "r6", "r12"]; } catch (e) { return ["r5", "r21", "r3", "r6", "r12"]; } })(),
     q: "",
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
@@ -612,6 +624,80 @@
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
+  }
+  // ---------------------------------------------------------------- rectangles (scanned nightly on the latest day)
+  const RECT = {};   // market -> Promise<{asOf, map: symbol -> boxes}>
+  function loadRect(m) {
+    if (!RECT[m]) RECT[m] = histBase(m).then((h) => histFile(h, m, "rect.json")).then((j) => {
+      const map = {}; for (const r of j.list) map[r.s] = r.b; return { asOf: j.asOf, map };
+    }).catch((e) => { delete RECT[m]; throw e; });
+    return RECT[m];
+  }
+  const months = (n) => (n / 21 < 10 ? (n / 21).toFixed(1) : Math.round(n / 21)) + " mo";
+  async function renderRect(d) {
+    const seq = renderSeq;
+    if (S.asOf && d.past) {
+      $("view").innerHTML = `<div class="card narrow empty">Rectangles are scanned on the latest day only. Use <b>Back to today</b> in the banner to see them.</div>`;
+      return;
+    }
+    let R;
+    try { R = await loadRect(S.market); } catch (e) {
+      if (seq !== renderSeq) return;
+      $("view").innerHTML = `<div class="card narrow empty">Rectangles arrive with the next nightly update.</div>`; return;
+    }
+    if (seq !== renderSeq || S.view !== "rect") return;
+    const bySym = new Map(d.stocks.map((x) => [x.s, x]));
+    const q = (S.q || "").trim().toLowerCase();
+    let rows = [];
+    for (const [sym, bx] of Object.entries(R.map)) {
+      const x = bySym.get(sym); if (!x) continue;
+      const b = bx[0];
+      rows.push(Object.assign({}, x, { sc: b.sc, x: b.x, n: b.n, dp: b.d, tch: b.tt + b.bt, tt: b.tt, bt: b.bt, nb: bx.length, f: b.f }));
+    }
+    const total = rows.length;
+    rows = rows.filter((r) => r.sc >= S.rMin && (!S.rNear || r.x <= S.rNear)
+      && (!q || r.s.toLowerCase().includes(q) || (r.n || "").toLowerCase().includes(q) || (r.ind || "").toLowerCase().includes(q)
+        || stockThemes(d, r).some((t) => t.t.name.toLowerCase().includes(q))));
+    rows = sortBy(rows, S.rSort);
+    const scoreOpts = [[0, "Any"], [60, "60+"], [70, "70+"], [80, "80+"]];
+    const nearOpts = [[0, "Any"], [3, "3%"], [5, "5%"], [10, "10%"]];
+    const sum = `${q ? `“${S.q}” · ` : ""}Score ${S.rMin ? S.rMin + "+" : "any"} · ${S.rNear ? `within ${S.rNear}% of ceiling` : "any distance"} · ${rows.length} stocks`;
+    const head = `<tr>${th("Stock", "s", S.rSort)}${th("Score", "sc", S.rSort)}${th('<span class="dk2">To </span>ceiling', "x", S.rSort)}${th("Box", "n", S.rSort, "rcol")}${th("Touches", "tch", S.rSort, "rcol")}
+      ${visWin().map(([k, l]) => th(rsHead(l), k, S.rSort)).join("")}</tr>`;
+    const body = rows.length ? rows.map((r) => `<tr data-s="${esc(r.s)}">
+        <td>${starBtn(r)}<span class="sym">${esc(r.s)}</span><span class="nm">${esc(r.n)}</span>${r.nb > 1 ? `<span class="tag" title="A smaller box sits inside a bigger one">${r.nb} boxes</span>` : ""}${tagsHtml(d, r, 2)}</td>
+        <td><span class="score">${r.sc}</span></td>
+        <td>${r.x.toFixed(1)}%</td>
+        <td class="rcol" title="Since ${esc(fmtDate(r.f))}">${months(r.n)} · ${Math.round(r.dp)}% deep</td>
+        <td class="rcol" title="Ceiling ${r.tt} · floor ${r.bt}">${r.tt} / ${r.bt}</td>
+        ${visWin().map(([k]) => rsTd(r[k])).join("")}
+      </tr>`).join("") : `<tr><td colspan="${5 + visWin().length}" class="empty">No rectangles match these filters.</td></tr>`;
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(sum)}">
+        <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q || "")}">
+        <span class="lbl">Score ≥</span><select id="rMin">${scoreOpts.map(([v, l]) => `<option value="${v}" ${v === S.rMin ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <span class="lbl">Within</span><select id="rNear">${nearOpts.map(([v, l]) => `<option value="${v}" ${v === S.rNear ? "selected" : ""}>${l}</option>`).join("")}</select><span class="lbl">of ceiling</span>
+        <span class="note">${rows.length} of ${total}</span>
+        ${copyBtn(rows.length)}
+      </div>
+      <p class="rnote">Stocks still inside a box with a flat ceiling and floor (2+ touches each) that formed after a rise. Score weighs touches, flat lines, price near the ceiling, a tight last two weeks, length and depth. Scanned on ${esc(fmtDate(R.asOf))}.</p>
+      <div class="card narrow"><div class="scroll"><table id="st" class="rt w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+    $("q").addEventListener("input", (e) => { S.q = e.target.value; const pos = e.target.selectionStart; renderRect(d).then(() => { const el = $("q"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }); });
+    $("rMin").addEventListener("change", (e) => { S.rMin = Number(e.target.value); store.set("mp.rMin", S.rMin); renderRect(d); });
+    $("rNear").addEventListener("change", (e) => { S.rNear = Number(e.target.value); store.set("mp.rNear", S.rNear); renderRect(d); });
+    $("st").querySelector("thead").addEventListener("click", (e) => {
+      const t = e.target.closest("th"); if (!t) return;
+      const k = t.dataset.k;
+      S.rSort = { k, d: S.rSort.k === k ? -S.rSort.d : (k === "s" || k === "x" ? 1 : -1) };
+      renderRect(d);
+    });
+    $("st").querySelector("tbody").addEventListener("click", (e) => {
+      const st = e.target.closest("[data-star]"); if (st) { toggleStar(st.dataset.star); return; }
+      const tag = e.target.closest("[data-t]"); if (tag) { go({ view: "themes", group: tag.dataset.t, q: "" }); return; }
+      const tr = e.target.closest("tr[data-s]"); if (!tr) return;
+      openChart(d, rows.find((x) => x.s === tr.dataset.s), rows);
+    });
+    wireCopy(rows);
   }
   const curData = () => (S.cur && S.cur.market === S.market ? S.cur : S.data[S.market]);
 
@@ -869,7 +955,7 @@
   }
   function updateWlTab() {
     const b = document.querySelector('#tabs button[data-v="watch"]');
-    if (b) { const n = wlGet().length; b.innerHTML = `★ Watchlist${n ? ` <span class="wlc">${n}</span>` : ""}`; }
+    if (b) { const n = wlGet().length; b.innerHTML = `★ <span class="dk">Watchlist</span><span class="ph">Watch</span>${n ? ` <span class="wlc">${n}</span>` : ""}`; }
   }
   function renderWatch(d) {
     const list = wlGet();
@@ -1056,6 +1142,7 @@
     updateWlTab();
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
+    else if (S.view === "rect") renderRect(d);
     else S.group ? renderStocks(d) : renderGroups(d);
   }
 
@@ -1066,7 +1153,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "rect", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -1233,6 +1320,18 @@
     const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const n = k.c.length;
+    if (k.boxes) {   // rectangle ceiling and floor from the box's first touch to the last bar
+      const col = isDark() ? "rgba(242,247,251,.85)" : "rgba(18,43,69,.85)";
+      k.boxes.forEach((b, j) => {
+        const day = Math.round(Date.parse(b.f + "T00:00:00Z") / 86400000);
+        let i0 = k.t.findIndex((x) => x >= day); if (i0 < 0) return;
+        for (const v of [b.top, b.bot]) {
+          const ls = ch.addLineSeries({ color: col, lineWidth: j ? 1 : 2, lineStyle: j ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+          ls.setData([{ time: time(i0), value: v }, { time: time(n - 1), value: v }]);
+        }
+        bars = Math.max(bars, n - i0 + 12);
+      });
+    }
     if (k.asIdx != null) {   // "what happened next": the as-of day sits about two-thirds across, marked
       const to = Math.min(n - 1, k.asIdx + Math.round(bars * 0.35));
       ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, to - bars) - 0.5, to: to + 4 });
@@ -1261,7 +1360,12 @@
     k.sma = smaArr(k.c, SMA_LEN);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
     k.asIdx = null;
+    k.boxes = null;
     const d = curData();
+    if (!(S.asOf && d && d.past)) {
+      try { const R = await loadRect(m); k.boxes = R.map[s.s] || null; } catch (e) { /* no rectangles yet */ }
+      if (S.chartStock !== s) return;
+    }
     if (S.asOf && d && d.past) {
       const lim = Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000);
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
