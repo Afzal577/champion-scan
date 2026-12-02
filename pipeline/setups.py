@@ -28,6 +28,8 @@ P = dict(
     pause=-0.005,    # the day before was not a fresh 10-day closing high
     hold=-0.03,      # watch lists: close no more than 3% under the SMA 30
     nearhi_w=-0.25,  # watch lists: within 25% of the 60-bar high (they are mid-pullback)
+    adr=0.015,       # not pinned: average daily range of the last 10 bars at least 1.5% ...
+    crng=0.03,       # ... and closes over the last 20 bars spread at least 3% (rules out takeover targets)
 )
 
 SIGNAL, D5, D15 = 1, 2, 3
@@ -84,6 +86,8 @@ def features(o, h, l, c, v):
             "rng5": _roll(h, 5, np.max) / _roll(l, 5, np.min) - 1,
             "vdry": _sma(v, 5) / _sma(v, 20),
             "paused": c / _roll(c, 10, np.max) - 1,
+            "adr10": _shift(_sma((h - l) / c, 10)),
+            "crng20": _shift(_roll(c, 20, np.max) / _roll(c, 20, np.min) - 1),
         }
     return f
 
@@ -95,7 +99,7 @@ def _ok(x):
 def trend_ok(f, p=P):
     with np.errstate(invalid="ignore"):
         return _ok((f["ribbon"] >= p["ribbon"]) & (f["s30slope"] >= p["slope"]) & (f["above10"] >= p["above"])
-                   & (f["adv"] >= p["adv"]) & (f["nearhi"] >= p["nearhi"]))
+                   & (f["adv"] >= p["adv"]) & (f["nearhi"] >= p["nearhi"]) & (f["adr10"] >= p["adr"]) & (f["crng20"] >= p["crng"]))
 
 
 def signals(f, p=P):
