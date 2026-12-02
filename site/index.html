@@ -159,6 +159,9 @@
   .star { border: 0; background: none; padding: 0 4px 0 0; font-size: 16px; line-height: 1; color: #B7C4D1; cursor: pointer; vertical-align: -1px; }
   .star:hover { color: #F0B429; }
   .star.on { color: #F0B429; }
+  .wlbtn { border: 1px solid var(--line); background: #fff; color: var(--blue-d); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .wlbtn:hover { border-color: #F0B429; }
+  .wlbtn.on { background: #FFF6DD; border-color: #F0B429; color: #8A6100; }
   .wlc { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--tint2); color: var(--blue-d); font-size: 11px; text-align: center; }
   .mhead .star { font-size: 22px; padding: 0 6px 0 0; vertical-align: -2px; }
   .mnav button { border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 16px; color: var(--blue-d); }
@@ -548,6 +551,7 @@
   function wlSet(list, m = S.market) { store.set(wlKey(m), JSON.stringify(list)); }
   const inWl = (sym) => wlGet().includes(sym);
   const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
+  const wlButton = (s) => `<button class="wlbtn ${inWl(s.s) ? "on" : ""}" data-wl="${esc(s.s)}">${inWl(s.s) ? "★ In watchlist" : "☆ Add to watchlist"}</button>`;
   function toggleStar(sym) {
     const list = wlGet(); const i = list.indexOf(sym);
     if (i >= 0) list.splice(i, 1); else list.push(sym);
@@ -557,7 +561,11 @@
       b.classList.toggle("on", on); b.textContent = on ? "★" : "☆";
       b.title = `${on ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist`;
     });
+    document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
+      b.classList.toggle("on", on); b.textContent = on ? "★ In watchlist" : "☆ Add to watchlist";
+    });
     updateWlTab();
+    if (S.view === "watch" && !$("modal").classList.contains("open") && S.data[S.market]) renderWatch(S.data[S.market]);
   }
   function updateWlTab() {
     const b = document.querySelector('#tabs button[data-v="watch"]');
@@ -855,7 +863,8 @@
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
-      <div><div class="t">${starBtn(s)}${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
+      <div><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
+      <div>${wlButton(s)}</div>
       <div><div class="px">${c}${num(s.c, 2)}</div><div>${pct(s.d1)}</div></div>
       <div class="cls">${esc(s.sec || "")}<br>${esc(s.ind || "")}</div>
       <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
@@ -880,7 +889,7 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
-    $("mhead").querySelector(".star").addEventListener("click", (e) => { toggleStar(e.currentTarget.dataset.star); });
+    $("mhead").querySelector(".wlbtn").addEventListener("click", (e) => toggleStar(e.currentTarget.dataset.wl));
     $("mprev").addEventListener("click", () => stepChart(-1));
     $("mnext").addEventListener("click", () => stepChart(1));
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
@@ -947,7 +956,8 @@
     const s = gResults[i]; if (!s) return;
     if (s.theme) { hideResults(); $("gsearch").value = ""; $("gsearch").blur(); go({ view: "themes", group: s.theme.id, q: "" }); return; }
     hideResults(); $("gsearch").value = ""; $("gsearch").blur();
-    openChart(S.data[S.market], s, gResults.filter((x) => !x.theme));
+    const dd = S.data[S.market];
+    openChart(dd, s, [s, ...related(dd, s).map((r) => r.o)]);   // previous / next walks the related stocks
   }
   $("gsearch").addEventListener("input", (e) => { gResults = searchStocks(e.target.value); gSel = 0; showResults(); });
   $("gsearch").addEventListener("focus", (e) => { if (e.target.value) showResults(); });
