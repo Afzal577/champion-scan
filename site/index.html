@@ -169,6 +169,25 @@
   .copym button:hover { background: var(--tint); }
   /* small RS boxes on group pages */
 
+  /* as-of date */
+  .asof { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); font-weight: 600; }
+  .asof input, .asofin2 { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; height: 34px; }
+  html.dark .asof input, html.dark .asofin2 { color-scheme: dark; }
+  .asof.on input { border-color: #E3A008; background: #FFF6DB; color: #7A4B00; font-weight: 700; }
+  html.dark .asof.on input { background: #3A2F10; color: #F0C75E; }
+  .asofbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 920px; margin: -8px auto 14px; padding: 9px 14px; border-radius: 12px;
+    background: #FFF6DB; border: 1px solid #F3D27A; color: #7A4B00; font-size: 13px; }
+  .asofbar[hidden] { display: none; }
+  .asofbar b { color: #5C3900; }
+  .asofbar .grow { flex: 1; }
+  .asofbar button { border: 1px solid #E3A008; background: #fff; color: #7A4B00; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; }
+  html.dark .asofbar { background: #2C2410; border-color: #5C4A1A; color: #F0C75E; }
+  html.dark .asofbar b { color: #FFE39A; }
+  html.dark .asofbar button { background: #3A2F10; color: #F0C75E; border-color: #7A6020; }
+  .nextbtn { font-size: 12.5px; white-space: nowrap; }
+  .nextbtn .ph3 { display: none; }
+  .nextbtn.on { border-color: #E3A008; color: #7A4B00; background: #FFF6DB; }
+  html.dark .nextbtn.on { background: #3A2F10; color: #F0C75E; }
   .pos { color: var(--up); } .neg { color: var(--down); }
 
   .br { display: inline-flex; align-items: center; gap: 8px; }
@@ -299,7 +318,8 @@
     header.top .title b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
     .mlabel { flex: 0 0 auto; }
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
-    #mktSeg, .meta, .themebtn { display: none !important; }
+    #mktSeg, .meta, .themebtn, .asof { display: none !important; }
+    .asofbar { margin: -2px 0 10px; padding: 8px 10px; font-size: 12px; }
     .iconbtn { display: inline-flex; flex: 0 0 auto; width: 30px; height: 30px; font-size: 15px; }
     header.top { gap: 7px !important; }
     #srchBtn { margin-left: auto; }
@@ -360,6 +380,7 @@
     .mnav { top: 8px !important; right: 10px !important; }
     #mprev, #mnext, .mnav .pos { display: none !important; }
     .mfoot .note { display: none; }
+    .nextbtn { padding: 8px 12px; } .nextbtn .dk3 { display: none; } .nextbtn .ph3 { display: inline; }
     .mfnav { display: flex; align-items: center; gap: 10px; }
     .mfnav button { width: 52px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); font-size: 22px; line-height: 1; }
     .mfnav button:disabled { opacity: .35; }
@@ -413,6 +434,7 @@
         <button data-m="in">India</button>
       </div>
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
+      <label class="asof" title="See the page as it looked at the close of a past day"><span>As of</span><input type="date" id="asOfIn"></label>
       <div class="meta" id="meta"></div>
       <button class="themebtn" id="themeBtn" type="button"></button>
       <button class="iconbtn" id="srchBtn" type="button" aria-label="Search">⌕</button>
@@ -420,6 +442,7 @@
       <div class="setmenu" id="setMenu" hidden>
         <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button></div></div>
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+        <div class="srow"><span class="slab">As of</span><input type="date" id="asOfIn2" class="asofin2"></div>
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
     </header>
@@ -432,6 +455,7 @@
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="watch">★ Watchlist</button>
     </div>
+    <div class="asofbar" id="asOfBar" hidden></div>
 
     <div id="view"></div>
   </div>
@@ -448,6 +472,7 @@
     </div>
     <div class="mfoot">
       <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
+      <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
     </div>
@@ -468,7 +493,10 @@
 
   const S = {
     password: null,
-    data: {},                     // market -> payload
+    data: {},                     // market -> payload (today)
+    cur: null,                    // payload on screen: today's, or rebuilt for the "as of" date
+    asOf: null,                   // "YYYY-MM-DD" when looking at a past day
+    showNext: false,              // chart: show the candles after the "as of" date
     market: store.get("mp.market") || "us",
     view: store.get("mp.view") || "industries", // sectors | industries | themes
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
@@ -514,6 +542,59 @@
     }
     return S.data[m];
   }
+
+  // ---------------------------------------------------------------- "as of" history
+  const HIST = {};   // market -> { key, u, months }
+  async function histFile(h, m, name) {
+    const res = await fetch(`data/hist/${m}/${name}?t=${Math.floor(Date.now() / 600000)}`);
+    if (!res.ok) throw new Error("nohist");
+    const j = await res.json();
+    if (h.plain) return j;
+    const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(j.iv) }, h.key, b64(j.data));
+    const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text());
+  }
+  function histBase(m) {
+    if (!HIST[m]) HIST[m] = (async () => {
+      const res = await fetch(`data/hist/${m}/key.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("nohist");
+      const info = await res.json();
+      const h = { months: {}, plain: !info.encrypted };
+      if (info.encrypted) {
+        const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(S.password), "PBKDF2", false, ["deriveKey"]);
+        h.key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(info.salt), iterations: info.iter, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      }
+      h.u = await histFile(h, m, "u.json");
+      return h;
+    })().catch((e) => { delete HIST[m]; throw e; });
+    return HIST[m];
+  }
+  // the last trading day on or before `date`
+  function tradingDay(days, date) {
+    let lo = 0, hi = days.length - 1, ans = null;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (days[mid] <= date) { ans = days[mid]; lo = mid + 1; } else hi = mid - 1; }
+    return ans;
+  }
+  const asOfCache = {};
+  async function loadAsOf(m, date, today) {
+    const h = await histBase(m);
+    const day = tradingDay(h.u.days, date) || h.u.days[0];
+    const ck = m + day;
+    if (asOfCache[ck]) return asOfCache[ck];
+    const month = day.slice(0, 7);
+    if (!h.months[month]) h.months[month] = histFile(h, m, month + ".json").catch((e) => { delete h.months[month]; throw e; });
+    const x = (await h.months[month])[day];
+    const stocks = x.i.map((ix, j) => {
+      const u = h.u.stocks[ix];
+      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, v: x.v[j] };
+    });
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true });
+    for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
+    asOfCache[ck] = d;
+    return d;
+  }
+  const curData = () => (S.cur && S.cur.market === S.market ? S.cur : S.data[S.market]);
 
   // ---------------------------------------------------------------- groups
   // Group numbers come only from liquid members (50D traded value at or above d.groupMin),
@@ -658,6 +739,18 @@
     $("mLabel").textContent = S.market === "in" ? "India" : "US";
     document.querySelectorAll("#mktSeg2 button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
     $("metaM").textContent = d ? `End of day ${fmtDate(d.asOf)}` : "";
+    const today = S.data[S.market], h = today && today.hist;
+    for (const id of ["asOfIn", "asOfIn2"]) {
+      const el = $(id);
+      if (h) { el.min = h.from; el.max = h.to; }
+      el.value = S.asOf && d ? d.asOf : "";
+      el.disabled = !h;
+      el.title = h ? `Any trading day from ${fmtDate(h.from)}` : "Past dates arrive with the next nightly update";
+    }
+    document.querySelector("label.asof").classList.toggle("on", !!S.asOf);
+    const bar = $("asOfBar");
+    bar.hidden = !(S.asOf && d && d.past);
+    if (!bar.hidden) bar.innerHTML = `<span>Viewing <b>${esc(fmtDate(d.asOf))}</b> (close of that day). RS, groups, liquidity and charts are as they stood then.</span><span class="grow"></span><button id="asOfClear" type="button">Back to today</button>`;
   }
 
   function fmtDate(iso) {
@@ -752,7 +845,7 @@
       b.classList.toggle("on", on); b.textContent = on ? "★ In watchlist" : "☆ Add to watchlist";
     });
     updateWlTab();
-    if (S.view === "watch" && !$("modal").classList.contains("open") && S.data[S.market]) renderWatch(S.data[S.market]);
+    if (S.view === "watch" && !$("modal").classList.contains("open") && curData()) renderWatch(curData());
   }
   function updateWlTab() {
     const b = document.querySelector('#tabs button[data-v="watch"]');
@@ -787,7 +880,7 @@
         <span class="lbl">Show</span>
         <select id="wShow"><option value="">All (${all})</option>${names.map((g) => `<option value="${esc(g)}" ${g === S.wShow ? "selected" : ""}>${esc(g)} (${secs.get(g).length})</option>`).join("")}</select>
         <span class="grow"></span>
-        <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated today: ${missing.map(esc).join(", ")}` : ""}</span>
+        <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
         ${copyBtn(rows.length)}
       </div>
       ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. The US and India lists are kept separately in this browser.</div></div>`}`;
@@ -927,6 +1020,17 @@
       }
       throw e;
     }
+    if (S.asOf) {
+      try {
+        d = await loadAsOf(S.market, S.asOf, d);
+      } catch (e) {
+        if (seq !== renderSeq) return;
+        S.asOf = null;
+        alert(e.message === "nohist" ? "Past dates for this market arrive with the next nightly update." : "Couldn't load that date.");
+      }
+      if (seq !== renderSeq) return;
+    }
+    S.cur = d;
     renderHeader(d);
     updateWlTab();
     if (S.view === "watch") renderWatch(d);
@@ -953,6 +1057,15 @@
   }
   window.addEventListener("popstate", () => { closeChart(true); stateFromHash(); render(); });
 
+  function setAsOf(v) {
+    const today = S.data[S.market];
+    if (v && today && today.hist && v >= today.hist.to) v = null;   // today's date = the live page
+    S.asOf = v || null; S.showNext = false; S.shown = 200;
+    $("setMenu").hidden = true;
+    render();
+  }
+  for (const id of ["asOfIn", "asOfIn2"]) $(id).addEventListener("change", (e) => setAsOf(e.target.value));
+  $("asOfBar").addEventListener("click", (e) => { if (e.target.id === "asOfClear") setAsOf(null); });
   $("mktSeg2").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.dataset.m === S.market) return;
     $("setMenu").hidden = true; $("gsearch").value = ""; hideResults();
@@ -1086,8 +1199,13 @@
     const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const n = k.c.length;
-    ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 4 });
-    ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? n - 1 : Math.round(p.logical)));
+    if (k.asIdx != null) {   // "what happened next": the as-of day sits about two-thirds across, marked
+      const to = Math.min(n - 1, k.asIdx + Math.round(bars * 0.35));
+      ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, to - bars) - 0.5, to: to + 4 });
+      candles.setMarkers([{ time: time(k.asIdx), position: "aboveBar", color: "#E3A008", shape: "arrowDown", text: "As of" }]);
+    } else ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 4 });
+    const rest = k.asIdx ?? n - 1;
+    ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? rest : Math.round(p.logical)));
     return ch;
   }
 
@@ -1108,10 +1226,19 @@
     if (S.chartStock !== s) return;
     k.sma = smaArr(k.c, SMA_LEN);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
+    k.asIdx = null;
+    const d = curData();
+    if (S.asOf && d && d.past) {
+      const lim = Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000);
+      let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
+      if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
+      if (S.showNext) k.asIdx = i;
+      else for (const f of ["t", "o", "h", "l", "c", "v", "sma", "tov"]) k[f] = k[f].slice(0, i + 1);
+    }
     chartData = k;
     $("chartIn").innerHTML = "";
     charts = [makeChart($("chartIn"), k, zoomBars())];
-    setLegend(k.c.length - 1);
+    setLegend(k.asIdx ?? k.c.length - 1);
   }
 
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
@@ -1157,12 +1284,16 @@
     $("fprev").disabled = $("fnext").disabled = n < 2;
     $("mnext").addEventListener("click", () => stepChart(1));
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
+    const past = S.asOf && d && d.past;
+    $("nextBtn").hidden = !past;
+    $("nextBtn").classList.toggle("on", S.showNext);
+    $("nextBtn").innerHTML = S.showNext ? `<span class="dk3">Hide what happened next</span><span class="ph3">Hide after</span>` : `<span class="dk3">Show what happened next</span><span class="ph3">Show after ▸</span>`;
     drawChart(S.market, s);
   }
   function stepChart(dir) {
     const n = S.navList.length; if (n < 2 || !S.chartStock) return;
     S.navIdx = (S.navIdx + dir + n) % n;
-    openChart(S.data[S.market], S.navList[S.navIdx]);
+    openChart(curData(), S.navList[S.navIdx]);
   }
   $("mtags").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-t]"); if (!b) return;
@@ -1170,9 +1301,10 @@
   });
   $("mrel").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-s]"); if (!b) return;
-    const d = S.data[S.market]; const o = d.stocks.find((x) => x.s === b.dataset.s);
+    const d = curData(); const o = d.stocks.find((x) => x.s === b.dataset.s);
     if (o) openChart(d, o);
   });
+  $("nextBtn").addEventListener("click", () => { S.showNext = !S.showNext; if (S.chartStock) openChart(curData(), S.chartStock); });
   $("fprev").addEventListener("click", () => stepChart(-1));
   $("fnext").addEventListener("click", () => stepChart(1));
   // phone: swipe the stock header left / right for the next / previous stock
@@ -1202,7 +1334,7 @@
   let gResults = [], gSel = 0;
   function hideResults() { $("gres").hidden = true; }
   function searchStocks(q) {
-    const d = S.data[S.market]; if (!d || !q) return [];
+    const d = curData(); if (!d || !q) return [];
     const Q = q.trim().toUpperCase(); if (!Q) return [];
     const scored = [];
     for (const s of d.stocks) {
@@ -1229,7 +1361,7 @@
     const s = gResults[i]; if (!s) return;
     if (s.theme) { hideResults(); $("gsearch").value = ""; $("gsearch").blur(); go({ view: "themes", group: s.theme.id, q: "" }); return; }
     hideResults(); $("gsearch").value = ""; $("gsearch").blur();
-    const dd = S.data[S.market];
+    const dd = curData();
     openChart(dd, s, [s, ...related(dd, s).map((r) => r.o)]);   // previous / next walks the related stocks
   }
   $("gsearch").addEventListener("input", (e) => { gResults = searchStocks(e.target.value); gSel = 0; showResults(); });

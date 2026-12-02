@@ -30,20 +30,27 @@ for mic, n in (("XNAS", 180), ("XNYS", 140), ("XASE", 10), ("XNSE", 150)):
                          vol=rnd.uniform(5e4, 5e6), seed=rnd.randrange(10**9), labelled=rnd.random() > 0.05)
 
 
-def series(sym, n):
+END = dt.date(2026, 11, 30)
+
+
+def series(sym, n, start=None):
+    """n bars ending END (or every weekday since start). Symbols ending 5 stopped trading mid-2024;
+    symbols ending 9 were busy in 2022 and have faded to almost nothing (tests the "as of" view)."""
     m = META[sym]
     r = random.Random(m["seed"])
-    days, d = [], dt.date(2026, 11, 30)
-    while len(days) < n:
+    end = dt.date(2024, 6, 28) if sym.endswith("5") else END
+    days, d = [], end
+    while (d >= start) if start else (len(days) < n):
         if d.weekday() < 5:
             days.append(d)
         d -= dt.timedelta(days=1)
     days.reverse()
     px, out = m["px"], []
-    for day in days:
+    for k, day in enumerate(days):
+        fade = max(0.01, 3 - 3 * k / max(1, len(days) - 1)) if sym.endswith("9") else 1
         px *= 1 + m["drift"] + r.gauss(0, 0.018)
         out.append({"datetime": day.isoformat(), "open": f"{px:.2f}", "high": f"{px*1.01:.2f}",
-                    "low": f"{px*0.99:.2f}", "close": f"{px:.2f}", "volume": str(int(m["vol"] * r.uniform(.5, 1.5)))})
+                    "low": f"{px*0.99:.2f}", "close": f"{px:.2f}", "volume": str(int(m["vol"] * fade * r.uniform(.5, 1.5)))})
     return out
 
 
@@ -71,7 +78,8 @@ class H(BaseHTTPRequestHandler):
                 body = {"code": 404, "message": "not found", "status": "error"}
             else:
                 n = 90 if sym.endswith("7") else int(q.get("outputsize", 30))   # some short histories
-                vals = series(sym, n)
+                start = dt.date.fromisoformat(q["start_date"][:10]) if q.get("start_date") and not sym.endswith("7") else None
+                vals = series(sym, n, start)[-int(q.get("outputsize", 30)):]
                 if q.get("order") != "asc":
                     vals.reverse()
                 body = {"meta": {"symbol": sym}, "values": vals, "status": "ok"}

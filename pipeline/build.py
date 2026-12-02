@@ -71,8 +71,9 @@ STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
 # RS windows in trading days
 WINDOWS = {"r3": 63, "r6": 126, "r12": 252}
 
-HISTORY_BARS = 480          # daily bars per stock: zoomed-out chart (436) + SMA 30 warm-up + spare (costs 1 credit regardless)
-CHART_BARS = 470            # daily bars saved for each stock's chart
+PRICE_START = "2021-01-01"  # daily prices from here (1 credit per stock however long the history)
+HIST_START = "2022-01-01"   # first date for the "as of" view: needs a year of prices before it for RS 12M
+HISTORY_BARS = 5000         # Twelve Data maximum; start_date decides the real length
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
 
@@ -212,7 +213,7 @@ def fetch_prices(stocks):
     def one(sym, mic):
         data = td_get("/time_series", {
             "symbol": sym, "mic_code": mic, "interval": "1day",
-            "outputsize": HISTORY_BARS, "order": "asc",
+            "start_date": PRICE_START, "outputsize": HISTORY_BARS, "order": "asc",
         })
         return sym, data
 
@@ -348,6 +349,121 @@ def compute(stocks, prices, cfg):
     rows = [r for r in rows if r["v"] >= cfg["group_min_value"]]
     log(f"Rated {ranked} stocks (after price / liquidity filters), {len(rows)} shown at {cfg['group_min_value']}+ a day; latest bar {latest}")
     return rows, latest
+
+
+def compute_history(prices, cfg, start=HIST_START):
+    """RS 3M/6M/12M and 50-day traded value for every stock on every trading day since `start`,
+    using exactly the rules of compute() as they would have applied on that day.
+    Returns (days, syms, snaps); snaps[t] = dict(n=rated count, i=stock indexes shown, a/b/c=RS 3M/6M/12M (0 = none), v=value)."""
+    syms = list(prices.keys())            # same order as compute(), so ties rank the same way
+    count = {}
+    for p in prices.values():
+        for d in p["dates"]:
+            if d >= start:
+                count[d] = count.get(d, 0) + 1
+    if not count:
+        return [], syms, []
+    busiest = max(count.values())
+    days = sorted(d for d, c in count.items() if c >= 0.3 * busiest)   # market days, not odd one-stock dates
+    day64 = np.array(days, dtype="datetime64[D]")
+    T, N = len(days), len(syms)
+    V = np.full((T, N), np.nan)
+    R = {k: np.full((T, N), np.nan) for k in WINDOWS}
+    for j, sym in enumerate(syms):
+        p = prices[sym]
+        d64 = np.array(p["dates"], dtype="datetime64[D]")
+        close = np.asarray(p["close"], float)
+        val = close * np.asarray(p["volume"], float)
+        pos = np.searchsorted(d64, day64, side="right") - 1      # last bar on or before each day
+        ok = pos >= 0
+        pc = np.clip(pos, 0, None)
+        ok &= (day64 - d64[pc]).astype(int) <= STALE_DAYS
+        c = close[pc]
+        ok &= c >= cfg["min_price"]
+        cs = np.concatenate([[0.0], np.cumsum(val)])
+        n50 = np.minimum(50, pc + 1)
+        v = (cs[pc + 1] - cs[pc + 1 - n50]) / n50 / cfg["value_divisor"]
+        ok &= np.round(v, 2) >= cfg["min_value"]
+        V[ok, j] = np.round(v[ok], 2)
+        for key, n in WINDOWS.items():
+            prev = close[np.clip(pc - n, 0, None)]
+            good = ok & (pc - n >= 0) & (prev > 0)
+            R[key][good, j] = c[good] / prev[good] - 1
+    RS = {}
+    for key in WINDOWS:
+        out = np.zeros((T, N), np.int8)
+        for t in range(T):
+            idx = np.flatnonzero(~np.isnan(R[key][t]))
+            if len(idx):
+                order = R[key][t, idx].argsort().argsort()
+                out[t, idx] = np.clip(np.rint((order + 1) / len(idx) * 99), 1, 99).astype(np.int8)
+        RS[key] = out
+        del R[key]
+    snaps = []
+    for t in range(T):
+        rated = ~np.isnan(V[t])
+        shown = np.flatnonzero(rated & (V[t] >= cfg["group_min_value"]))
+        snaps.append({"n": int(rated.sum()), "i": shown, "a": RS["r3"][t, shown], "b": RS["r6"][t, shown],
+                      "c": RS["r12"][t, shown], "v": np.round(V[t, shown], 1)})
+    log(f"History: {T} trading days from {days[0]} to {days[-1]}")
+    return days, syms, snaps
+
+
+SPLIT_CHECKS = {"us": [("NVDA", "2024-06-10"), ("AVGO", "2024-07-15")], "in": [("BAJFINANCE", "2025-06-16"), ("HDFCBANK", "2025-08-27")]}
+
+
+def split_check(market, prices):
+    """Check line for known splits: are older prices adjusted, and does traded value run on smoothly?
+    Prints yes / no only (no prices or values in the public log)."""
+    for sym, day in SPLIT_CHECKS.get(market, []):
+        p = prices.get(sym)
+        if not p:
+            log(f"Split check {sym}: not loaded"); continue
+        i = int(np.searchsorted(np.array(p["dates"]), day))
+        if i < 25 or i + 25 > len(p["dates"]):
+            log(f"Split check {sym}: not enough bars"); continue
+        c, val = p["close"], p["close"] * p["volume"]
+        price_ok = 0.6 < c[i] / c[i - 1] < 1.6
+        r = float(np.mean(val[i:i + 20]) / max(np.mean(val[i - 20:i]), 1e-9))
+        log(f"Split check {sym} around {day}: prices adjusted {'yes' if price_ok else 'NO'}, traded value continuous {'yes' if 0.4 < r < 2.5 else 'NO'}")
+
+
+def write_history(market, days, syms, snaps, info, password, encrypted=True):
+    """hist_<market>/u.json: dates and the stocks that were shown on any day (names, labels, themes);
+    hist_<market>/YYYY-MM.json: that month's daily snapshots. Same encryption as the chart files."""
+    import shutil
+    final_dir = os.path.join(STATE_DIR, f"hist_{market}")
+    tmp_dir = final_dir + "_new"
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    os.makedirs(tmp_dir)
+    salt = os.urandom(16)
+    key = derive_key(password, salt) if encrypted else None
+    with open(os.path.join(tmp_dir, "key.json"), "w") as f:
+        json.dump({"v": 1, "iter": ITERATIONS, "salt": b64(salt), "encrypted": encrypted}, f)
+
+    def put(name, obj):
+        body = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode()
+        if encrypted:
+            iv, ct = seal(key, body)
+            obj = {"iv": b64(iv), "data": b64(ct)}
+        with open(os.path.join(tmp_dir, name), "w") as f:
+            json.dump(obj, f, separators=(",", ":"))
+
+    used = np.unique(np.concatenate([x["i"] for x in snaps])) if snaps else np.array([], int)
+    remap = np.full(len(syms), -1, int)
+    remap[used] = np.arange(len(used))
+    put("u.json", {"days": days, "stocks": [info[syms[j]] for j in used]})
+    months = {}
+    for day, x in zip(days, snaps):
+        m = months.setdefault(day[:7], {})
+        m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
+                  "c": x["c"].tolist(), "v": x["v"].tolist()}
+    for month, body in months.items():
+        put(f"{month}.json", body)
+    shutil.rmtree(final_dir, ignore_errors=True)
+    os.rename(tmp_dir, final_dir)
+    log(f"Wrote history: {len(used)} stocks, {len(days)} days in {len(months)} month files")
+    return [syms[j] for j in used]
 
 
 def load_profiles(market):
@@ -655,7 +771,7 @@ def audit_groups(market, rows, prices, themes):
 
 
 def write_charts(market, rows, prices, password, encrypted=True):
-    """One small file per rated stock with its last CHART_BARS daily candles."""
+    """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date)."""
     import shutil
     final_dir = os.path.join(STATE_DIR, f"charts_{market}")
     tmp_dir = final_dir + "_new"
@@ -668,8 +784,7 @@ def write_charts(market, rows, prices, password, encrypted=True):
         json.dump({"v": 1, "iter": ITERATIONS, "salt": b64(salt), "encrypted": encrypted}, f)
     for r in rows:
         p = prices[r["s"]]
-        n = min(CHART_BARS, len(p["close"]))
-        sl = slice(len(p["close"]) - n, None)
+        sl = slice(None)
         payload = {
             "t": [(dt.date.fromisoformat(d) - epoch).days for d in p["dates"][sl]],
             "o": [round(float(x), 2) for x in p["open"][sl]],
@@ -722,18 +837,37 @@ def main():
     labelled = {k for k, v in load_profiles(args.market).items() if (v or {}).get("sec")}
     drop_duplicates(stocks, prices, prefer, labelled)
     rows, latest = compute(stocks, prices, cfg)
+    days, hsyms, snaps = compute_history(prices, cfg)
+    split_check(args.market, prices)
+    # every stock shown on some day since HIST_START gets names, labels, themes and a chart
+    peak_v = np.zeros(len(hsyms))
+    for x in snaps:
+        np.maximum.at(peak_v, x["i"], x["v"])
+    today_set = {r["s"] for r in rows}
+    past = sorted(hsyms[j] for j in np.flatnonzero(peak_v > 0) if hsyms[j] not in today_set)
+    peak = {hsyms[j]: float(peak_v[j]) for j in np.flatnonzero(peak_v > 0)}
+    extra = [{"s": s, "n": stocks[s]["name"], "x": cfg["mics"][stocks[s]["mic"]], "v": 0} for s in past]
+    if days and days[-1] == latest:   # check line: the latest day must match today's numbers
+        x = snaps[-1]
+        last = {hsyms[j]: (int(a), int(b), int(c)) for j, a, b, c in zip(x["i"], x["a"], x["b"], x["c"])}
+        bad = sum(1 for r in rows if last.get(r["s"]) != (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0))
+        log(f"Check history vs today: {len(last)} shown on {latest} in history, {len(rows)} today, {bad} differ")
     if args.market == "in":   # check line: old NSE symbols that should no longer show
         old = {"MOTHERSUMI", "ADANITRANS", "IBULHSGFIN", "MCDOWELL.N", "PVR", "TATAMOTORS", "L&TFH", "AMARAJABAT", "GMRINFRA"}
         log(f"Check old symbols still shown: {' '.join(sorted(r['s'] for r in rows if r['s'] in old)) or 'none'}")
 
     profiles = load_profiles(args.market)
+    t_prof = time.monotonic()
     profiles = update_profiles(args.market, rows, stocks, profiles, args.profile_minutes)
-    for r in rows:
+    left = args.profile_minutes - (time.monotonic() - t_prof) / 60
+    if extra and left > 1:   # then stocks that only qualified in the past, busiest first
+        profiles = update_profiles(args.market, [{"s": e["s"], "v": peak[e["s"]]} for e in extra], stocks, profiles, left)
+    for r in rows + extra:
         p = profiles.get(r["s"]) or {}
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
 
-    themes = match_themes(args.market, rows, stocks)
+    themes = match_themes(args.market, rows + extra, stocks)
     try:
         audit_groups(args.market, rows, prices, themes)
     except Exception as e:  # checks must never stop the update
@@ -746,6 +880,7 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
+        "hist": {"from": days[0], "to": days[-1]} if days else None,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,
         "themes": themes,
@@ -762,7 +897,10 @@ def main():
         with open(out_path, "w") as f:
             json.dump(encrypt(body, password), f)
 
-    write_charts(args.market, rows, prices, password, encrypted=not args.no_encrypt)
+    info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
+    if days:
+        write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
+    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt)
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")

@@ -109,6 +109,13 @@ jobs:
             fi
           done
           for m in us in; do
+            if [ -d "state/hist_$m" ]; then
+              mkdir -p _site/data/hist
+              cp -r "state/hist_$m" "_site/data/hist/$m"
+              echo "history $m: $(ls "state/hist_$m" | wc -l) files, $(du -sh "state/hist_$m" | cut -f1)"
+            fi
+          done
+          for m in us in; do
             if [ -f "state/$m.enc.json" ]; then
               cp "state/$m.enc.json" _site/data/
             else
