@@ -490,7 +490,7 @@ def load_theme_defs(market):
 def match_themes(market, rows, stocks):
     """Attach theme memberships to rated stocks. Returns the theme list for the page."""
     defs = load_theme_defs(market)
-    dump = market == "in" and os.environ.get("DUMP_UNTAGGED") == "1"
+    dump = os.environ.get("DUMP_UNTAGGED") == "1"
     if not defs:
         if dump:
             dump_untagged(rows, stocks)
