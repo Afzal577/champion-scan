@@ -446,6 +446,119 @@ def split_check(market, prices):
         log(f"Split check {sym} around {day}: prices adjusted {'yes' if price_ok else 'NO'}, traded value continuous {'yes' if 0.4 < r < 2.5 else 'NO'}")
 
 
+# ---------------------------------------------------------------- rectangles
+RECT_CHECKS = {   # Afzal's examples: the day before (or a few days before) each breakout
+    "us": [("NVDA", "2023-12-08"), ("NVDA", "2024-01-05"), ("SMCI", "2024-01-17")],
+    "in": [("INDHOTEL", "2026-10-01"), ("INDHOTEL", "2026-10-15"), ("DIVISLAB", "2026-06-05"),
+           ("DIVISLAB", "2026-07-13"), ("MTARTECH", "2026-01-22"), ("MTARTECH", "2026-01-28")],
+}
+
+
+def rect_scan(prices, syms, day=None):
+    """{symbol: [boxes]} for boxes still intact on `day` (default: each stock's latest bar)."""
+    import bisect
+    import patterns
+    out = {}
+    for sym in syms:
+        p = prices.get(sym)
+        if not p:
+            continue
+        d = p["dates"]
+        if day is None:
+            end = len(d) - 1
+        else:
+            end = bisect.bisect_right(d, day) - 1
+            if end < 0 or (dt.date.fromisoformat(day) - dt.date.fromisoformat(d[end])).days > STALE_DAYS:
+                continue
+        bx = patterns.find_boxes(p["open"], p["high"], p["low"], p["close"], end=end)
+        if bx:
+            out[sym] = [dict(b, frm=d[b["s"]]) for b in bx]
+    return out
+
+
+def rect_checks(market, prices, days, hsyms, shown_on):
+    """Log whether each example box is found on its date, its rank, and how many stocks were flagged that day."""
+    import bisect
+    for sym, day in RECT_CHECKS.get(market, []):
+        k = bisect.bisect_right(days, day) - 1
+        if k < 0:
+            log(f"Rect check {sym} {day}: before the history starts"); continue
+        shown = shown_on(k)
+        res = rect_scan(prices, shown, day)
+        ranked = sorted(res.items(), key=lambda kv: -kv[1][0]["score"])
+        rank = next((i + 1 for i, (s, _) in enumerate(ranked) if s == sym), None)
+        hi = sum(1 for _, b in ranked if b[0]["score"] >= 75)
+        what = f"found, score {res[sym][0]['score']}, rank {rank}" if rank else ("NOT found" if sym in shown else "not shown that day")
+        log(f"Rect check {sym} {day}: {what}; {len(res)} of {len(shown)} stocks have a box ({hi} scoring 75+); "
+            f"top: {' '.join(s for s, _ in ranked[:15])}")
+
+
+def write_rects(market, res, asof, password, encrypted=True):
+    """hist_<market>/rect.json: today's boxes, encrypted with the history key."""
+    hdir = os.path.join(STATE_DIR, f"hist_{market}")
+    info = json.load(open(os.path.join(hdir, "key.json")))
+    rows = [{"s": sym, "b": [{"f": b["frm"], "top": round(b["top"], 2), "bot": round(b["bot"], 2), "tt": b["tt"], "bt": b["bt"],
+                               "d": b["depth"], "n": b["len"], "p": b["pos"], "x": b["dist"], "sc": b["score"]} for b in bx]}
+            for sym, bx in sorted(res.items(), key=lambda kv: -kv[1][0]["score"])]
+    body = json.dumps({"asOf": asof, "list": rows}, separators=(",", ":")).encode()
+    if encrypted:
+        key = derive_key(password, base64.b64decode(info["salt"]), info["iter"])
+        iv, ct = seal(key, body)
+        out = {"iv": b64(iv), "data": b64(ct)}
+    else:
+        out = json.loads(body)
+    with open(os.path.join(hdir, "rect.json"), "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+    log(f"Rectangles: {len(rows)} stocks with a box today ({sum(1 for r in rows if r['b'][0]['sc'] >= 75)} scoring 75+)")
+
+
+def open_box(key, box):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return json.loads(gzip.decompress(AESGCM(key).decrypt(base64.b64decode(box["iv"]), base64.b64decode(box["data"]), None)))
+
+
+def patterns_only(market, password, encrypted):
+    """Re-run the rectangle scan from the saved chart and history files (no downloads)."""
+    hdir = os.path.join(STATE_DIR, f"hist_{market}")
+    cdir = os.path.join(STATE_DIR, f"charts_{market}")
+    if not os.path.isdir(hdir) or not os.path.isdir(cdir):
+        log(f"No saved history for {market}; run the full update first"); return
+
+    def opener(d):
+        info = json.load(open(os.path.join(d, "key.json")))
+        if not info.get("encrypted"):
+            return lambda path: json.load(open(path))
+        key = derive_key(password, base64.b64decode(info["salt"]), info["iter"])
+        return lambda path: open_box(key, json.load(open(path)))
+    hopen, copen = opener(hdir), opener(cdir)
+    u = hopen(os.path.join(hdir, "u.json"))
+    days, ustocks = u["days"], u["stocks"]
+    months = {}
+
+    def snap(k):
+        m = days[k][:7]
+        if m not in months:
+            months[m] = hopen(os.path.join(hdir, m + ".json"))
+        return months[m][days[k]]
+    epoch = dt.date(1970, 1, 1)
+    prices = {}
+    for st in ustocks:
+        path = os.path.join(cdir, chart_file_name(st["s"]))
+        if not os.path.exists(path):
+            continue
+        k = copen(path)
+        prices[st["s"]] = {"dates": [(epoch + dt.timedelta(days=x)).isoformat() for x in k["t"]],
+                           "open": np.array(k["o"], float), "high": np.array(k["h"], float),
+                           "low": np.array(k["l"], float), "close": np.array(k["c"], float)}
+    log(f"Patterns only: {len(prices)} saved charts, history to {days[-1]}")
+    shown_on = lambda k: [ustocks[i]["s"] for i in snap(k)["i"]]
+    t0 = time.monotonic()
+    res = rect_scan(prices, shown_on(len(days) - 1))
+    log(f"Scanned today's shown stocks in {time.monotonic() - t0:.0f}s")
+    write_rects(market, res, days[-1], password, encrypted)
+    rect_checks(market, prices, days, [s["s"] for s in ustocks], shown_on)
+
+
 def write_history(market, days, syms, snaps, info, password, encrypted=True):
     """hist_<market>/u.json: dates and the stocks that were shown on any day (names, labels, themes);
     hist_<market>/YYYY-MM.json: that month's daily snapshots. Same encryption as the chart files."""
@@ -829,7 +942,12 @@ def main():
     ap.add_argument("--market", choices=list(MARKETS), required=True)
     ap.add_argument("--no-encrypt", action="store_true", help="write plain JSON (local testing only)")
     ap.add_argument("--profile-minutes", type=float, default=PROFILE_MINUTES)
+    ap.add_argument("--patterns-only", action="store_true", help="re-run the rectangle scan from saved files")
     args = ap.parse_args()
+    if args.patterns_only:
+        password = os.environ.get("SITE_PASSWORD", "")
+        patterns_only(args.market, password, not args.no_encrypt)
+        return
 
     if not API_KEY:
         raise SystemExit("TWELVEDATA_API_KEY is not set")
@@ -921,6 +1039,12 @@ def main():
     info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
     if days:
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
+        try:
+            res = rect_scan(prices, [r["s"] for r in rows])
+            write_rects(args.market, res, latest, password, encrypted=not args.no_encrypt)
+            rect_checks(args.market, prices, days, hsyms, lambda k: [hsyms[j] for j in snaps[k]["i"]])
+        except Exception as e:  # the scan must never block the daily update
+            log(f"Rectangle scan failed: {e!r}")
     write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt)
 
     labelled = sum(1 for r in rows if r["sec"])
