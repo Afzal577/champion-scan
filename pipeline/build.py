@@ -247,7 +247,20 @@ def fetch_prices(stocks):
     return out
 
 
-def drop_duplicates(stocks, prices, prefer):
+# Old tickers that Twelve Data still serves next to the current one (old -> current). Always dropped.
+OLD_SYMBOLS = {
+    "in": {"MOTHERSUMI": "MOTHERSON", "MINDAIND": "UNOMINDA", "GET&D": "GVT&D", "MEGASOFT": "SIGMAADV",
+           "IBULHSGFIN": "SAMMAANCAP", "ADANITRANS": "ADANIENSOL", "AMARAJABAT": "ARE&M", "GMRINFRA": "GMRAIRPORT",
+           "L&TFH": "LTF", "MCDOWELL.N": "UNITDSPR", "PVR": "PVRINOX", "TATAMOTORS": "TMPV", "RUCHI": "PATANJALI",
+           "AMIORG": "ACUTAAS", "ALLSEC": "ALLDIGI", "IIFLSEC": "IIFLCAPS", "ATFL": "SUNDROP", "HIL": "BIRLANU",
+           "COSMOFILMS": "COSMOFIRST", "RNAVAL": "SWANDEF", "ORTINLAB": "ORTINGLOBE"},
+    "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
+           "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
+           "SOI": "SEI", "GLT": "MAGN"},
+}
+
+
+def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
     """Twelve Data sometimes serves the same NSE stock under an old and a new symbol (MOTHERSUMI / MOTHERSON).
     Identical recent prices and volumes = one stock. Keep the symbol used in the theme map, else the busier one."""
     # Daily returns match even when one symbol's history is not adjusted for a split or bonus
@@ -264,7 +277,8 @@ def drop_duplicates(stocks, prices, prefer):
     for syms in groups.values():
         if len(syms) < 2:
             continue
-        syms.sort(key=lambda x: (x not in prefer, -float(np.mean(prices[x]["volume"][-50:])), len(x), x))
+        # prefer: has a Twelve Data profile (old tickers usually don't), used in the theme map, busier, shorter
+        syms.sort(key=lambda x: (x not in labelled, x not in prefer, -float(np.mean(prices[x]["volume"][-50:])), len(x), x))
         for x in syms[1:]:
             prices.pop(x, None); dropped += 1
         log(f"Duplicate listing: kept {syms[0]}, dropped {' '.join(syms[1:])}")
@@ -628,8 +642,12 @@ def main():
     prices = fetch_prices(stocks)
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
+    old = OLD_SYMBOLS.get(args.market, {})
+    for sym in [x for x in prices if x in old]:
+        prices.pop(sym)
     prefer = {m[0].replace(" ", ".") for t in load_theme_defs(args.market) for m in t["members"] if m[3] >= 1}
-    drop_duplicates(stocks, prices, prefer)
+    labelled = {k for k, v in load_profiles(args.market).items() if (v or {}).get("sec")}
+    drop_duplicates(stocks, prices, prefer, labelled)
     rows, latest = compute(stocks, prices, cfg)
     if args.market == "in":   # check line: old NSE symbols that should no longer show
         old = {"MOTHERSUMI", "ADANITRANS", "IBULHSGFIN", "MCDOWELL.N", "PVR", "TATAMOTORS", "L&TFH", "AMARAJABAT", "GMRINFRA"}
