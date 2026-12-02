@@ -107,6 +107,13 @@
   .crumb button { border: 0; background: none; color: var(--blue-d); padding: 0; font-weight: 600; }
   .crumb h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
   .crumb .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .rstiles { display: flex; gap: 10px; margin-left: auto; }
+  .rst { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 8px 12px 6px; border-radius: 12px; background: var(--tint); }
+  .rst .v { font-size: 26px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .rst .l { font-size: 11px; font-weight: 600; color: var(--mute); margin-top: 2px; }
+  .rst.hi { background: rgba(12,143,105,.16); } .rst.hi .v { color: #0A6E51; }
+  .rst.ok { background: rgba(12,143,105,.08); } .rst.ok .v { color: var(--up); }
+  .rst.lo { background: rgba(201,131,9,.11); } .rst.lo .v { color: #9A6406; }
   .chip { background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--blue-d); font-weight: 600; }
   .chip b { color: var(--ink); }
 
@@ -197,7 +204,8 @@
     .mfoot { padding: 8px 12px; }
     .mfoot a { margin-left: 0; width: 100%; }
     #chartLegend { font-size: 11px; padding: 6px 12px 2px; }
-    .crumb .chips { margin-left: 0; }
+    .crumb .chips, .rstiles { margin-left: 0; }
+    .rst { min-width: 0; flex: 1; }
     .gs { order: 5; flex-basis: 100%; max-width: none; }
     .gs .kbd { display: none; }
     .mrow { padding: 6px 12px; }
@@ -237,7 +245,7 @@
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
       <div class="meta" id="meta"></div>
     </header>
-    <p class="sub">RS ranks each stock's 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group numbers count only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value with no stock above a quarter of the weight. Money in leaders is the share of that traded value in stocks with RS 70+. Turnover trend compares the last 50 days of traded value with the last 200.</p>
+    <p class="sub">RS ranks each stock's 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -475,7 +483,7 @@
     const big = groups.filter((g) => g.n >= minN);
     let rows = q ? big.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : big;
     const hiddenSmall = groups.length - big.length;
-    const bKey = (S.bm === "count" ? "c" : "m") + S.bw;
+    const bKey = "c" + S.bw;
     const sortKey = S.gSort.k === "b" ? bKey : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
     const isInd = S.view !== "sectors";
@@ -488,7 +496,7 @@
         <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <span class="lbl">Breadth by</span><div class="seg" id="bmSeg"><button data-m="money" class="${S.bm !== "count" ? "on" : ""}" title="Share of the group's traded value in stocks with RS ${STRONG}+">Money</button><button data-m="count" class="${S.bm === "count" ? "on" : ""}" title="Share of the group's stocks with RS ${STRONG}+">Stocks</button></div>
+
         ${S.view !== "sectors" ? `<span class="lbl">Min stocks</span><select id="minN">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === S.minN ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
         <span class="grow"></span>
         <span class="note">${rows.length} ${noun}${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
@@ -497,14 +505,14 @@
     const head = `<tr>
       ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
       ${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
-      ${th(`${S.bm === "count" ? "Breadth" : "Money in leaders"} ${bLabel}`, "b", S.gSort)}${th("Turnover trend", "tt", S.gSort)}</tr>`;
+      ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt${g.thin ? " thin" : ""}" title="${g.thin ? `Fewer than 2 stocks trade ${floorTxt(d)}+ a day, so these numbers use every member` : `${g.nLiq} of ${g.n} stocks trade ${floorTxt(d)}+ a day and set the group numbers`}">${g.thin ? g.n : g.nLiq}${!g.thin && g.nLiq !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.n}</span>` : ""}</span></td>
+        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span></td>
         <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
-        <td>${breadthCell(g[bKey])}</td><td>${pct(g.tt, 0)}</td>
-      </tr>`).join("") : `<tr><td colspan="6" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+        <td>${breadthCell(g[bKey])}</td>
+      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
     $("view").innerHTML = toolbar + `<div class="card narrow"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
@@ -519,10 +527,7 @@
       S.bw = b.dataset.b; store.set("mp.bw", S.bw); renderGroups(d);
     });
     if ($("minN")) $("minN").addEventListener("change", (e) => { S.minN = Number(e.target.value); store.set("mp.minN", S.minN); renderGroups(d); });
-    $("bmSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("button"); if (!b) return;
-      S.bm = b.dataset.m; store.set("mp.bm", S.bm); renderGroups(d);
-    });
+
     $("gt").querySelector("thead").addEventListener("click", (e) => {
       const t = e.target.closest("th"); if (!t) return;
       const k = t.dataset.k;
@@ -631,13 +636,8 @@
       <div class="crumb">
         <button id="back">← ${backLabel}</button>
         <h2>${esc(g.name)}</h2>${S.view !== "sectors" ? `<span class="note">${esc(g.sec)}</span>` : ""}
-        <div class="chips">
-          <span class="chip">RS 3M <b>${g.r3 == null ? "·" : g.r3.toFixed(1)}</b></span>
-          <span class="chip">RS 6M <b>${g.r6 == null ? "·" : g.r6.toFixed(1)}</b></span>
-          <span class="chip">RS 12M <b>${g.r12 == null ? "·" : g.r12.toFixed(1)}</b></span>
-          <span class="chip">Money in leaders ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["m" + S.bw] == null ? "·" : g["m" + S.bw].toFixed(0) + "%"}</b></span>
-          <span class="chip">Turnover trend <b>${g.tt == null ? "·" : (g.tt >= 0 ? "+" : "") + g.tt.toFixed(0) + "%"}</b></span>
-          <span class="chip">${g.thin ? `<b>${g.n}</b> stocks, few liquid` : `<b>${g.nLiq}</b> of <b>${g.n}</b> stocks trade ${floorTxt(d)}+`}</span>
+        <div class="rstiles">
+          ${[["r3", "3M"], ["r6", "6M"], ["r12", "12M"]].map(([k, l]) => `<div class="rst ${rsCls(g[k])}"><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
         </div>
       </div>
       <div class="toolbar">${leadToggle()}<span class="grow"></span>${S.lead ? `<span class="note">${rows.length} of ${g.stocks.length} shown</span>` : ""}${copyBtn(rows.length)}</div>
