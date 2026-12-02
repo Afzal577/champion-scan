@@ -256,7 +256,9 @@ OLD_SYMBOLS = {
            "COSMOFILMS": "COSMOFIRST", "RNAVAL": "SWANDEF", "ORTINLAB": "ORTINGLOBE"},
     "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
            "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
-           "SOI": "SEI", "GLT": "MAGN"},
+           "SOI": "SEI", "GLT": "MAGN", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
+           "IGT": "BRSL", "DRQ": "INVX", "USM": "AD", "EURN": "CMBT", "GCI": "TDAY", "PRMW": "PRMB", "NR": "NPKI",
+           "KIND": "NXDR", "CCC": "CCCS"},
 }
 
 
