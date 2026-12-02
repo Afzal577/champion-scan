@@ -427,6 +427,40 @@ def compute_history(prices, cfg, start=HIST_START):
     return days, syms, snaps
 
 
+STOCK_CHECKS = {"in": ["NEULANDLAB"], "us": []}
+CHECK_DAYS = ["2023-04-03", "2023-05-02", "2023-05-15", "2023-05-31", "2023-06-15", "2023-07-03", "2023-08-01"]
+
+
+def stock_check(market, stocks, prices, days, hsyms, snaps, cfg):
+    """Check line for named stocks: why is a stock shown or hidden on past days?
+    Prints yes / no, dates and day counts only (no prices or values in the public log)."""
+    pos = {s: j for j, s in enumerate(hsyms)}
+    for sym in STOCK_CHECKS.get(market, []):
+        if sym not in stocks:
+            log(f"Stock check {sym}: not in the Twelve Data list"); continue
+        p = prices.get(sym)
+        if not p:
+            log(f"Stock check {sym}: in the list, but no prices loaded"); continue
+        d = np.array(p["dates"])
+        val = p["close"] * p["volume"] / cfg["value_divisor"]
+        h1 = (d >= "2023-01-01") & (d < "2023-09-01")
+        log(f"Stock check {sym}: bars from {d[0]} to {d[-1]}; Jan-Aug 2023: {int(h1.sum())} bars, {int(((p['volume'] == 0) & h1).sum())} with zero volume")
+        for day in CHECK_DAYS:
+            i = int(np.searchsorted(d, day, side="right")) - 1
+            if i < 0:
+                log(f"  {day}: no bar yet"); continue
+            a50 = float(np.mean(val[max(0, i - 49):i + 1]))
+            dmed = float(np.median(val[max(0, i - 49):i + 1]))
+            log(f"  {day}: 50-day avg >= floor {'yes' if a50 >= cfg['group_min_value'] else 'no'}, "
+                f">= half the floor {'yes' if a50 >= cfg['group_min_value'] / 2 else 'no'}; "
+                f"typical (median) day >= floor {'yes' if dmed >= cfg['group_min_value'] else 'no'}")
+        j = pos.get(sym)
+        shown = [days[t] for t, x in enumerate(snaps) if j is not None and j in set(x["i"].tolist())]
+        y23 = [x for x in shown if x.startswith("2023")]
+        log(f"  shown in the as-of view on {len(shown)} days; first {shown[0] if shown else '-'}; "
+            f"2023: {len(y23)} days, first {y23[0] if y23 else '-'}")
+
+
 SPLIT_CHECKS = {"us": [("NVDA", "2024-06-10"), ("AVGO", "2024-07-15")], "in": [("BAJFINANCE", "2025-06-16"), ("HDFCBANK", "2025-08-27")]}
 
 
@@ -857,6 +891,10 @@ def main():
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     split_check(args.market, prices)
+    try:
+        stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
+    except Exception as e:  # checks must never stop the update
+        log(f"Stock check skipped: {e}")
     # every stock shown on some day since HIST_START gets names, labels, themes and a chart
     peak_v = np.zeros(len(hsyms))
     for x in snaps:
