@@ -258,7 +258,7 @@ OLD_SYMBOLS = {
            "AEGISCHEM": "AEGISLOG", "GLS": "ALIVUS", "GEPIL": "GVPIL", "LAXMIMACH": "LMW"},
     "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
            "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
-           "SOI": "SEI", "GLT": "MAGN", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
+           "SOI": "SEI", "GLT": "MAGN", "BK": "BNY", "METAM": "META", "GOOGM": "GOOGL", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
            "CECE": "CECO", "CSWI": "CSW", "LANC": "MZTI", "UCBI": "UCB", "MNMD": "DFTX",
            "IGT": "BRSL", "DRQ": "INVX", "USM": "AD", "EURN": "CMBT", "GCI": "TDAY", "PRMW": "PRMB", "NR": "NPKI",
            "KIND": "NXDR", "CCC": "CCCS"},
@@ -266,7 +266,8 @@ OLD_SYMBOLS = {
 
 
 # Company names Twelve Data gets wrong (symbol -> correct name)
-NAME_FIX = {"in": {"SBC": "SBC Exports Ltd"}}
+NAME_FIX = {"in": {"SBC": "SBC Exports Ltd"},
+            "us": {"KKR": "KKR & Co. Inc.", "HBAN": "Huntington Bancshares Inc.", "A": "Agilent Technologies, Inc."}}
 
 
 def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
