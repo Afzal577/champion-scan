@@ -262,6 +262,10 @@ OLD_SYMBOLS = {
 }
 
 
+# Company names Twelve Data gets wrong (symbol -> correct name)
+NAME_FIX = {"in": {"SBC": "SBC Exports Ltd"}}
+
+
 def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
     """Twelve Data sometimes serves the same NSE stock under an old and a new symbol (MOTHERSUMI / MOTHERSON).
     Identical recent prices and volumes = one stock. Keep the symbol used in the theme map, else the busier one."""
@@ -586,6 +590,66 @@ def chart_file_name(sym):
     return "".join(c if (c.isascii() and (c.isalnum() or c in "_-")) else "~%02x" % ord(c) for c in sym) + ".json"
 
 
+def _two_clusters(corr):
+    """Average-linkage clustering down to two groups. Returns (a, b) index lists."""
+    clusters = [[i] for i in range(len(corr))]
+    while len(clusters) > 2:
+        best, pair = -9, None
+        for i in range(len(clusters)):
+            for j in range(i + 1, len(clusters)):
+                v = corr[np.ix_(clusters[i], clusters[j])].mean()
+                if v > best:
+                    best, pair = v, (i, j)
+        i, j = pair
+        clusters[i] += clusters.pop(j)
+    return clusters
+
+
+def audit_groups(market, rows, prices, themes):
+    """Report groups whose stocks trade as two separate packs, and naming problems. Symbols only in the log."""
+    latest = max(prices[r["s"]]["dates"][-1] for r in rows)
+    rets = {}
+    for r in rows:
+        p = prices[r["s"]]
+        c = np.asarray(p["close"][-61:], float)
+        if len(c) == 61 and p["dates"][-1] == latest and (c > 0).all():
+            rets[r["s"]] = np.diff(np.log(c))
+    groups = {}
+    for r in rows:
+        for ti, lv in r.get("th", []):
+            groups.setdefault(("theme", themes[ti]["name"]), []).append(r)
+        if r.get("ind"):
+            groups.setdefault(("industry", r["ind"]), []).append(r)
+    flagged = 0
+    for (kind, name), members in sorted(groups.items()):
+        m = [r for r in members if r["s"] in rets]
+        if len(m) < 6:
+            continue
+        x = np.array([rets[r["s"]] for r in m])
+        x = (x - x.mean(1, keepdims=True)) / (x.std(1, keepdims=True) + 1e-12)
+        corr = (x @ x.T) / x.shape[1]
+        a, b = _two_clusters(corr)
+        if min(len(a), len(b)) < 2:
+            continue
+        within = (corr[np.ix_(a, a)][~np.eye(len(a), dtype=bool)].mean() + corr[np.ix_(b, b)][~np.eye(len(b), dtype=bool)].mean()) / 2
+        cross = corr[np.ix_(a, b)].mean()
+        rs = lambda idx: np.nanmean([m[i]["r3"] if m[i]["r3"] is not None else np.nan for i in idx])
+        if cross < 0.2 and within - cross > 0.2 and abs(rs(a) - rs(b)) >= 15:
+            flagged += 1
+            hi, lo = (a, b) if rs(a) > rs(b) else (b, a)
+            sym = lambda idx: " ".join(m[i]["s"] for i in sorted(idx, key=lambda i: -m[i]["v"]))
+            print(f"MIXED|{kind}|{name}|stronger: {sym(hi)}|weaker: {sym(lo)}", flush=True)
+    log(f"Group check: {flagged} groups trade as two separate packs (MIXED lines)")
+    names = {}
+    for r in rows:
+        k = re.sub(r"[^A-Z0-9]", "", (r["n"] or "").upper().replace("LIMITED", "LTD"))
+        names.setdefault(k, []).append(r["s"])
+    same = [v for v in names.values() if len(v) > 1]
+    for v in same:
+        print(f"SAMENAME|{' '.join(v)}", flush=True)
+    log(f"Name check: {len(same)} company names used by more than one symbol (SAMENAME lines)")
+
+
 def write_charts(market, rows, prices, password, encrypted=True):
     """One small file per rated stock with its last CHART_BARS daily candles."""
     import shutil
@@ -644,6 +708,9 @@ def main():
     prices = fetch_prices(stocks)
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
+    for sym, nm in NAME_FIX.get(args.market, {}).items():
+        if sym in stocks:
+            stocks[sym]["name"] = nm
     old = OLD_SYMBOLS.get(args.market, {})
     for sym in [x for x in prices if x in old]:
         prices.pop(sym)
@@ -663,6 +730,10 @@ def main():
         r["ind"] = p.get("ind") or None
 
     themes = match_themes(args.market, rows, stocks)
+    try:
+        audit_groups(args.market, rows, prices, themes)
+    except Exception as e:  # checks must never stop the update
+        log(f"Group check skipped: {e}")
 
     payload = {
         "market": args.market,

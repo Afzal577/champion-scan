@@ -108,6 +108,8 @@
   .crumb h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
   .crumb .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
   .rstiles { display: flex; gap: 10px; margin-left: auto; }
+  .split { display: inline-block; margin-left: 8px; font-size: 10px; font-weight: 700; color: #9A6406; background: rgba(201,131,9,.12); border-radius: 6px; padding: 1px 6px; vertical-align: 1px; }
+  .splitnote { width: 100%; font-size: 12px; color: #9A6406; }
   .rst { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 8px 12px 6px; border-radius: 12px; background: var(--tint); }
   .rst .v { font-size: 26px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--ink); }
   .rst .l { font-size: 11px; font-weight: 600; color: var(--mute); margin-top: 2px; }
@@ -379,6 +381,9 @@
       g["m" + k] = money ? (100 * rated.filter((s) => s[k] >= STRONG).reduce((a, s) => a + (s.v || 0), 0)) / money : null;
       g["c" + k] = rated.length ? (100 * rated.filter((s) => s[k] >= STRONG).length) / rated.length : null;
     }
+    // big names vs the typical member: a wide gap means the group is moving as two packs
+    g.eq3 = avg(basis.map((s) => s.r3));
+    g.split = g.r3 != null && g.eq3 != null && basis.length >= 4 && Math.abs(g.r3 - g.eq3) >= 15;
     const v50 = basis.reduce((a, s) => a + (s.v || 0), 0), v200 = basis.reduce((a, s) => a + (s.v200 || 0), 0);
     g.tt = v200 ? (v50 / v200 - 1) * 100 : null;
     return g;
@@ -513,7 +518,7 @@
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span></td>
+        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
         <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
         <td>${breadthCell(g[bKey])}</td>
       </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
@@ -651,6 +656,7 @@
       <div class="crumb">
         <button id="back">← ${backLabel}</button>
         <h2>${esc(g.name)}</h2>${S.view !== "sectors" ? `<span class="note">${esc(g.sec)}</span>` : ""}
+        ${g.split ? `<div class="splitnote">Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}. Sort by RS to see the two packs.</div>` : ""}
         <div class="rstiles">
           ${[["r3", "3M"], ["r6", "6M"], ["r12", "12M"]].map(([k, l]) => `<div class="rst ${rsCls(g[k])}"><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
         </div>
