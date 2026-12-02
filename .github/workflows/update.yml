@@ -12,7 +12,7 @@ on:
       market:
         description: Which market to update
         type: choice
-        options: [both, us, in, page, patterns]   # page = publish page changes only; patterns = re-run the rectangle scan from saved data
+        options: [both, us, in, page]   # page = publish page changes only, keep the current data
         default: both
       profile_minutes:
         description: Minutes allowed per market for loading sector / industry labels (use 150 on the first run)
@@ -79,10 +79,9 @@ jobs:
           DUMP_UNTAGGED: ${{ steps.pick.outputs.dump || '0' }}
         run: |
           set -e
-          mk="${{ steps.pick.outputs.market }}"; extra=""
-          if [ "$mk" = "both" ]; then list="in us"; elif [ "$mk" = "patterns" ]; then list="in us"; extra="--patterns-only"; else list="$mk"; fi
+          if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
           for m in $list; do
-            python pipeline/build.py --market "$m" --profile-minutes "${{ steps.pick.outputs.pm }}" $extra
+            python pipeline/build.py --market "$m" --profile-minutes "${{ steps.pick.outputs.pm }}"
           done
 
       - name: Save labels and data for the next run
