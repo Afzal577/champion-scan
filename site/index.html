@@ -181,6 +181,8 @@
   .mhead .n { color: var(--mute); font-size: 13px; }
   .mhead .px { font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .mhead .cls { color: var(--mute); font-size: 12px; line-height: 1.6; }
+  .mhead .cls a { color: var(--blue-d); text-decoration: none; border-bottom: 1px dotted var(--blue-l); }
+  .mhead .cls a:hover { border-bottom-color: var(--blue-d); }
   .mhead .x { margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--mute); }
   .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--mute); }
   .mtags { width: 100%; }
@@ -219,7 +221,7 @@
     .toolbar input[type=search] { min-width: 0; width: 100%; }
     .tabs { gap: 18px; overflow-x: auto; }
     .tabs button { white-space: nowrap; }
-    .mhead .cls { display: none; }
+    .mhead .cls { font-size: 11px; }
     .sub { display: none; }
   }
 </style>
@@ -879,7 +881,7 @@
       <div><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
       <div>${wlButton(s)}</div>
       <div><div class="px">${c}${num(s.c, 2)}</div><div>${pct(s.d1)}</div></div>
-      <div class="cls">${esc(s.sec || "")}<br>${esc(s.ind || "")}</div>
+      <div class="cls">${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<br>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
       <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
@@ -903,6 +905,9 @@
     }
     $("mclose").addEventListener("click", () => closeChart());
     $("mhead").querySelector(".wlbtn").addEventListener("click", (e) => toggleStar(e.currentTarget.dataset.wl));
+    $("mhead").querySelectorAll("a[data-gview]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault(); closeChart(); go({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
+    }));
     $("mprev").addEventListener("click", () => stepChart(-1));
     $("mnext").addEventListener("click", () => stepChart(1));
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
