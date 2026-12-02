@@ -65,6 +65,7 @@
   .toolbar .grow { flex: 1; }
   .note { color: var(--mute); font-size: 12px; }
 
+  .card.narrow { max-width: 920px; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; }
@@ -82,7 +83,8 @@
   .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 7px; font-weight: 600; }
   .sym { font-weight: 700; color: var(--blue-d); font-size: 13px; }
   .nm { display: block; color: var(--mute); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
-  .tags { display: block; margin-top: 3px; white-space: normal; max-width: 320px; }
+  .tags { display: block; margin-top: 3px; white-space: normal; max-width: 300px; }
+  #st th, #st td, #gt th, #gt td { padding-left: 12px; padding-right: 12px; }
   .tag { display: inline-block; font-size: 10.5px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 6px; margin: 0 4px 2px 0; font-weight: 600; }
   .tag.core { background: var(--tint2); }
 
@@ -163,8 +165,8 @@
   .pane { position: relative; border-bottom: 1px solid var(--line); }
   .pane:last-child { border-bottom: 0; }
   .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--blue-d); background: rgba(242,249,254,.92); padding: 1px 8px; border-radius: 8px; pointer-events: none; }
-  .carea { height: calc((96vh - 220px) / 2); min-height: 240px; }
-  #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: var(--body); line-height: 1.6; min-height: 44px; font-variant-numeric: tabular-nums; }
+  .carea { height: calc(96vh - 250px); min-height: 320px; max-height: 620px; }
+  #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: var(--body); line-height: 1.6; min-height: 26px; font-variant-numeric: tabular-nums; }
   .mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
   .mfoot a { margin-left: auto; color: var(--blue-d); font-weight: 600; text-decoration: none; font-size: 13px; }
 
@@ -240,11 +242,10 @@
     <div class="mrow" id="mrel"></div>
     <div id="chartLegend"></div>
     <div class="mcharts">
-      <div class="pane"><div class="ptitle">Zoomed out · daily · 436 bars</div><div class="carea" id="chartOut"></div></div>
-      <div class="pane"><div class="ptitle">Zoomed in · daily · 205 bars</div><div class="carea" id="chartIn"></div></div>
+      <div class="pane"><div class="carea" id="chartIn"></div></div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · hover a candle for its values · ← → previous / next stock</span>
+      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
     </div>
   </div>
@@ -273,7 +274,7 @@
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
     lead: store.get("mp.lead") === "1",      // stock lists: RS 3M of 70 or above only
     fRs: Number(store.get("mp.fRs") || 0), fVal: Number(store.get("mp.fVal") || 0), shown: 200,
-    gSort: { k: "r3", d: -1 },
+    gSort: { k: "r3", d: -1 },   // columns: name, r3, r6, r12, b, tt
     sSort: { k: "r3", d: -1 },
     chartStock: null,
     navList: [], navIdx: 0,
@@ -479,17 +480,17 @@
 
     const head = `<tr>
       ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
-      ${th("1D", "d1", S.gSort)}${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
+      ${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
       ${th(`${S.bm === "count" ? "Breadth" : "Money in leaders"} ${bLabel}`, "b", S.gSort)}${th("Turnover trend", "tt", S.gSort)}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
         <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt${g.thin ? " thin" : ""}" title="${g.thin ? `Fewer than 2 stocks trade ${floorTxt(d)}+ a day, so these numbers use every member` : `${g.nLiq} of ${g.n} stocks trade ${floorTxt(d)}+ a day and set the group numbers`}">${g.thin ? g.n : g.nLiq}${!g.thin && g.nLiq !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.n}</span>` : ""}</span></td>
-        <td>${pct(g.d1)}</td><td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
+        <td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
         <td>${breadthCell(g[bKey])}</td><td>${pct(g.tt, 0)}</td>
-      </tr>`).join("") : `<tr><td colspan="7" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
-    $("view").innerHTML = toolbar + `<div class="card"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+    $("view").innerHTML = toolbar + `<div class="card narrow"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
     $("q").addEventListener("input", (e) => {
       S.q = e.target.value;
@@ -522,16 +523,15 @@
   function stockTable(d, rows, markCore, skipTheme) {
     const c = cur(d);
     const head = `<tr>
-      ${th("Stock", "s", S.sSort)}${th("Price", "c", S.sSort)}${th("1D", "d1", S.sSort)}
-      ${th(`Avg 50D value (${esc(d.valueUnit)})`, "v", S.sSort)}
+      ${th("Stock", "s", S.sSort)}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort)}
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
     const body = rows.length ? rows.map((s) => `
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td><span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
-        <td>${c}${num(s.c, 2)}</td><td>${pct(s.d1)}</td><td>${num(s.v, 1)}</td>
+        <td>${num(s.v, s.v >= 100 ? 0 : 1)}</td>
         <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
-      </tr>`).join("") : `<tr><td colspan="7" class="empty">No stocks match these filters.</td></tr>`;
-    return `<div class="card"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+      </tr>`).join("") : `<tr><td colspan="5" class="empty">No stocks match these filters.</td></tr>`;
+    return `<div class="card narrow"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   }
   function wireStockTable(d, rows, rerender) {
     $("st").querySelector("thead").addEventListener("click", (e) => {
@@ -606,7 +606,7 @@
         <input type="search" id="q" placeholder="Filter by symbol, name, theme or industry…" value="${esc(S.q)}">
         <span class="lbl">RS 3M at least</span>
         <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
-        <span class="lbl">Avg 50D value at least</span>
+        <span class="lbl">Avg Vol at least</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${total.toLocaleString()} stocks${total > page.length ? `, first ${page.length} shown` : ""}</span>
@@ -677,7 +677,7 @@
   });
 
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
-  const ZOOM_OUT_BARS = 436, ZOOM_IN_BARS = 205;
+  const ZOOM_IN_BARS = 205;
   const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30;
   let libReady = null;
   function loadLib() {
@@ -734,14 +734,8 @@
   function fmtVol(v) { return v >= 1e7 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? (v / 1e3).toFixed(0) + "K" : String(v); }
   function setLegend(i) {
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
-    const prev = i > 0 ? k.c[i - 1] : k.o[i];
-    const chg = prev ? (k.c[i] / prev - 1) * 100 : 0;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    const s30 = k.sma[i];
-    $("chartLegend").innerHTML = `${d} &nbsp; O ${num(k.o[i], 2)} H ${num(k.h[i], 2)} L ${num(k.l[i], 2)} C ${num(k.c[i], 2)}
-      <span class="${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span> &nbsp; Vol ${fmtVol(k.v[i])}
-      &nbsp; <span style="color:${SMA_COLOR}">SMA 30 ${s30 == null ? "·" : num(s30, 2)}</span>
-      &nbsp; <span style="color:#0C86D0">Avg turnover (50 day) ${money(k.tov[i], chartCur)}</span>`;
+    $("chartLegend").innerHTML = `${d} &nbsp; <span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`;
   }
   function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
 
@@ -775,23 +769,22 @@
     destroyCharts();
     chartCur = (S.data[m] || {}).currency || "USD";
     $("chartLegend").innerHTML = "";
-    $("chartOut").innerHTML = $("chartIn").innerHTML = `<div class="empty">Loading chart…</div>`;
+    $("chartIn").innerHTML = `<div class="empty">Loading chart…</div>`;
     let k;
     try {
       [k] = await Promise.all([loadCandles(m, s.s), loadLib()]);
     } catch (e) {
       if (S.chartStock !== s) return;
-      $("chartOut").innerHTML = `<div class="empty">${e.message === "nochart" || e.message === "nocharts"
+      $("chartIn").innerHTML = `<div class="empty">${e.message === "nochart" || e.message === "nocharts"
         ? "Chart data for this stock arrives with the next nightly update." : "Couldn't load the chart."} Use the link below to open it on TradingView.</div>`;
-      $("chartIn").innerHTML = "";
       return;
     }
     if (S.chartStock !== s) return;
     k.sma = smaArr(k.c, SMA_LEN);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
     chartData = k;
-    $("chartOut").innerHTML = $("chartIn").innerHTML = "";
-    charts = [makeChart($("chartOut"), k, ZOOM_OUT_BARS), makeChart($("chartIn"), k, ZOOM_IN_BARS)];
+    $("chartIn").innerHTML = "";
+    charts = [makeChart($("chartIn"), k, ZOOM_IN_BARS)];
     setLegend(k.c.length - 1);
   }
 
@@ -854,7 +847,7 @@
     document.body.style.overflow = "";
     S.chartStock = null;
     destroyCharts();
-    $("chartOut").innerHTML = $("chartIn").innerHTML = "";
+    $("chartIn").innerHTML = "";
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
