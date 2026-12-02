@@ -813,7 +813,7 @@
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
         <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span><span class="gbr">Breadth ${bLabel}: ${g[bKey] == null ? "·" : Math.round(g[bKey]) + "%"}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
-        ${visWin().map(([k]) => rsTd(g[k], innerWidth < 700 ? 0 : 1)).join("")}
+        ${visWin().map(([k]) => rsTd(g[k])).join("")}
         <td class="bcol">${breadthCell(g[bKey])}</td>
       </tr>`).join("") : `<tr><td colspan="${2 + visWin().length}" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
