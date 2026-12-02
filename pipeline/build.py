@@ -908,6 +908,10 @@ def main():
     if os.environ.get("SETUP_EVAL") == "1" and days:   # tuning: aggregate hit rates only (no data in the log)
         try:
             setups.evaluate_variants(prices, days, hsyms, snaps, log, args.market)
+            rs3 = {r["s"]: r.get("r3") or 0 for r in rows}
+            for code, name in ((1, "signal"), (2, "5-day"), (3, "15-day")):
+                lst = sorted((sy for sy, v in setup_now.items() if v[0] == code), key=lambda sy: -rs3.get(sy, 0))
+                log(f"  list {name} ({len(lst)}): {' '.join(lst[:40])}")
         except Exception as e:
             log(f"Setup evaluation skipped: {e}")
     try:

@@ -27,6 +27,7 @@ P = dict(
     vol=0.90,        # buy candle volume at least 0.9x its 20-day average
     pause=-0.005,    # the day before was not a fresh 10-day closing high
     hold=-0.03,      # watch lists: close no more than 3% under the SMA 30
+    nearhi_w=-0.25,  # watch lists: within 25% of the 60-bar high (they are mid-pullback)
 )
 
 SIGNAL, D5, D15 = 1, 2, 3
@@ -115,15 +116,21 @@ def eta(f, p=P):
 
 
 def classify(o, h, l, c, v, p=P):
-    """Returns (code, days, gap) per bar: code 1 signal, 2 within 5 days, 3 within 15 days, 0 none."""
+    """Returns (code, days, gap) per bar: code 1 signal, 2 within 5 days, 3 within 15 days, 0 none.
+    5 days: trend in place, price paused (today below its best close of the last 10 days), the last 3 lows
+    within 4% of the SMA 20, and a buy candle is within reach (needs no more than a 6% rise).
+    15 days: trend in place, paused, lows 4-15% above the SMA 20, and the rising SMA 20 gets there within 15 days."""
     f = features(o, h, l, c, v)
     sig = signals(f, p)
-    with np.errstate(invalid="ignore"):
-        watch = trend_ok(f, p) & _ok(f["hold"] >= p["hold"]) & ~sig
     d = eta(f, p)
+    with np.errstate(invalid="ignore"):
+        base = trend_ok(f, dict(p, nearhi=p["nearhi_w"])) & _ok(f["hold"] >= p["hold"]) & _ok(f["paused"] <= -0.01) & ~sig
+        on = _ok(f["gap3"] <= p["touch"])
+        w5 = base & on & _ok(f["need"] <= 0.06)
+        w15 = base & ~on & _ok(f["gap3"] <= 0.15) & (d <= 15)
     code = np.zeros(len(c), np.int8)
-    code[watch & (d <= 5)] = D5
-    code[watch & (d > 5) & (d <= 15)] = D15
+    code[w15] = D15
+    code[w5] = D5
     code[sig] = SIGNAL
     return code, d, f["gap3"]
 
@@ -215,27 +222,26 @@ EXAMPLES = {"us": [("ASTS", "2024-07-12"), ("ONDS", "2025-07-10"), ("WYNN", "202
             "in": [("BSOFT", "2023-07-13"), ("HINDCOPPER", "2025-12-12"), ("HINDCOPPER", "2025-12-18")]}
 
 
-def _watch_variants(f, sig, p):
-    base = trend_ok(f, p) & _ok(f["hold"] >= p["hold"]) & ~sig
+def _watch_variants(f, sig, p, rs):
+    base = trend_ok(f, dict(p, nearhi=p["nearhi_w"])) & _ok(f["hold"] >= p["hold"]) & ~sig
     d = eta(f, p)
     with np.errstate(invalid="ignore"):
         paused = _ok(f["paused"] <= -0.01)
         reach = _ok(f["need"] <= 0.06)
-        tight = _ok(f["rng5"] <= 0.08)
-        dry = _ok(f["vdry"] <= 0.9)
         on = _ok(f["gap3"] <= p["touch"])
         near2 = _ok(f["gap3"] <= 0.02)
-    v = {
-        "W0 base": (base & (d <= 5), base & (d > 5) & (d <= 15)),
-        "W1 +paused": (base & paused & (d <= 5), base & paused & (d > 5) & (d <= 15)),
-        "W2 +reach": (base & paused & reach & (d <= 5), base & paused & (d > 5) & (d <= 15)),
-        "W3 +tight": (base & paused & reach & tight & (d <= 5), base & paused & (d > 5) & (d <= 15)),
-        "W4 on only": (base & paused & reach & on, base & paused & ~on & (d <= 15)),
-        "W5 +dry": (base & paused & reach & tight & dry & (d <= 5), base & paused & (d > 5) & (d <= 15)),
-        "W6 near2": (base & paused & reach & near2, base & paused & ~near2 & (d <= 15)),
-        "W7 tight+on": (base & paused & reach & tight & on, base & paused & ~(tight & on) & (d <= 15)),
+        tight = _ok(f["rng5"] <= 0.10)
+        appr = ~on & (d <= 15) & _ok(f["gap3"] <= 0.15)
+    r80, r90 = rs >= 80, rs >= 90
+    A = base & paused & reach & on
+    F = base & paused & appr
+    return {
+        "A on+paused+reach": (A, F),
+        "B A+RS80": (A & r80, F & r80),
+        "C A+RS90": (A & r90, F & r90),
+        "D near2+RS80": (base & paused & reach & near2 & r80, base & paused & ~near2 & (d <= 15) & r80),
+        "E A+tight+RS80": (A & tight & r80, F & r80),
     }
-    return v
 
 
 def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
@@ -246,10 +252,10 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
     day64 = np.array(days, dtype="datetime64[D]")
     N = len(syms)
     shown = np.zeros((T, N), bool)
+    R = np.zeros((T, N), np.int16)
     for t, x in enumerate(snaps):
         shown[t, x["i"]] = True
-    sig_vars = {"S0 base": dict(P), "S1 chg4%": dict(P, chg=0.04), "S2 vol1.2": dict(P, vol=1.2), "S3 touch3%": dict(P, touch=0.03),
-                "S4 no-pause": dict(P, pause=9)}
+        R[t, x["i"]] = x["a"]
     stocks = []
     for j in np.flatnonzero(shown.any(0)):
         pr = prices.get(syms[j])
@@ -262,13 +268,17 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
         elig = np.zeros(len(d64), bool)
         tt = np.flatnonzero(ok[t0:]) + t0
         elig[kc[tt]] = True
-        stocks.append((syms[j], pr, features(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"]), elig))
+        rs = np.zeros(len(d64), np.int16)
+        ta = np.flatnonzero(ok)
+        rs[kc[ta]] = R[ta, j]
+        stocks.append((syms[j], pr, features(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"]), elig, rs))
     log(f"Setup evaluation: {len(stocks)} stocks, last {T - t0} days")
     # signal variants
-    for name, p in sig_vars.items():
+    sig_vars = {"S0 base": (dict(P), 0), "S5 RS80": (dict(P), 80), "S6 RS90": (dict(P), 90), "S7 vol1.2+RS80": (dict(P, vol=1.2), 80)}
+    for name, (p, rmin) in sig_vars.items():
         n = 0; fwd = []
-        for sym, pr, f, elig in stocks:
-            sig = signals(f, p) & elig
+        for sym, pr, f, elig, rs in stocks:
+            sig = signals(f, p) & elig & (rs >= rmin)
             c = np.asarray(pr["close"], float)
             for b in np.flatnonzero(sig):
                 n += 1
@@ -279,14 +289,14 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
             f"up {np.mean(fw > 0) * 100:.0f}%, avg {np.mean(fw) * 100:+.1f}%" if len(fw) else f"  {name}: no signals")
     # all stocks' 20-day results as a yardstick
     allf = []
-    for sym, pr, f, elig in stocks:
+    for sym, pr, f, elig, rs in stocks:
         c = np.asarray(pr["close"], float); b = np.flatnonzero(elig); b = b[b + 20 < len(c)]
         allf.append(c[b + 20] / c[b] - 1)
     allf = np.concatenate(allf) if allf else np.array([])
     if len(allf):
         log(f"  any shown stock, any day: 20 days later median {np.median(allf) * 100:+.1f}%, up {np.mean(allf > 0) * 100:.0f}%, avg {np.mean(allf) * 100:+.1f}%")
     # examples
-    bysym = {s: (pr, f) for s, pr, f, e in stocks}
+    bysym = {s: (pr, f) for s, pr, f, e, r in stocks}
     for sym, day in EXAMPLES.get(market, []):
         if sym not in bysym:
             log(f"  example {sym} {day}: not in the shown list"); continue
@@ -294,10 +304,10 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
         if day not in pr["dates"]:
             log(f"  example {sym} {day}: no bar"); continue
         b = pr["dates"].index(day)
-        log(f"  example {sym} {day}: " + ", ".join(f"{name.split()[0]} {'yes' if signals(f, p)[b] else 'no'}" for name, p in sig_vars.items()))
+        log(f"  example {sym} {day}: " + ", ".join(f"{name.split()[0]} {'yes' if signals(f, p)[b] else 'no'}" for name, (p, rmin) in sig_vars.items()))
     # watch variants (signals = base)
     acc = {}
-    for sym, pr, f, elig in stocks:
+    for sym, pr, f, elig, rs in stocks:
         sig = signals(f, P)
         nb = len(sig)
         sidx = np.flatnonzero(sig)
@@ -308,7 +318,7 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
         nxt = (sidx[np.minimum(pos, len(sidx) - 1)] - b) if len(sidx) else np.full(len(b), 10 ** 9)
         nxt = np.where(pos < len(sidx), nxt, 10 ** 9)
         sig_b = sidx[elig[sidx] & (sidx >= 15) & (sidx + 15 < nb)]
-        for name, (in5, in15) in _watch_variants(f, sig, P).items():
+        for name, (in5, in15) in _watch_variants(f, sig, P, rs).items():
             a = acc.setdefault(name, [0, 0, 0, 0, 0, 0, 0, 0, 0])
             a[0] += int(in5[b].sum()); a[1] += int((in5[b] & (nxt <= 5)).sum())
             a[2] += int(in15[b].sum()); a[3] += int((in15[b] & (nxt <= 15)).sum())
