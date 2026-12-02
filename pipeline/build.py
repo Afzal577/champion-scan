@@ -476,7 +476,7 @@ def rect_scan(prices, syms, day=None):
     return out
 
 
-def rect_checks(market, prices, days, hsyms, shown_on):
+def rect_checks(market, prices, days, hsyms, shown_on, rs_on=None):
     """Log whether each example box is found on its date, its rank, and how many stocks were flagged that day."""
     import bisect
     for sym, day in RECT_CHECKS.get(market, []):
@@ -493,11 +493,14 @@ def rect_checks(market, prices, days, hsyms, shown_on):
             f"top: {' '.join(s for s, _ in ranked[:15])}")
         if sym in res:
             log(f"  {sym} run-up into the box {res[sym][0]['rise']}%")
-        for thr in (25, 30, 40, 50):   # tuning: what a minimum run-up would do
-            sub = {s: [b for b in bx if b["rise"] >= thr] for s, bx in res.items()}
-            sub = sorted(((s, bx) for s, bx in sub.items() if bx), key=lambda kv: -kv[1][0]["score"])
-            r = next((i + 1 for i, (s, _) in enumerate(sub) if s == sym), None)
-            log(f"  run-up {thr}%+: {len(sub)} stocks; {sym} rank {r}; top: {' '.join(s for s, _ in sub[:10])}")
+        rs = rs_on(k) if rs_on else {}
+        if sym in rs:
+            log(f"  {sym} RS that day 5D/21D/3M/6M/12M: {'/'.join(str(x) for x in rs[sym])}")
+        for name, ix in (("3M", 2), ("6M", 3), ("12M", 4)):   # tuning: what an RS filter would do
+            for thr in (70, 80):
+                sub = [(s_, bx) for s_, bx in ranked if s_ in rs and rs[s_][ix] >= thr]
+                r = next((i + 1 for i, (s_, _) in enumerate(sub) if s_ == sym), None)
+                log(f"  RS {name} {thr}+: {len(sub)} stocks; {sym} rank {r}; top: {' '.join(s_ for s_, _ in sub[:10])}")
 
 
 def write_rects(market, res, asof, password, encrypted=True):
@@ -563,7 +566,11 @@ def patterns_only(market, password, encrypted):
     res = rect_scan(prices, shown_on(len(days) - 1))
     log(f"Scanned today's shown stocks in {time.monotonic() - t0:.0f}s")
     write_rects(market, res, days[-1], password, encrypted)
-    rect_checks(market, prices, days, [s["s"] for s in ustocks], shown_on)
+    def rs_on(k):
+        x = snap(k)
+        return {ustocks[i]["s"]: (w, m, a, b, c) for i, w, m, a, b, c in
+                zip(x["i"], x.get("w", [0] * len(x["i"])), x.get("m", [0] * len(x["i"])), x["a"], x["b"], x["c"])}
+    rect_checks(market, prices, days, [s["s"] for s in ustocks], shown_on, rs_on)
 
 
 def write_history(market, days, syms, snaps, info, password, encrypted=True):
@@ -1049,7 +1056,9 @@ def main():
         try:
             res = rect_scan(prices, [r["s"] for r in rows])
             write_rects(args.market, res, latest, password, encrypted=not args.no_encrypt)
-            rect_checks(args.market, prices, days, hsyms, lambda k: [hsyms[j] for j in snaps[k]["i"]])
+            rect_checks(args.market, prices, days, hsyms, lambda k: [hsyms[j] for j in snaps[k]["i"]],
+                        lambda k: {hsyms[j]: tuple(int(q) for q in t) for j, *t in
+                                   zip(snaps[k]["i"], snaps[k]["w"], snaps[k]["m"], snaps[k]["a"], snaps[k]["b"], snaps[k]["c"])})
         except Exception as e:  # the scan must never block the daily update
             log(f"Rectangle scan failed: {e!r}")
     write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt)
