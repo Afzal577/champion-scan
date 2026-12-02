@@ -69,7 +69,7 @@ MARKETS = {
 STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
 
 # RS windows in trading days
-WINDOWS = {"r3": 63, "r6": 126, "r12": 252}
+WINDOWS = {"r5": 5, "r21": 21, "r3": 63, "r6": 126, "r12": 252}   # RS windows in daily bars
 
 PRICE_START = "2021-01-01"  # daily prices from here (1 credit per stock however long the history)
 HIST_START = "2022-01-01"   # first date for the "as of" view: needs a year of prices before it for RS 12M
@@ -422,7 +422,7 @@ def compute_history(prices, cfg, start=HIST_START):
         rated = ~np.isnan(V[t])
         shown = np.flatnonzero(rated & (V[t] >= cfg["group_min_value"]))
         snaps.append({"n": int(rated.sum()), "i": shown, "a": RS["r3"][t, shown], "b": RS["r6"][t, shown],
-                      "c": RS["r12"][t, shown], "v": np.round(V[t, shown], 1)})
+                      "c": RS["r12"][t, shown], "w": RS["r5"][t, shown], "m": RS["r21"][t, shown], "v": np.round(V[t, shown], 1)})
     log(f"History: {T} trading days from {days[0]} to {days[-1]}")
     return days, syms, snaps
 
@@ -475,7 +475,7 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     for day, x in zip(days, snaps):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
-                  "c": x["c"].tolist(), "v": x["v"].tolist()}
+                  "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
     for month, body in months.items():
         put(f"{month}.json", body)
     shutil.rmtree(final_dir, ignore_errors=True)
@@ -867,9 +867,9 @@ def main():
     extra = [{"s": s, "n": stocks[s]["name"], "x": cfg["mics"][stocks[s]["mic"]], "v": 0} for s in past]
     if days and days[-1] == latest:   # check line: the latest day must match today's numbers
         x = snaps[-1]
-        last = {hsyms[j]: (int(a), int(b), int(c)) for j, a, b, c in zip(x["i"], x["a"], x["b"], x["c"])}
-        diffs = [max(abs(a - b) for a, b in zip(last[r["s"]], (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0)))
-                 for r in rows if r["s"] in last and last[r["s"]] != (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0)]
+        last = {hsyms[j]: tuple(int(q) for q in t) for j, *t in zip(x["i"], x["w"], x["m"], x["a"], x["b"], x["c"])}
+        cur = lambda r: tuple(r[k] or 0 for k in ("r5", "r21", "r3", "r6", "r12"))
+        diffs = [max(abs(a - b) for a, b in zip(last[r["s"]], cur(r))) for r in rows if r["s"] in last and last[r["s"]] != cur(r)]
         log(f"Check history vs today: {len(last)} shown on {latest} in history, {len(rows)} today, "
             f"{len(diffs)} differ (largest gap {max(diffs) if diffs else 0}); rated {x['n']} in history vs {RATED[0]} today; "
             f"{sum(1 for r in rows if r['s'] not in last)} shown today but not in history")

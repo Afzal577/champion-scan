@@ -128,7 +128,7 @@
     #st td:first-child, #gt td:first-child { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
     #st td.hc, #gt td.hc { width: 84px; }
     #st td:nth-child(2) { width: 130px; }
-    #gt td:nth-child(5) { width: 170px; }
+    #gt td.bcol { width: 170px; }
     #st .nm { display: inline-block; vertical-align: bottom; margin-left: 8px; max-width: 220px; white-space: nowrap; font-size: 12.5px; }
     #st .tags { display: inline; margin-left: 8px; white-space: nowrap; }
     #st .tag { margin-bottom: 0; border-radius: 999px; padding: 0 7px; }
@@ -136,7 +136,7 @@
   }
   @media (min-width: 960px) {
     #view > .toolbar { flex-wrap: nowrap; }
-    #view > .toolbar input[type=search] { min-width: 150px; flex: 1 1 200px; }
+    #view > .toolbar input[type=search] { min-width: 120px; flex: 1 1 180px; }
     #view > .toolbar { gap: 8px 10px; }
     #view > .toolbar .seg button { padding: 5px 11px; }
     #view > .toolbar select { padding-right: 6px; }
@@ -188,6 +188,13 @@
   .nextbtn .ph3 { display: none; }
   .nextbtn.on { border-color: #E3A008; color: #7A4B00; background: #FFF6DB; }
   html.dark .nextbtn.on { background: #3A2F10; color: #F0C75E; }
+  /* RS column picker */
+  .rspick { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  #rsPick { max-width: 920px; margin: -10px auto 14px; justify-content: flex-end; }
+  .rspick .lb { font-size: 11px; color: var(--mute); font-weight: 600; margin-right: 2px; }
+  .rspick button { border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  .rspick button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  .rspick button.on::before { content: "✓ "; }
   .pos { color: var(--up); } .neg { color: var(--down); }
 
   .br { display: inline-flex; align-items: center; gap: 8px; }
@@ -318,7 +325,12 @@
     header.top .title b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
     .mlabel { flex: 0 0 auto; }
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
-    #mktSeg, .meta, .themebtn, .asof { display: none !important; }
+    #mktSeg, .meta, .themebtn, .asof, #rsPick { display: none !important; }
+    .rspick button { padding: 4px 9px; }
+    #st.w4 td.hc .rs, #gt.w4 td.hc .rs { min-width: 40px; font-size: 12.5px; }
+    #st.w5 td.hc .rs, #gt.w5 td.hc .rs { min-width: 36px; font-size: 12px; }
+    #st.w4 td.hc, #gt.w4 td.hc { width: 40px; } #st.w5 td.hc, #gt.w5 td.hc { width: 36px; }
+    #st.w5 th, #gt.w5 th { padding-left: 3px; padding-right: 3px; }
     .asofbar { margin: -2px 0 10px; padding: 8px 10px; font-size: 12px; }
     .iconbtn { display: inline-flex; flex: 0 0 auto; width: 30px; height: 30px; font-size: 15px; }
     header.top { gap: 7px !important; }
@@ -353,7 +365,7 @@
     #st .tags { display: none; }
     td.hc .rs { min-width: 46px; font-size: 13px; }
     #st td.hc, #gt td.hc { width: 46px; }
-    #gt th:nth-child(5), #gt td:nth-child(5) { display: none; }
+    #gt .bcol { display: none; }
     #gt td:first-child { padding: 8px 6px 8px 10px; max-width: 0; width: 100%; overflow: hidden; white-space: normal; }
     #gt .gname { font-size: 13.5px; }
     #gt .gbr { display: block; font-size: 11px; color: var(--mute); margin-top: 1px; }
@@ -442,11 +454,12 @@
       <div class="setmenu" id="setMenu" hidden>
         <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button></div></div>
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+        <div class="srow"><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
         <div class="srow"><span class="slab">As of</span><input type="date" id="asOfIn2" class="asofin2"></div>
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
     </header>
-    <p class="sub">RS ranks each stock's 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
+    <p class="sub">RS ranks each stock's 5-day, 21-day, 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -455,6 +468,7 @@
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="watch">★ Watchlist</button>
     </div>
+    <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
 
     <div id="view"></div>
@@ -482,7 +496,11 @@
 <script>
 (() => {
   "use strict";
-  const WIN = [["r3", "3M"], ["r6", "6M"], ["r12", "12M"]];
+  const WIN = [["r5", "5D"], ["r21", "21D"], ["r3", "3M"], ["r6", "6M"], ["r12", "12M"]];
+  // RS columns the user chose to see (picker at the top); at least one
+  const visWin = () => { const v = WIN.filter(([k]) => S.rsCols.includes(k)); return v.length ? v : [WIN[2]]; };
+  const winOk = (k) => visWin().some(([x]) => x === k) ? k : visWin()[0][0];
+  const rsHead = (l) => `<span class="dk2">RS </span>${l}`;
   const STRONG = 70;
   const ATTR_THEMES = new Set(["PSU", "Data and AI beneficiaries"]);   // label themes, not a line of business
   const store = {
@@ -502,6 +520,7 @@
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
+    rsCols: (() => { try { const v = JSON.parse(store.get("mp.rsCols") || "null"); return Array.isArray(v) && v.length ? v : ["r5", "r21", "r3", "r6", "r12"]; } catch (e) { return ["r5", "r21", "r3", "r6", "r12"]; } })(),
     q: "",
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
     lead: store.get("mp.lead") === "1",      // stock lists: RS 3M of 70 or above only
@@ -587,7 +606,7 @@
     const x = (await h.months[month])[day];
     const stocks = x.i.map((ix, j) => {
       const u = h.u.stocks[ix];
-      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, v: x.v[j] };
+      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j] };
     });
     const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
@@ -766,6 +785,7 @@
     const big = groups.filter((g) => g.n >= minN);
     let rows = q ? big.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : big;
     const hiddenSmall = groups.length - big.length;
+    S.bw = winOk(S.bw);
     const bKey = "c" + S.bw;
     const sortKey = S.gSort.k === "b" ? bKey : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
@@ -778,7 +798,7 @@
       <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
         <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
-        <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="seg" id="bwSeg">${visWin().map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
 
         ${S.view !== "sectors" ? `<span class="lbl">Min stocks</span><select id="minN">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === S.minN ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
         <span class="grow"></span>
@@ -787,17 +807,17 @@
 
     const head = `<tr>
       ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
-      ${th('<span class="dk2">RS </span>3M', "r3", S.gSort)}${th('<span class="dk2">RS </span>6M', "r6", S.gSort)}${th('<span class="dk2">RS </span>12M', "r12", S.gSort)}
-      ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
+      ${visWin().map(([k, l]) => th(rsHead(l), k, S.gSort)).join("")}
+      ${th(`Breadth ${bLabel}`, "b", S.gSort, "bcol")}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
         <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span><span class="gbr">Breadth ${bLabel}: ${g[bKey] == null ? "·" : Math.round(g[bKey]) + "%"}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
-        ${rsTd(g.r3, 1)}${rsTd(g.r6, 1)}${rsTd(g.r12, 1)}
-        <td>${breadthCell(g[bKey])}</td>
-      </tr>`).join("") : `<tr><td colspan="5" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+        ${visWin().map(([k]) => rsTd(g[k], innerWidth < 700 ? 0 : 1)).join("")}
+        <td class="bcol">${breadthCell(g[bKey])}</td>
+      </tr>`).join("") : `<tr><td colspan="${2 + visWin().length}" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
-    $("view").innerHTML = toolbar + `<div class="card narrow"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+    $("view").innerHTML = toolbar + `<div class="card narrow"><div class="scroll"><table id="gt" class="w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
     $("q").addEventListener("input", (e) => {
       S.q = e.target.value;
@@ -895,14 +915,14 @@
     const c = cur(d);
     const head = `<tr>
       ${th("Stock", "s", S.sSort)}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort)}
-      ${th('<span class="dk2">RS </span>3M', "r3", S.sSort)}${th('<span class="dk2">RS </span>6M', "r6", S.sSort)}${th('<span class="dk2">RS </span>12M', "r12", S.sSort)}</tr>`;
-    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="5">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
+      ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
+    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${2 + visWin().length}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         <td>${num(s.v, 0)}</td>
-        ${rsTd(s.r3)}${rsTd(s.r6)}${rsTd(s.r12)}
-      </tr>`).join("") : `<tr><td colspan="5" class="empty">No stocks match these filters.</td></tr>`;
-    return `<div class="card narrow"><div class="scroll"><table id="st"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+        ${visWin().map(([k]) => rsTd(s[k])).join("")}
+      </tr>`).join("") : `<tr><td colspan="${2 + visWin().length}" class="empty">No stocks match these filters.</td></tr>`;
+    return `<div class="card narrow"><div class="scroll"><table id="st" class="w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   }
   function wireStockTable(d, rows, rerender) {
     $("st").querySelector("thead").addEventListener("click", (e) => {
@@ -954,7 +974,7 @@
         <h2>${esc(g.name)}</h2>${S.view !== "sectors" ? `<span class="note">${esc(g.sec)}</span>` : ""}
         ${g.split ? `<div class="splitnote">Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}. Sort by RS to see the two packs.</div>` : ""}
         <div class="rstiles">
-          ${[["r3", "3M"], ["r6", "6M"], ["r12", "12M"]].map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
+          ${visWin().map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
         </div>
       </div>
       <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${copyBtn(rows.length)}</div>
@@ -974,18 +994,19 @@
     const total = rows.length;
     const page = rows.slice(0, S.shown);
     const vu = esc(d.valueUnit);
+    S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
     $("view").innerHTML = `
       <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"} · ${total.toLocaleString()} stocks`)}">
         <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q)}">
         <span class="lbl">RS</span>
-        <div class="seg" id="fWinSeg">${WIN.map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="seg" id="fWinSeg">${visWin().map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <span class="lbl">≥</span>
         <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
         <span class="lbl">Avg Vol ≥</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
-        <span class="note">${total.toLocaleString()} stocks${total > page.length ? `, first ${page.length} shown` : ""}</span>
+        <span class="note" title="${total > page.length ? `First ${page.length} shown; scroll down for more` : ""}">${total.toLocaleString()} stocks</span>
         ${copyBtn(page.length)}
       </div>
       ${stockTable(d, page)}
@@ -1057,6 +1078,19 @@
   }
   window.addEventListener("popstate", () => { closeChart(true); stateFromHash(); render(); });
 
+  function paintRsPick() {
+    const html = `<span class="lb">RS columns</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.rsCols.includes(k) ? "on" : ""}">${l}</button>`).join("");
+    $("rsPick").innerHTML = html; $("rsPick2").innerHTML = html.replace('<span class="lb">RS columns</span>', "");
+  }
+  paintRsPick();
+  for (const id of ["rsPick", "rsPick2"]) $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    const k = b.dataset.k, on = S.rsCols.includes(k);
+    if (on && S.rsCols.length === 1) return;                 // keep at least one
+    S.rsCols = on ? S.rsCols.filter((x) => x !== k) : WIN.map(([x]) => x).filter((x) => x === k || S.rsCols.includes(x));
+    store.set("mp.rsCols", JSON.stringify(S.rsCols));
+    paintRsPick(); render();
+  });
   function setAsOf(v) {
     const today = S.data[S.market];
     if (v && today && today.hist && v >= today.hist.to) v = null;   // today's date = the live page
@@ -1253,7 +1287,7 @@
       <div class="mt"><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
       <div>${wlButton(s)}</div>
       <div class="cls">${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<br><span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
-      <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
+      <div class="mrs">RS ${visWin().map(([k, l]) => `${l} ${rsCell(s[k])}`).join(" ")}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
         <span class="pos">${n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : ""}</span>
