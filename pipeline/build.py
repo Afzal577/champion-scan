@@ -510,12 +510,50 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
+        if x.get("g"):   # setups that day: [stock, code, days, gap x1000]
+            m[day]["g"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["g"]]
     for month, body in months.items():
         put(f"{month}.json", body)
     shutil.rmtree(final_dir, ignore_errors=True)
     os.rename(tmp_dir, final_dir)
     log(f"Wrote history: {len(used)} stocks, {len(days)} days in {len(months)} month files")
     return [syms[j] for j in used]
+
+
+REVIEW_KEY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_key.pub")
+REVIEW_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "review")
+
+
+def write_review(market, stocks, prices, syms, days, snaps, rows, setup_review):
+    """Full price data and setup stats for offline tuning, sealed for the review public key
+    (only the holder of the matching private key can open it). Never written to the page or the log."""
+    import hashlib, io
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    pub = serialization.load_pem_public_key(open(REVIEW_KEY, "rb").read())
+    order = [s for s in syms if s in prices]
+    lens = np.array([len(prices[s]["dates"]) for s in order])
+    cat = lambda k, dt_: np.concatenate([np.asarray(prices[s][k], dt_) for s in order]) if order else np.array([], dt_)
+    dates = np.concatenate([np.array(prices[s]["dates"], dtype="datetime64[D]").astype(np.int32) for s in order])
+    shown = [x["i"].astype(np.int32) for x in snaps]
+    buf = io.BytesIO()
+    np.savez_compressed(buf, lens=lens, dates=dates, o=cat("open", np.float32), h=cat("high", np.float32),
+                        l=cat("low", np.float32), c=cat("close", np.float32), v=cat("volume", np.float64),
+                        shown_len=np.array([len(x) for x in shown]), shown=np.concatenate(shown) if shown else np.array([], np.int32))
+    meta = {"market": market, "symbols": order, "syms_all": syms, "days": days,
+            "names": {s: stocks[s]["name"] for s in order if s in stocks},
+            "rows": rows, "review": setup_review}
+    blob = gzip.compress(json.dumps(meta, separators=(",", ":"), default=str).encode()) 
+    body = len(blob).to_bytes(8, "big") + blob + buf.getvalue()
+    aes = AESGCM.generate_key(bit_length=256)
+    iv = os.urandom(12)
+    ct = AESGCM(aes).encrypt(iv, body, None)
+    k = pub.encrypt(aes, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    os.makedirs(REVIEW_DIR, exist_ok=True)
+    with open(os.path.join(REVIEW_DIR, f"review_{market}.bin"), "wb") as f:
+        f.write(len(k).to_bytes(4, "big") + k + iv + ct)
+    log(f"Review file written ({len(ct) // 1_000_000} MB, sealed)")
 
 
 def load_profiles(market):
@@ -891,6 +929,23 @@ def main():
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     split_check(args.market, prices)
+    try:   # Afzal's ribbon setup: signal today / within 5 / within 15 trading days, also per history day
+        import setups
+        setup_now, setup_review = setups.run(prices, days, hsyms, snaps) if days else ({}, {})
+        cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
+        log(f"Setups on {latest}: {cnt[1]} signals, {cnt[2]} within 5 days, {cnt[3]} within 15 days")
+    except Exception as e:  # never stop the update for this
+        setup_now, setup_review = {}, {}
+        log(f"Setups skipped: {e}")
+    for r in rows:
+        v = setup_now.get(r["s"])
+        if v:
+            r["q"], r["qe"], r["qg"] = v
+    if os.environ.get("REVIEW_DUMP") == "1":
+        try:
+            write_review(args.market, stocks, prices, hsyms, days, snaps, rows, setup_review)
+        except Exception as e:
+            log(f"Review file skipped: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update
