@@ -79,6 +79,10 @@ def features(o, h, l, c, v):
             "gap3": _roll(l, 3, np.min) / s20 - 1,
             "rise": (s20 / _shift(s20, 5)) ** 0.2 - 1,     # SMA 20 growth per day, last 5 days
             "hold": c / s30 - 1,
+            "need": np.maximum(_roll(c, 5, np.max) / c, 1.03) - 1,   # rise needed tomorrow for a buy candle
+            "rng5": _roll(h, 5, np.max) / _roll(l, 5, np.min) - 1,
+            "vdry": _sma(v, 5) / _sma(v, 20),
+            "paused": c / _roll(c, 10, np.max) - 1,
         }
     return f
 
@@ -205,3 +209,117 @@ def review_stats(per_stock, T, look=500):
                                        "up": round(float(np.mean(np.array(v) > 0)), 3) if v else None}
                              for n, v in fwd.items()},
     }
+
+
+EXAMPLES = {"us": [("ASTS", "2024-07-12"), ("ONDS", "2025-07-10"), ("WYNN", "2025-08-12"), ("DELL", "2026-04-16")],
+            "in": [("BSOFT", "2023-07-13"), ("HINDCOPPER", "2025-12-12"), ("HINDCOPPER", "2025-12-18")]}
+
+
+def _watch_variants(f, sig, p):
+    base = trend_ok(f, p) & _ok(f["hold"] >= p["hold"]) & ~sig
+    d = eta(f, p)
+    with np.errstate(invalid="ignore"):
+        paused = _ok(f["paused"] <= -0.01)
+        reach = _ok(f["need"] <= 0.06)
+        tight = _ok(f["rng5"] <= 0.08)
+        dry = _ok(f["vdry"] <= 0.9)
+        on = _ok(f["gap3"] <= p["touch"])
+        near2 = _ok(f["gap3"] <= 0.02)
+    v = {
+        "W0 base": (base & (d <= 5), base & (d > 5) & (d <= 15)),
+        "W1 +paused": (base & paused & (d <= 5), base & paused & (d > 5) & (d <= 15)),
+        "W2 +reach": (base & paused & reach & (d <= 5), base & paused & (d > 5) & (d <= 15)),
+        "W3 +tight": (base & paused & reach & tight & (d <= 5), base & paused & (d > 5) & (d <= 15)),
+        "W4 on only": (base & paused & reach & on, base & paused & ~on & (d <= 15)),
+        "W5 +dry": (base & paused & reach & tight & dry & (d <= 5), base & paused & (d > 5) & (d <= 15)),
+        "W6 near2": (base & paused & reach & near2, base & paused & ~near2 & (d <= 15)),
+        "W7 tight+on": (base & paused & reach & tight & on, base & paused & ~(tight & on) & (d <= 15)),
+    }
+    return v
+
+
+def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
+    """Logs, per variant, signals per day, 20-day result after signals, and watch-list size / hit rate / recall.
+    Aggregates only: no prices or values reach the log."""
+    T = len(days)
+    t0 = max(0, T - look)
+    day64 = np.array(days, dtype="datetime64[D]")
+    N = len(syms)
+    shown = np.zeros((T, N), bool)
+    for t, x in enumerate(snaps):
+        shown[t, x["i"]] = True
+    sig_vars = {"S0 base": dict(P), "S1 chg4%": dict(P, chg=0.04), "S2 vol1.2": dict(P, vol=1.2), "S3 touch3%": dict(P, touch=0.03),
+                "S4 no-pause": dict(P, pause=9)}
+    stocks = []
+    for j in np.flatnonzero(shown.any(0)):
+        pr = prices.get(syms[j])
+        if not pr or len(pr["close"]) < 160:
+            continue
+        d64 = np.array(pr["dates"], dtype="datetime64[D]")
+        k = np.searchsorted(d64, day64)
+        kc = np.clip(k, 0, len(d64) - 1)
+        ok = (k < len(d64)) & (d64[kc] == day64) & shown[:, j]
+        elig = np.zeros(len(d64), bool)
+        tt = np.flatnonzero(ok[t0:]) + t0
+        elig[kc[tt]] = True
+        stocks.append((syms[j], pr, features(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"]), elig))
+    log(f"Setup evaluation: {len(stocks)} stocks, last {T - t0} days")
+    # signal variants
+    for name, p in sig_vars.items():
+        n = 0; fwd = []
+        for sym, pr, f, elig in stocks:
+            sig = signals(f, p) & elig
+            c = np.asarray(pr["close"], float)
+            for b in np.flatnonzero(sig):
+                n += 1
+                if b + 20 < len(c):
+                    fwd.append(c[b + 20] / c[b] - 1)
+        fw = np.array(fwd)
+        log(f"  {name}: {n / (T - t0):.1f} signals a day; 20 days later median {np.median(fw) * 100:+.1f}%, "
+            f"up {np.mean(fw > 0) * 100:.0f}%, avg {np.mean(fw) * 100:+.1f}%" if len(fw) else f"  {name}: no signals")
+    # all stocks' 20-day results as a yardstick
+    allf = []
+    for sym, pr, f, elig in stocks:
+        c = np.asarray(pr["close"], float); b = np.flatnonzero(elig); b = b[b + 20 < len(c)]
+        allf.append(c[b + 20] / c[b] - 1)
+    allf = np.concatenate(allf) if allf else np.array([])
+    if len(allf):
+        log(f"  any shown stock, any day: 20 days later median {np.median(allf) * 100:+.1f}%, up {np.mean(allf > 0) * 100:.0f}%, avg {np.mean(allf) * 100:+.1f}%")
+    # examples
+    bysym = {s: (pr, f) for s, pr, f, e in stocks}
+    for sym, day in EXAMPLES.get(market, []):
+        if sym not in bysym:
+            log(f"  example {sym} {day}: not in the shown list"); continue
+        pr, f = bysym[sym]
+        if day not in pr["dates"]:
+            log(f"  example {sym} {day}: no bar"); continue
+        b = pr["dates"].index(day)
+        log(f"  example {sym} {day}: " + ", ".join(f"{name.split()[0]} {'yes' if signals(f, p)[b] else 'no'}" for name, p in sig_vars.items()))
+    # watch variants (signals = base)
+    acc = {}
+    for sym, pr, f, elig in stocks:
+        sig = signals(f, P)
+        nb = len(sig)
+        sidx = np.flatnonzero(sig)
+        b = np.flatnonzero(elig); b = b[b + 15 < nb]
+        if not len(b):
+            continue
+        pos = np.searchsorted(sidx, b, side="right")
+        nxt = (sidx[np.minimum(pos, len(sidx) - 1)] - b) if len(sidx) else np.full(len(b), 10 ** 9)
+        nxt = np.where(pos < len(sidx), nxt, 10 ** 9)
+        sig_b = sidx[elig[sidx] & (sidx >= 15) & (sidx + 15 < nb)]
+        for name, (in5, in15) in _watch_variants(f, sig, P).items():
+            a = acc.setdefault(name, [0, 0, 0, 0, 0, 0, 0, 0, 0])
+            a[0] += int(in5[b].sum()); a[1] += int((in5[b] & (nxt <= 5)).sum())
+            a[2] += int(in15[b].sum()); a[3] += int((in15[b] & (nxt <= 15)).sum())
+            a[4] += len(sig_b)
+            a[5] += sum(bool(in5[x - 5:x].any()) for x in sig_b)
+            a[6] += sum(bool((in5[x - 15:x] | in15[x - 15:x]).any()) for x in sig_b)
+            a[7] += int((nxt <= 5).sum()); a[8] += len(b)
+    for name, a in acc.items():
+        nd = T - t0
+        log(f"  {name}: 5-day list {a[0] / nd:.0f}/day, hit {a[1] / max(a[0], 1) * 100:.1f}%, catches {a[5] / max(a[4], 1) * 100:.0f}% of signals | "
+            f"15-day list {a[2] / nd:.0f}/day, hit {a[3] / max(a[2], 1) * 100:.1f}%, either list catches {a[6] / max(a[4], 1) * 100:.0f}%")
+    if acc:
+        a = next(iter(acc.values()))
+        log(f"  base rate: a shown stock signals within 5 days on {a[7] / max(a[8], 1) * 100:.1f}% of days")

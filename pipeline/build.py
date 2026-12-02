@@ -520,42 +520,6 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     return [syms[j] for j in used]
 
 
-REVIEW_KEY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_key.pub")
-REVIEW_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "review")
-
-
-def write_review(market, stocks, prices, syms, days, snaps, rows, setup_review):
-    """Full price data and setup stats for offline tuning, sealed for the review public key
-    (only the holder of the matching private key can open it). Never written to the page or the log."""
-    import hashlib, io
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import padding
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    pub = serialization.load_pem_public_key(open(REVIEW_KEY, "rb").read())
-    order = [s for s in syms if s in prices]
-    lens = np.array([len(prices[s]["dates"]) for s in order])
-    cat = lambda k, dt_: np.concatenate([np.asarray(prices[s][k], dt_) for s in order]) if order else np.array([], dt_)
-    dates = np.concatenate([np.array(prices[s]["dates"], dtype="datetime64[D]").astype(np.int32) for s in order])
-    shown = [x["i"].astype(np.int32) for x in snaps]
-    buf = io.BytesIO()
-    np.savez_compressed(buf, lens=lens, dates=dates, o=cat("open", np.float32), h=cat("high", np.float32),
-                        l=cat("low", np.float32), c=cat("close", np.float32), v=cat("volume", np.float64),
-                        shown_len=np.array([len(x) for x in shown]), shown=np.concatenate(shown) if shown else np.array([], np.int32))
-    meta = {"market": market, "symbols": order, "syms_all": syms, "days": days,
-            "names": {s: stocks[s]["name"] for s in order if s in stocks},
-            "rows": rows, "review": setup_review}
-    blob = gzip.compress(json.dumps(meta, separators=(",", ":"), default=str).encode()) 
-    body = len(blob).to_bytes(8, "big") + blob + buf.getvalue()
-    aes = AESGCM.generate_key(bit_length=256)
-    iv = os.urandom(12)
-    ct = AESGCM(aes).encrypt(iv, body, None)
-    k = pub.encrypt(aes, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
-    os.makedirs(REVIEW_DIR, exist_ok=True)
-    with open(os.path.join(REVIEW_DIR, f"review_{market}.bin"), "wb") as f:
-        f.write(len(k).to_bytes(4, "big") + k + iv + ct)
-    log(f"Review file written ({len(ct) // 1_000_000} MB, sealed)")
-
-
 def load_profiles(market):
     path = os.path.join(STATE_DIR, f"profiles_{market}.json")
     if os.path.exists(path):
@@ -941,11 +905,11 @@ def main():
         v = setup_now.get(r["s"])
         if v:
             r["q"], r["qe"], r["qg"] = v
-    if os.environ.get("REVIEW_DUMP") == "1":
+    if os.environ.get("SETUP_EVAL") == "1" and days:   # tuning: aggregate hit rates only (no data in the log)
         try:
-            write_review(args.market, stocks, prices, hsyms, days, snaps, rows, setup_review)
+            setups.evaluate_variants(prices, days, hsyms, snaps, log, args.market)
         except Exception as e:
-            log(f"Review file skipped: {e}")
+            log(f"Setup evaluation skipped: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update

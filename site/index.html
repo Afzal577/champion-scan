@@ -127,8 +127,7 @@
   @media (min-width: 700px) {
     #st td:first-child, #gt td:first-child { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
     #st td.hc, #gt td.hc { width: 84px; }
-    #st td.vcol { width: 130px; } #st td.xcol { width: 84px; }
-    #st.x1 .nm, #st.x2 .nm { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+    #st td:nth-child(2) { width: 130px; }
     #gt td.bcol { width: 170px; }
     #st .nm { display: inline-block; vertical-align: bottom; margin-left: 8px; max-width: 220px; white-space: nowrap; font-size: 12.5px; }
     #st .tags { display: inline; margin-left: 8px; white-space: nowrap; }
@@ -222,16 +221,7 @@
   .crsmenu button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   .crsmenu button.on::before { content: "✓ "; }
   .mbox #mtags { border-top: 1px solid var(--line); }
-  .pos { color: var(--up); }
-  .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
-  .qbar .grow { flex: 1; }
-  .qnote { max-width: 920px; margin: 0 auto 12px; font-size: 12.5px; color: var(--mute); line-height: 1.5; }
-  .seg .qc { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 3px; border-radius: 999px; background: var(--tint); color: var(--blue-d); font-size: 11px; font-weight: 700; }
-  .seg button.on .qc { background: rgba(255,255,255,.25); color: inherit; }
-  #st .ph { display: none; }
-  #st td.xcol, #st th.xcol { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #st .gap.near { color: var(--up); font-weight: 600; }
-  #st .now { color: var(--up); font-weight: 700; } .neg { color: var(--down); }
+  .pos { color: var(--up); } .neg { color: var(--down); }
 
   .br { display: inline-flex; align-items: center; gap: 8px; }
   .br .bar { width: 90px; height: 6px; background: var(--tint2); border-radius: 4px; overflow: hidden; }
@@ -348,7 +338,7 @@
   .mfoot a { margin-left: auto; color: var(--blue-d); font-weight: 600; text-decoration: none; font-size: 13px; }
 
   @media (max-width: 380px) {
-    .tabs { gap: 5px !important; } .tabs button { font-size: 11.5px !important; }
+    .tabs { gap: 10px !important; } .tabs button { font-size: 12px !important; }
     header.top { gap: 5px !important; }
     header.top .logo { height: 14px !important; }
     header.top .title b { font-size: 13.5px !important; }
@@ -377,13 +367,10 @@
     header.top.searching .gs input { font-size: 16px; padding: 9px 12px 9px 34px; }
     .setmenu { right: 0; left: auto; top: calc(100% + 4px); min-width: 0; width: 100%; }
     /* tabs fit the screen */
-    .tabs { gap: 8px; justify-content: space-between; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+    .tabs { gap: 12px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
-    .tabs button { font-size: 12px; padding: 6px 0 8px; white-space: nowrap; }
+    .tabs button { font-size: 12.5px; padding: 6px 0 8px; white-space: nowrap; }
     .tabs .dk { display: none; } .tabs .ph { display: inline; }
-    .qbar .seg button { padding: 6px 9px; font-size: 12px; }
-    .qbar .note { display: none; }
-    #st .dk { display: none; } #st .ph { display: inline; }
     /* filters: one slim line that opens the full set */
     .copym { left: 0; right: auto; }
     .fsum { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; font-size: 12.5px; color: var(--body); text-align: left; }
@@ -398,9 +385,7 @@
     #st th, #gt th { font-size: 10px; letter-spacing: .03em; padding: 9px 6px; }
     #st th:first-child, #gt th:first-child { padding-left: 10px; }
     .dk2 { display: none; }
-    #st th.vcol, #st td.vcol { display: none; }
-    #st td.xcol { width: 44px; font-size: 12.5px; padding-left: 4px !important; padding-right: 4px !important; }
-    #st th.xcol { padding-left: 4px !important; padding-right: 4px !important; }
+    #st th:nth-child(2), #st td:nth-child(2):not([colspan]) { display: none; }
     #st td:first-child { padding: 8px 6px 8px 10px; max-width: 0; width: 100%; overflow: hidden; }
     #st .sym { font-size: 14px; }
     #st .nm { display: block; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; margin-left: 20px; }
@@ -522,7 +507,6 @@
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="watch">★ Watchlist</button>
-      <button data-v="setups">Setups</button>
     </div>
     <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
@@ -541,7 +525,7 @@
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
+      <span class="note"><span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
@@ -665,10 +649,6 @@
       const u = h.u.stocks[ix];
       return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j] };
     });
-    for (const [ix, code, dd, gp] of x.g || []) {
-      const j = x.i.indexOf(ix);
-      if (j >= 0) Object.assign(stocks[j], { q: code, qe: dd, qg: gp });
-    }
     const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
@@ -971,55 +951,19 @@
     $("wShow").addEventListener("change", (e) => { S.wShow = e.target.value; renderWatch(d); });
   }
 
-  // Afzal's ribbon setup (pipeline/setups.py): 1 signal on the latest close, 2 within 5 trading days, 3 within 15
-  const SETUP_LISTS = [
-    [1, "Signal", "Signal today", "The buy candle fired on the latest close: a strong green close off the SMA 20/30 ribbon, above the last 5 closes."],
-    [2, "Next 5 days", "Next 5 days", "Trend and pause in place, and price is on the ribbon now or the rising SMA 20 should reach the recent lows within 5 trading days."],
-    [3, "Next 15 days", "Next 15 days", "Trend and pause in place, and the rising SMA 20 should reach the recent lows in 6 to 15 trading days."],
-  ];
-  S.qList = [1, 2, 3].includes(Number(store.get("mp.qList"))) ? Number(store.get("mp.qList")) : 2;
-  const gapTxt = (s) => s.qg == null ? "·" : `${s.qg >= 0 ? "+" : "−"}${Math.abs(s.qg / 10).toFixed(1)}%`;
-  function renderSetups(d) {
-    const counts = { 1: 0, 2: 0, 3: 0 };
-    for (const s of d.stocks) if (s.q) counts[s.q]++;
-    const has = d.stocks.some((s) => s.q != null) || counts[1] + counts[2] + counts[3] > 0;
-    const L = SETUP_LISTS.find((x) => x[0] === S.qList);
-    const rows = sortBy(d.stocks.filter((s) => s.q === S.qList), S.sSort);
-    const extra = [
-      { label: `<span class="dk">Ribbon</span><span class="ph">Rib.</span>`, key: "qg", fmt: (s) => `<span class="gap ${s.qg <= 40 ? "near" : ""}">${gapTxt(s)}</span>`,
-        tip: () => "Lowest low of the last 3 days compared with the SMA 20 (yellow)" },
-    ];
-    if (S.qList !== 1) extra.push({ label: `<span class="dk">Est. days</span><span class="ph">Days</span>`, key: "qe", fmt: (s) => s.qe === 0 ? `<span class="now">Now</span>` : s.qe >= 99 ? "·" : `${s.qe}d`,
-      tip: (s) => s.qe === 0 ? "Already within 4% of the SMA 20" : "Trading days until the rising SMA 20 reaches the recent lows, if price holds still" });
-    $("view").innerHTML = `
-      <div class="qbar">
-        <div class="seg" id="qSeg">${SETUP_LISTS.map(([c, l]) => `<button data-q="${c}" class="${S.qList === c ? "on" : ""}">${l} <span class="qc">${counts[c]}</span></button>`).join("")}</div>
-        <span class="grow"></span>
-        <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
-        ${copyBtn(rows.length)}
-      </div>
-      <p class="qnote">${esc(L[3])}</p>
-      ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">Setups arrive with the next update of this market.</div></div>`}`;
-    if (has) wireStockTable(d, rows, () => renderSetups(d));
-    $("qSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (!b) return;
-      S.qList = Number(b.dataset.q); store.set("mp.qList", S.qList); renderSetups(d); });
-  }
-
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
-  function stockTable(d, rows, markCore, skipTheme, sectionAt, extra = []) {
+  function stockTable(d, rows, markCore, skipTheme, sectionAt) {
     const c = cur(d);
-    const ncol = 2 + extra.length + visWin().length;
     const head = `<tr>
-      ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol")).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
+      ${th("Stock", "s", S.sSort)}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort)}
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
-    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
+    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${2 + visWin().length}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
-        ${extra.map((x) => `<td class="xcol"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
-        <td class="vcol">${num(s.v, 0)}</td>
+        <td>${num(s.v, 0)}</td>
         ${visWin().map(([k]) => rsTd(s[k])).join("")}
-      </tr>`).join("") : `<tr><td colspan="${ncol}" class="empty">${extra.length ? "No stocks in this list." : "No stocks match these filters."}</td></tr>`;
-    return `<div class="card narrow"><div class="scroll"><table id="st" class="w${visWin().length}${extra.length ? ` x${extra.length}` : ""}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+      </tr>`).join("") : `<tr><td colspan="${2 + visWin().length}" class="empty">No stocks match these filters.</td></tr>`;
+    return `<div class="card narrow"><div class="scroll"><table id="st" class="w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   }
   function wireStockTable(d, rows, rerender) {
     $("st").querySelector("thead").addEventListener("click", (e) => {
@@ -1152,7 +1096,6 @@
     renderHeader(d);
     updateWlTab();
     if (S.view === "watch") renderWatch(d);
-    else if (S.view === "setups") renderSetups(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
@@ -1164,7 +1107,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "watch", "setups"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -1236,7 +1179,7 @@
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
   const ZOOM_IN_BARS = 205, PHONE_BARS = 90;
   const zoomBars = () => (innerWidth < 700 ? PHONE_BARS : ZOOM_IN_BARS);
-  const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30, SMA20_COLOR = "#E9B200";
+  const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30;
   let libReady = null;
   function loadLib() {
     if (!libReady) libReady = new Promise((resolve, reject) => {
@@ -1334,8 +1277,6 @@
     const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
-    const l20 = ch.addLineSeries({ color: SMA20_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-    l20.setData(k.sma20.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const n = k.c.length;
@@ -1365,7 +1306,6 @@
     }
     if (S.chartStock !== s) return;
     k.sma = smaArr(k.c, SMA_LEN);
-    k.sma20 = smaArr(k.c, 20);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
     k.asIdx = null;
     const d = curData();
@@ -1374,7 +1314,7 @@
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
       if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
       if (S.showNext) k.asIdx = i;
-      else for (const f of ["t", "o", "h", "l", "c", "v", "sma", "sma20", "tov"]) k[f] = k[f].slice(0, i + 1);
+      else for (const f of ["t", "o", "h", "l", "c", "v", "sma", "tov"]) k[f] = k[f].slice(0, i + 1);
     }
     chartData = k;
     $("chartIn").innerHTML = "";
