@@ -206,6 +206,9 @@ def fetch_universe(cfg):
     return stocks
 
 
+BAD_BARS = [0]
+
+
 def fetch_prices(stocks):
     out = {}
     forbidden = 0
@@ -242,9 +245,20 @@ def fetch_prices(stocks):
                 low = np.array([float(v.get("low") or v["close"]) for v in values])
             except (KeyError, ValueError, TypeError):
                 continue
+            good = np.isfinite(close) & (close > 0)
+            if not good.all():
+                BAD_BARS[0] += int((~good).sum())
+                dates = [d for d, g in zip(dates, good) if g]
+                close, vol, opn, high, low = close[good], vol[good], opn[good], high[good], low[good]
+                if len(dates) < 20:
+                    continue
+            vol = np.nan_to_num(vol, nan=0.0, posinf=0.0, neginf=0.0)
+            opn, high, low = (np.where(np.isfinite(a), a, close) for a in (opn, high, low))
             out[sym] = {"dates": dates, "close": close, "volume": vol, "open": opn, "high": high, "low": low}
     if forbidden:
         log(f"  {forbidden} symbols were not available on this plan")
+    if BAD_BARS[0]:
+        log(f"  dropped {BAD_BARS[0]} daily bars with no usable close")
     log(f"Prices loaded for {len(out)} of {len(stocks)} stocks")
     return out
 
@@ -296,6 +310,9 @@ def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
     return dropped
 
 
+RATED = [0]
+
+
 def compute(stocks, prices, cfg):
     latest = max(p["dates"][-1] for p in prices.values())
     latest_d = dt.date.fromisoformat(latest)
@@ -310,7 +327,7 @@ def compute(stocks, prices, cfg):
             continue
         n50 = min(50, len(close))
         value = float(np.mean(close[-n50:] * vol[-n50:])) / cfg["value_divisor"]
-        if value < cfg["min_value"]:
+        if not np.isfinite(value) or value < cfg["min_value"]:
             continue
         row = {
             "s": sym,
@@ -346,6 +363,7 @@ def compute(stocks, prices, cfg):
             r.pop("_" + key, None)
     # RS is ranked against every rated stock; only stocks at or above the group floor are shown
     ranked = len(rows)
+    RATED[0] = ranked
     rows = [r for r in rows if r["v"] >= cfg["group_min_value"]]
     log(f"Rated {ranked} stocks (after price / liquidity filters), {len(rows)} shown at {cfg['group_min_value']}+ a day; latest bar {latest}")
     return rows, latest
@@ -383,7 +401,7 @@ def compute_history(prices, cfg, start=HIST_START):
         cs = np.concatenate([[0.0], np.cumsum(val)])
         n50 = np.minimum(50, pc + 1)
         v = (cs[pc + 1] - cs[pc + 1 - n50]) / n50 / cfg["value_divisor"]
-        ok &= np.round(v, 2) >= cfg["min_value"]
+        ok &= np.isfinite(v) & (v >= cfg["min_value"])   # same test as compute(): before rounding
         V[ok, j] = np.round(v[ok], 2)
         for key, n in WINDOWS.items():
             prev = close[np.clip(pc - n, 0, None)]
@@ -850,8 +868,11 @@ def main():
     if days and days[-1] == latest:   # check line: the latest day must match today's numbers
         x = snaps[-1]
         last = {hsyms[j]: (int(a), int(b), int(c)) for j, a, b, c in zip(x["i"], x["a"], x["b"], x["c"])}
-        bad = sum(1 for r in rows if last.get(r["s"]) != (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0))
-        log(f"Check history vs today: {len(last)} shown on {latest} in history, {len(rows)} today, {bad} differ")
+        diffs = [max(abs(a - b) for a, b in zip(last[r["s"]], (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0)))
+                 for r in rows if r["s"] in last and last[r["s"]] != (r["r3"] or 0, r["r6"] or 0, r["r12"] or 0)]
+        log(f"Check history vs today: {len(last)} shown on {latest} in history, {len(rows)} today, "
+            f"{len(diffs)} differ (largest gap {max(diffs) if diffs else 0}); rated {x['n']} in history vs {RATED[0]} today; "
+            f"{sum(1 for r in rows if r['s'] not in last)} shown today but not in history")
     if args.market == "in":   # check line: old NSE symbols that should no longer show
         old = {"MOTHERSUMI", "ADANITRANS", "IBULHSGFIN", "MCDOWELL.N", "PVR", "TATAMOTORS", "L&TFH", "AMARAJABAT", "GMRINFRA"}
         log(f"Check old symbols still shown: {' '.join(sorted(r['s'] for r in rows if r['s'] in old)) or 'none'}")
