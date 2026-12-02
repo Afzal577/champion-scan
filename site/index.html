@@ -201,6 +201,13 @@
   .rxbar .grow { flex: 1; }
   .rxbar .chk { display: inline-flex; gap: 5px; align-items: center; color: var(--mute); }
   tr.rxed td { opacity: .45; }
+  #rxw { display: flex; gap: 6px; }
+  .rgbtn { border: 1px solid #F3D27A; background: var(--card); color: #9A6406; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; }
+  .rgbtn:hover { background: #FFF6DB; }
+  .rgbtn.on { background: #E3A008; border-color: #E3A008; color: #fff; }
+  html.dark .rgbtn { border-color: #6B5A20; color: #F0C75E; }
+  .tag.great { background: #FFF1C7; color: #8A5A00; border-color: #F3D27A; }
+  html.dark .tag.great { background: #3A2F10; color: #F0C75E; border-color: #6B5A20; }
   .rxbtn { border: 1px solid #E4B4B8; background: var(--card); color: #B3323B; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; }
   .rxbtn:hover { background: #FDF1F2; }
   .rxbtn.on { background: #B3323B; border-color: #B3323B; color: #fff; }
@@ -341,7 +348,7 @@
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
     #mktSeg, .meta, .themebtn, .asof, #rsPick { display: none !important; }
     .rt .rcol { display: none; }
-    .rxbtn { padding: 4px 10px; font-size: 12px; }
+    .rxbtn, .rgbtn { padding: 4px 10px; font-size: 12px; }
     .rxbar { margin: 0 0 8px; font-size: 12px; }
     .rt th:nth-child(n+7), .rt td:nth-child(n+7) { display: none; }   /* phone: score, distance and the first RS column only */
     #st.rt td.hc .rs { min-width: 44px; }
@@ -665,7 +672,7 @@
       const b = bx[0];
       rows.push(Object.assign({}, x, { sc: b.sc, x: b.x, bl: b.n, dp: b.d, tch: b.tt + b.bt, tt: b.tt, bt: b.bt, nb: bx.length, f: b.f }));
     }
-    const crossed = rxGet();
+    const crossed = rxGet(), great = rgGet();
     const nx = rows.filter((r) => crossed[r.s] && crossed[r.s].f === r.f).length;
     if (!S.rShowX) rows = rows.filter((r) => !(crossed[r.s] && crossed[r.s].f === r.f));
     const total = rows.length;
@@ -679,7 +686,7 @@
     const head = `<tr>${th("Stock", "s", S.rSort)}${th("Score", "sc", S.rSort)}${th('<span class="dk2">To </span>ceiling', "x", S.rSort)}${th("Box", "bl", S.rSort, "rcol")}${th("Touches", "tch", S.rSort, "rcol")}
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.rSort)).join("")}</tr>`;
     const body = rows.length ? rows.map((r) => `<tr data-s="${esc(r.s)}"${crossed[r.s] && crossed[r.s].f === r.f ? ' class="rxed"' : ""}>
-        <td>${starBtn(r)}<span class="sym">${esc(r.s)}</span><span class="nm">${esc(r.n)}</span>${r.nb > 1 ? `<span class="tag" title="A smaller box sits inside a bigger one">${r.nb} boxes</span>` : ""}${tagsHtml(d, r, 2)}</td>
+        <td>${starBtn(r)}<span class="sym">${esc(r.s)}</span><span class="nm">${esc(r.n)}</span>${great[r.s] && great[r.s].f === r.f ? `<span class="tag great" title="You marked this a great rectangle">★ great</span>` : ""}${r.nb > 1 ? `<span class="tag" title="A smaller box sits inside a bigger one">${r.nb} boxes</span>` : ""}${tagsHtml(d, r, 2)}</td>
         <td><span class="score">${r.sc}</span></td>
         <td>${r.x.toFixed(1)}%</td>
         <td class="rcol" title="Since ${esc(fmtDate(r.f))}">${months(r.bl)} · ${Math.round(r.dp)}% deep</td>
@@ -695,27 +702,27 @@
         ${copyBtn(rows.length)}
       </div>
       <div class="rxbar">
-        <span>✕ Crossed: <b>${Object.keys(crossed).length}</b>${nx ? ` (${nx} in today's list${S.rShowX ? ", shown faded" : ", hidden"})` : ""}</span>
+        <span>★ Great: <b>${Object.keys(great).length}</b> · ✕ Crossed: <b>${Object.keys(crossed).length}</b>${nx ? ` (${nx} in today's list${S.rShowX ? ", shown faded" : ", hidden"})` : ""}</span>
         ${nx ? `<label class="chk"><input type="checkbox" id="rShowX" ${S.rShowX ? "checked" : ""}> Show crossed</label>` : ""}
         <span class="grow"></span>
-        <button class="ghost" id="rxCopy" type="button" ${Object.keys(crossed).length ? "" : "disabled"}>Copy crosses for Claude</button>
+        <button class="ghost" id="rxCopy" type="button" ${Object.keys(crossed).length + Object.keys(great).length ? "" : "disabled"}>Copy feedback for Claude</button>
       </div>
       <p class="rnote">Stocks still inside a box with a flat ceiling and floor (2+ touches each) that formed after a rise. Score weighs touches, flat lines, price near the ceiling, a tight last two weeks, length and depth. Scanned on ${esc(fmtDate(R.asOf))}.</p>
       <div class="card narrow"><div class="scroll"><table id="st" class="rt w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
     $("q").addEventListener("input", (e) => { S.q = e.target.value; const pos = e.target.selectionStart; renderRect(d).then(() => { const el = $("q"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }); });
     const sx = $("rShowX"); if (sx) sx.addEventListener("change", (e) => { S.rShowX = e.target.checked; renderRect(d); });
     $("rxCopy").addEventListener("click", async () => {
-      const o = rxGet(), keys = Object.keys(o);
-      const txt = `Rectangle crosses · ${S.market === "in" ? "India" : "US"} · ${keys.length} stocks\n` + keys.map((k) => {
-        const x = o[k]; return `${k} (${x.n || ""}) box from ${x.f}, ceiling ${x.top}, floor ${x.bot}, score ${x.sc}, scan ${x.scan || ""}`;
-      }).join("\n");
+      const line = (k, x) => `${k} (${x.n || ""}) box from ${x.f}, ceiling ${x.top}, floor ${x.bot}, score ${x.sc}, scan ${x.scan || ""}`;
+      const mk = S.market === "in" ? "India" : "US", G = rgGet(), X = rxGet();
+      const txt = `Rectangle feedback · ${mk}\n★ GREAT (${Object.keys(G).length})\n` + Object.keys(G).map((k) => line(k, G[k])).join("\n")
+        + `\n✕ NOT A RECTANGLE (${Object.keys(X).length})\n` + Object.keys(X).map((k) => line(k, X[k])).join("\n");
       let ok = false;
       try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {
         const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
         try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
       }
       const b = $("rxCopy"); b.textContent = ok ? "Copied: paste it to Claude" : "Copy failed";
-      setTimeout(() => { if (b.isConnected) b.textContent = "Copy crosses for Claude"; }, 2500);
+      setTimeout(() => { if (b.isConnected) b.textContent = "Copy feedback for Claude"; }, 2500);
     });
     $("rMin").addEventListener("change", (e) => { S.rMin = Number(e.target.value); store.set("mp.rMin", S.rMin); renderRect(d); });
     $("rNear").addEventListener("change", (e) => { S.rNear = Number(e.target.value); store.set("mp.rNear", S.rNear); renderRect(d); });
@@ -1497,23 +1504,37 @@
   const rxGet = () => { try { return JSON.parse(store.get(rxKey()) || "{}"); } catch (e) { return {}; } };
   const rxSet = (o) => store.set(rxKey(), JSON.stringify(o));
   const rxIs = (sym, f) => { const r = rxGet()[sym]; return !!r && r.f === f; };   // a new box on the same stock shows again
+  const rgKey = () => "mp.rg." + S.market;
+  const rgGet = () => { try { return JSON.parse(store.get(rgKey()) || "{}"); } catch (e) { return {}; } };
+  const rgSet = (o) => store.set(rgKey(), JSON.stringify(o));
+  const rgIs = (sym, f) => { const r = rgGet()[sym]; return !!r && r.f === f; };
   function paintRx(s) {
     const w = $("rxw"); if (!w) return;
     const bx = S.rxBoxes;
     if (!bx) { w.innerHTML = ""; return; }
-    const on = rxIs(s.s, bx[0].f);
-    w.innerHTML = `<button class="rxbtn ${on ? "on" : ""}" id="rxBtn" type="button" title="Not a rectangle: cross it out (key X)">${on ? "✕ Crossed · undo" : "✕ Not a rectangle"}</button>`;
+    const on = rxIs(s.s, bx[0].f), g = rgIs(s.s, bx[0].f);
+    w.innerHTML = `<button class="rgbtn ${g ? "on" : ""}" id="rgBtn" type="button" title="An ideal rectangle (key G)">${g ? "★ Great box · undo" : "★ Great box"}</button>`
+      + `<button class="rxbtn ${on ? "on" : ""}" id="rxBtn" type="button" title="Not a rectangle: cross it out (key X)">${on ? "✕ Crossed · undo" : "✕ Not a rectangle"}</button>`;
   }
   function toggleRx() {
     const s = S.chartStock, bx = S.rxBoxes; if (!s || !bx) return;
     const o = rxGet(), b = bx[0];
     const was = rxIs(s.s, b.f);
     if (was) delete o[s.s];
-    else o[s.s] = { f: b.f, top: b.top, bot: b.bot, sc: b.sc, n: s.n, scan: S.rxAsOf };
+    else { o[s.s] = { f: b.f, top: b.top, bot: b.bot, sc: b.sc, n: s.n, scan: S.rxAsOf }; const g = rgGet(); if (g[s.s]) { delete g[s.s]; rgSet(g); } }
     rxSet(o); paintRx(s);
     if (!was && S.navList.length > 1 && S.navIdx < S.navList.length - 1) setTimeout(() => { if (S.chartStock === s) stepChart(1); }, 350);
   }
-  $("mhead").addEventListener("click", (e) => { if (e.target.closest("#rxBtn")) toggleRx(); });
+  function toggleRg() {
+    const s = S.chartStock, bx = S.rxBoxes; if (!s || !bx) return;
+    const o = rgGet(), b = bx[0];
+    const was = rgIs(s.s, b.f);
+    if (was) delete o[s.s];
+    else { o[s.s] = { f: b.f, top: b.top, bot: b.bot, sc: b.sc, n: s.n, scan: S.rxAsOf }; const x = rxGet(); if (x[s.s]) { delete x[s.s]; rxSet(x); } }
+    rgSet(o); paintRx(s);
+    if (!was && S.navList.length > 1 && S.navIdx < S.navList.length - 1) setTimeout(() => { if (S.chartStock === s) stepChart(1); }, 350);
+  }
+  $("mhead").addEventListener("click", (e) => { if (e.target.closest("#rxBtn")) toggleRx(); else if (e.target.closest("#rgBtn")) toggleRg(); });
   function closeChart(silent) {
     if (!$("modal").classList.contains("open")) return;
     $("modal").classList.remove("open");
@@ -1529,6 +1550,7 @@
     if (e.key === "Escape") { if (open) closeChart(); else hideResults(); return; }
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "x" || e.key === "X") && S.rxBoxes) { e.preventDefault(); toggleRx(); return; }
+    if (open && (e.key === "g" || e.key === "G") && S.rxBoxes) { e.preventDefault(); toggleRg(); return; }
     if (!open && e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("gsearch").focus(); }
   });
 
