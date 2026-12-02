@@ -115,6 +115,8 @@
   .tag[data-t] { cursor: pointer; }
   .tag[data-t]:hover { border-color: var(--blue); }
   .empty { padding: 40px; text-align: center; color: var(--mute); }
+  tr.illiq td { opacity: .55; }
+  .cnt.thin { color: var(--mute); }
   .role { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #0A6E51; background: rgba(12,143,105,.12); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
 
   /* global stock search */
@@ -218,7 +220,7 @@
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
       <div class="meta" id="meta"></div>
     </header>
-    <p class="sub">Relative strength and breadth by sector, industry and theme. RS is each stock's 3, 6 and 12 month return ranked 1 to 99 against all rated stocks in the market; group RS is the average of its stocks. Breadth is the share of a group's stocks with RS of 70 or above. Click any group to see its stocks, and any stock for its chart, themes and related stocks.</p>
+    <p class="sub">RS ranks each stock's 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group numbers count only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value with no stock above a quarter of the weight. Money in leaders is the share of that traded value in stocks with RS 70+. Turnover trend compares the last 50 days of traded value with the last 200.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -264,7 +266,7 @@
     data: {},                     // market -> payload
     market: store.get("mp.market") || "us",
     view: store.get("mp.view") || "industries", // sectors | industries | themes
-    coreOnly: store.get("mp.core") !== "0",   // theme RS / breadth from core members only
+    bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
     q: "",
@@ -309,26 +311,59 @@
   }
 
   // ---------------------------------------------------------------- groups
+  // Group numbers come only from liquid members (50D traded value at or above d.groupMin),
+  // weighted by traded value with no stock above 25% of the weight.
+  const groupMin = (d) => d.groupMin ?? (d.currency === "INR" ? 10 : 20);
+  function cappedWeights(vals, cap = 0.25) {
+    const n = vals.length; if (!n) return [];
+    cap = Math.max(cap, 1 / n);
+    let w = vals.map((v) => Math.max(v || 0, 0));
+    const tot = w.reduce((a, b) => a + b, 0);
+    if (!tot) return w.map(() => 1 / n);
+    w = w.map((x) => x / tot);
+    for (let i = 0; i < 20; i++) {
+      const over = w.filter((x) => x > cap + 1e-9);
+      if (!over.length) break;
+      const excess = over.reduce((a, x) => a + (x - cap), 0);
+      const freeTot = w.filter((x) => x < cap - 1e-9).reduce((a, b) => a + b, 0);
+      w = w.map((x) => x > cap + 1e-9 ? cap : (freeTot ? x + excess * (x / freeTot) : x));
+    }
+    return w;
+  }
+  function wavg(stocks, w, key) {
+    let a = 0, b = 0;
+    stocks.forEach((s, i) => { const v = s[key]; if (v != null) { a += w[i] * v; b += w[i]; } });
+    return b ? a / b : null;
+  }
+  function fillStats(d, g) {
+    const floor = groupMin(d);
+    const liquid = g.stocks.filter((s) => (s.v ?? 0) >= floor);
+    g.thin = liquid.length < 2;
+    const basis = g.thin ? g.stocks : liquid;   // too few liquid names: fall back to every member
+    g.n = g.stocks.length; g.nLiq = liquid.length;
+    const w = cappedWeights(basis.map((s) => s.v));
+    g.d1 = wavg(basis, w, "d1");
+    for (const [k] of WIN) {
+      g[k] = wavg(basis, w, k);
+      const rated = basis.filter((s) => s[k] != null);
+      const money = rated.reduce((a, s) => a + (s.v || 0), 0);
+      g["m" + k] = money ? (100 * rated.filter((s) => s[k] >= STRONG).reduce((a, s) => a + (s.v || 0), 0)) / money : null;
+      g["c" + k] = rated.length ? (100 * rated.filter((s) => s[k] >= STRONG).length) / rated.length : null;
+    }
+    const v50 = basis.reduce((a, s) => a + (s.v || 0), 0), v200 = basis.reduce((a, s) => a + (s.v200 || 0), 0);
+    g.tt = v200 ? (v50 / v200 - 1) * 100 : null;
+    return g;
+  }
+
   function themeGroups(d) {
     const map = new Map();
     (d.themes || []).forEach((t) => map.set(t.id, { key: t.id, name: t.name, sec: t.group, stocks: [], core: new Set() }));
-    for (const s of d.stocks) for (const [ti, c] of (s.th || [])) {
+    for (const s of d.stocks) for (const [ti, lv] of (s.th || [])) {
       const t = d.themes[ti]; const g = t && map.get(t.id); if (!g) continue;
-      g.stocks.push(s); if (c) g.core.add(s.s);
+      g.stocks.push(s); if (lv >= 2) g.core.add(s.s);
     }
     const out = [];
-    for (const g of map.values()) {
-      if (g.stocks.length < 2) continue;
-      const basis = S.coreOnly && g.core.size >= 2 ? g.stocks.filter((s) => g.core.has(s.s)) : g.stocks;
-      g.n = basis.length; g.nAll = g.stocks.length;
-      g.d1 = avg(basis.map((s) => s.d1));
-      for (const [k] of WIN) {
-        const v = basis.map((s) => s[k]).filter((x) => x != null);
-        g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-        g["b" + k] = v.length ? (100 * v.filter((x) => x >= STRONG).length) / v.length : null;
-      }
-      out.push(g);
-    }
+    for (const g of map.values()) if (g.stocks.length >= 2) out.push(fillStats(d, g));
     const untagged = d.stocks.filter((s) => !(s.th && s.th.length)).length;
     return { groups: out, unlabelled: untagged };
   }
@@ -344,18 +379,7 @@
       if (!g) { g = { key, name: view === "sectors" ? s.sec : s.ind, sec: s.sec, stocks: [] }; map.set(key, g); }
       g.stocks.push(s);
     }
-    const out = [];
-    for (const g of map.values()) {
-      g.n = g.stocks.length;
-      g.d1 = avg(g.stocks.map((s) => s.d1));
-      for (const [k] of WIN) {
-        const v = g.stocks.map((s) => s[k]).filter((x) => x != null);
-        g[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-        g["b" + k] = v.length ? (100 * v.filter((x) => x >= STRONG).length) / v.length : null;
-      }
-      out.push(g);
-    }
-    return { groups: out, unlabelled };
+    return { groups: [...map.values()].map((g) => fillStats(d, g)), unlabelled };
   }
 
   function avg(a) { const v = a.filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
@@ -374,14 +398,15 @@
   // ---------------------------------------------------------------- formatting
   const rsCls = (v) => v == null ? "na" : v >= 80 ? "hi" : v >= 70 ? "ok" : v >= 40 ? "mid" : "lo";
   const rsCell = (v, dec = 0) => `<span class="rs ${rsCls(v)}">${v == null ? "·" : v.toFixed(dec)}</span>`;
-  const pct = (v) => v == null ? "·" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+  const pct = (v, dec = 2) => v == null ? "·" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(dec)}%</span>`;
+  const floorTxt = (d) => d.currency === "INR" ? `₹${groupMin(d)} Cr` : `$${groupMin(d)}M`;
   const num = (v, dec) => v == null ? "·" : v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const cur = (d) => (d.currency === "INR" ? "₹" : "$");
   const breadthCell = (v) => v == null ? "·" :
     `<span class="br"><span class="bar"><i style="width:${v.toFixed(0)}%"></i></span><b>${v.toFixed(0)}%</b></span>`;
 
   function stockThemes(d, s) {
-    return (s.th || []).map(([ti, c]) => ({ t: d.themes[ti], core: !!c })).filter((x) => x.t)
+    return (s.th || []).map(([ti, lv]) => ({ t: d.themes[ti], core: lv >= 2 })).filter((x) => x.t)
       .sort((a, b) => (b.core - a.core) || a.t.name.localeCompare(b.t.name));
   }
   function tagsHtml(d, s, max = 3, skip = null) {
@@ -390,13 +415,13 @@
     return `<span class="tags">${shown}${ts.length > max ? `<span class="tag">+${ts.length - max}</span>` : ""}</span>`;
   }
   function related(d, s, n = 14) {
-    const mine = new Map((s.th || []).map(([ti, c]) => [ti, c]));
+    const mine = new Map((s.th || []).map(([ti, lv]) => [ti, lv >= 2]));
     const out = [];
     for (const o of d.stocks) {
       if (o === s) continue;
       let sc = 0, why = null, best = 0;
-      for (const [ti, c] of (o.th || [])) if (mine.has(ti)) {
-        const w = mine.get(ti) && c ? 3 : 2; sc += w;
+      for (const [ti, lv] of (o.th || [])) if (mine.has(ti)) {
+        const w = mine.get(ti) && lv >= 2 ? 3 : 2; sc += w;
         if (w > best) { best = w; why = d.themes[ti].name; }
       }
       if (s.ind && o.ind === s.ind) { sc += 1.5; if (!why) why = o.ind; }
@@ -433,7 +458,8 @@
     const big = groups.filter((g) => g.n >= minN);
     let rows = q ? big.filter((g) => (g.name + " " + g.sec).toLowerCase().includes(q)) : big;
     const hiddenSmall = groups.length - big.length;
-    const sortKey = S.gSort.k === "b" ? "b" + S.bw : S.gSort.k;
+    const bKey = (S.bm === "count" ? "c" : "m") + S.bw;
+    const sortKey = S.gSort.k === "b" ? bKey : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
     const isInd = S.view !== "sectors";
     const isTh = S.view === "themes";
@@ -445,7 +471,7 @@
         <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${WIN.map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        ${isTh ? `<span class="lbl">Measure</span><div class="seg" id="coreSeg"><button data-c="1" class="${S.coreOnly ? "on" : ""}" title="RS and breadth from the pure plays only">Core stocks</button><button data-c="0" class="${S.coreOnly ? "" : "on"}" title="RS and breadth from every member">All members</button></div>` : ""}
+        <span class="lbl">Breadth by</span><div class="seg" id="bmSeg"><button data-m="money" class="${S.bm !== "count" ? "on" : ""}" title="Share of the group's traded value in stocks with RS ${STRONG}+">Money</button><button data-m="count" class="${S.bm === "count" ? "on" : ""}" title="Share of the group's stocks with RS ${STRONG}+">Stocks</button></div>
         ${S.view !== "sectors" ? `<span class="lbl">Min stocks</span><select id="minN">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === S.minN ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
         <span class="grow"></span>
         <span class="note">${rows.length} ${noun}${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
@@ -454,14 +480,14 @@
     const head = `<tr>
       ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
       ${th("1D", "d1", S.gSort)}${th("RS 3M", "r3", S.gSort)}${th("RS 6M", "r6", S.gSort)}${th("RS 12M", "r12", S.gSort)}
-      ${th(`Breadth ${bLabel}`, "b", S.gSort)}</tr>`;
+      ${th(`${S.bm === "count" ? "Breadth" : "Money in leaders"} ${bLabel}`, "b", S.gSort)}${th("Turnover trend", "tt", S.gSort)}</tr>`;
 
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt" title="${isTh ? `${g.n} ${S.coreOnly ? "core" : ""} of ${g.nAll} stocks` : ""}">${g.n}${isTh && g.nAll !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.nAll}</span>` : ""}</span></td>
+        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt${g.thin ? " thin" : ""}" title="${g.thin ? `Fewer than 2 stocks trade ${floorTxt(d)}+ a day, so these numbers use every member` : `${g.nLiq} of ${g.n} stocks trade ${floorTxt(d)}+ a day and set the group numbers`}">${g.thin ? g.n : g.nLiq}${!g.thin && g.nLiq !== g.n ? `<span style="color:var(--mute);font-weight:500"> / ${g.n}</span>` : ""}</span></td>
         <td>${pct(g.d1)}</td><td>${rsCell(g.r3, 1)}</td><td>${rsCell(g.r6, 1)}</td><td>${rsCell(g.r12, 1)}</td>
-        <td>${breadthCell(g["b" + S.bw])}</td>
-      </tr>`).join("") : `<tr><td colspan="6" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+        <td>${breadthCell(g[bKey])}</td><td>${pct(g.tt, 0)}</td>
+      </tr>`).join("") : `<tr><td colspan="7" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
     $("view").innerHTML = toolbar + `<div class="card"><div class="scroll"><table id="gt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
@@ -476,9 +502,9 @@
       S.bw = b.dataset.b; store.set("mp.bw", S.bw); renderGroups(d);
     });
     if ($("minN")) $("minN").addEventListener("change", (e) => { S.minN = Number(e.target.value); store.set("mp.minN", S.minN); renderGroups(d); });
-    if ($("coreSeg")) $("coreSeg").addEventListener("click", (e) => {
+    $("bmSeg").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      S.coreOnly = b.dataset.c === "1"; store.set("mp.core", S.coreOnly ? "1" : "0"); renderGroups(d);
+      S.bm = b.dataset.m; store.set("mp.bm", S.bm); renderGroups(d);
     });
     $("gt").querySelector("thead").addEventListener("click", (e) => {
       const t = e.target.closest("th"); if (!t) return;
@@ -500,8 +526,8 @@
       ${th(`Avg 50D value (${esc(d.valueUnit)})`, "v", S.sSort)}
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
     const body = rows.length ? rows.map((s) => `
-      <tr data-s="${esc(s.s)}">
-        <td><span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="Pure play">Core</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
+      <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
+        <td><span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         <td>${c}${num(s.c, 2)}</td><td>${pct(s.d1)}</td><td>${num(s.v, 1)}</td>
         <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
       </tr>`).join("") : `<tr><td colspan="7" class="empty">No stocks match these filters.</td></tr>`;
@@ -553,8 +579,9 @@
           <span class="chip">RS 3M <b>${g.r3 == null ? "·" : g.r3.toFixed(1)}</b></span>
           <span class="chip">RS 6M <b>${g.r6 == null ? "·" : g.r6.toFixed(1)}</b></span>
           <span class="chip">RS 12M <b>${g.r12 == null ? "·" : g.r12.toFixed(1)}</b></span>
-          <span class="chip">Breadth ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["b" + S.bw] == null ? "·" : g["b" + S.bw].toFixed(0) + "%"}</b></span>
-          <span class="chip"><b>${g.n}</b> ${isTh && g.nAll !== g.n ? `core of <b>${g.nAll}</b>` : "stocks"}</span>
+          <span class="chip">Money in leaders ${WIN.find(([k]) => k === S.bw)[1]} <b>${g["m" + S.bw] == null ? "·" : g["m" + S.bw].toFixed(0) + "%"}</b></span>
+          <span class="chip">Turnover trend <b>${g.tt == null ? "·" : (g.tt >= 0 ? "+" : "") + g.tt.toFixed(0) + "%"}</b></span>
+          <span class="chip">${g.thin ? `<b>${g.n}</b> stocks, few liquid` : `<b>${g.nLiq}</b> of <b>${g.n}</b> stocks trade ${floorTxt(d)}+`}</span>
         </div>
       </div>
       <div class="toolbar">${leadToggle()}<span class="grow"></span>${S.lead ? `<span class="note">${rows.length} of ${g.stocks.length} shown</span>` : ""}${copyBtn(rows.length)}</div>

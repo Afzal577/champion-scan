@@ -51,6 +51,7 @@ MARKETS = {
         "value_unit": "$M",
         "min_price": 1.0,       # ignore stocks below $1
         "min_value": 1.0,       # ignore stocks trading under $1M a day (50-day avg)
+        "group_min_value": 20,  # only stocks trading $20M+ a day count toward group RS, breadth and trend
     },
     "in": {
         "label": "India",
@@ -60,6 +61,7 @@ MARKETS = {
         "value_unit": "₹ Cr",
         "min_price": 10.0,      # ignore stocks below ₹10
         "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (50-day avg)
+        "group_min_value": 10,  # only stocks trading ₹10 Cr+ a day count toward group RS, breadth and trend
     },
 }
 
@@ -266,6 +268,10 @@ def compute(stocks, prices, cfg):
             "d1": round((c / float(close[-2]) - 1) * 100, 2) if len(close) > 1 and close[-2] else None,
             "v": round(value, 2),
         }
+        # Turnover trend: average traded value of the last 50 days vs the last 200 days
+        n200 = min(200, len(close))
+        v200 = float(np.mean(close[-n200:] * vol[-n200:])) / cfg["value_divisor"]
+        row["v200"] = round(v200, 2)
         for key, n in WINDOWS.items():
             row["_" + key] = (c / float(close[-1 - n]) - 1) if len(close) > n and close[-1 - n] > 0 else None
         rows.append(row)
@@ -425,7 +431,7 @@ def load_theme_defs(market):
     if not data:
         return []
     return [{"id": t["id"], "name": t["name"], "group": t["group"],
-             "members": [(m[0], m[1], m[2], bool(m[3])) for m in t["members"]]} for t in data["themes"]]
+             "members": [(m[0], m[1], m[2], int(m[3])) for m in t["members"]]} for t in data["themes"]]
 
 
 def match_themes(market, rows, stocks):
@@ -467,7 +473,9 @@ def match_themes(market, rows, stocks):
     unmatched = 0
     for d in defs:
         seen = {}
-        for sym, nm, isin, core in d["members"]:
+        for sym, nm, isin, level in d["members"]:
+            if level < 1:
+                continue  # exposure only: not a member
             if market == "us" and isin[:2] not in ("US", "") and not isin.startswith("US-"):
                 pass  # foreign listing: only kept if it resolves to a US-listed stock below
             s = resolve(sym, nm, isin)
@@ -476,13 +484,18 @@ def match_themes(market, rows, stocks):
                 if dump:
                     print(f"UNMATCHED|{d['id']}|{sym}", flush=True)
                 continue
-            seen[s] = seen.get(s, False) or core
+            seen[s] = max(seen.get(s, 0), level)
         if len(seen) < 2:
             continue
         ti = len(out)
         out.append({"id": d["id"], "name": d["name"], "group": d["group"]})
-        for s, core in seen.items():
-            rows[rated[s]].setdefault("th", []).append([ti, 1 if core else 0])
+        for s, level in seen.items():
+            rows[rated[s]].setdefault("th", []).append([ti, level])  # 2 = primary business, 1 = secondary
+    if market == "in":   # check line: which hotel names set the group numbers (symbols only)
+        for ti, t in enumerate(out):
+            if t["name"].startswith("Hotels"):
+                liq = sorted((r for r in rows if any(x[0] == ti for x in r.get("th", [])) and r["v"] >= MARKETS["in"]["group_min_value"]), key=lambda r: -r["v"])
+                log(f"Check {t['name']}: liquid members {' '.join(r['s'] for r in liq)}")
     tagged = sum(1 for r in rows if r.get("th"))
     log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
     if dump:
@@ -601,6 +614,7 @@ def main():
         "label": cfg["label"],
         "currency": cfg["currency"],
         "valueUnit": cfg["value_unit"],
+        "groupMin": cfg["group_min_value"],
         "asOf": latest,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,
