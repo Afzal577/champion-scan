@@ -127,6 +127,7 @@
   .tag[data-t]:hover { border-color: var(--blue); }
   .empty { padding: 40px; text-align: center; color: var(--mute); }
   tr.illiq td { opacity: .55; }
+  tr.sect td { background: var(--tint); color: var(--blue-d); font-weight: 700; font-size: 12px; padding-top: 7px; padding-bottom: 7px; text-align: left; }
   .cnt.thin { color: var(--mute); }
   .role { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #0A6E51; background: rgba(12,143,105,.12); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
 
@@ -576,23 +577,29 @@
     const bySym = new Map(d.stocks.map((x) => [x.s, x]));
     let rows = list.map((sym) => bySym.get(sym)).filter(Boolean);
     const missing = list.filter((sym) => !bySym.has(sym));
-    rows = sortBy(rows, S.sSort);
+    // group by each stock's main theme (primary first), else its industry
+    const groupOf = (x) => { const t = stockThemes(d, x)[0]; return t ? t.t.name : (x.ind || "Other"); };
+    const secs = new Map();
+    for (const x of rows) { const g = groupOf(x); if (!secs.has(g)) secs.set(g, []); secs.get(g).push(x); }
+    const names = [...secs.keys()].sort((a, b) => a.localeCompare(b));
+    rows = names.flatMap((g) => sortBy(secs.get(g), S.sSort));
+    const sectionAt = new Map(names.map((g) => [secs.get(g).length ? sortBy(secs.get(g), S.sSort)[0].s : "", g]));
     $("view").innerHTML = `
       <div class="toolbar">
         <span class="note">${S.market === "in" ? "India" : "US"} watchlist · ${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated today: ${missing.map(esc).join(", ")}` : ""}</span>
         <span class="grow"></span>${copyBtn(rows.length)}
       </div>
-      ${rows.length ? stockTable(d, rows) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. The US and India lists are kept separately in this browser.</div></div>`}`;
+      ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. The US and India lists are kept separately in this browser.</div></div>`}`;
     if (rows.length) wireStockTable(d, rows, () => renderWatch(d));
   }
 
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
-  function stockTable(d, rows, markCore, skipTheme) {
+  function stockTable(d, rows, markCore, skipTheme, sectionAt) {
     const c = cur(d);
     const head = `<tr>
       ${th("Stock", "s", S.sSort)}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort)}
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
-    const body = rows.length ? rows.map((s) => `
+    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="5">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         <td>${num(s.v, s.v >= 100 ? 0 : 1)}</td>
