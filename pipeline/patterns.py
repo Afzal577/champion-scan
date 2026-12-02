@@ -4,6 +4,9 @@ A box qualifies when, up to the last bar:
   - its ceiling has 2+ separate swing-high touches and its floor 2+ separate swing-low touches
   - almost every close since the box began sits inside it, and the last close is still inside
   - touches on each side are spread over the box (not all at its start)
+  - ceiling and floor are flat: not a rising or falling channel, and price does not drift through the box
+  - the box is at most 14x the stock's average daily range deep (calm large caps drifting in a wide band are not boxes)
+  (tuned on Afzal's stars and crosses, 2 Dec 2026)
   - it lasted 30-300 bars, is 4-65% deep, and formed after a 18%+ rise, near the 1-year high
 Nested boxes (same ceiling, higher floor) are kept as separate boxes.
 """
@@ -98,7 +101,17 @@ def find_boxes(o, h, l, c, end=None):
                 yr = slice(max(0, s - 252), s)
                 if top < NEAR_HIGH * h[yr].max():
                     continue
-                found.append(_score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise))
+                b = _score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise)
+                f = box_features(h, l, c, None, b)
+                if f["hi_slope"] > 0.6 or f["lo_slope"] > 0.8 or f["drift"] > 0.6:
+                    continue                                       # a rising channel, not a box
+                if f["hi_slope"] < -0.45 or f["lo_slope"] < -0.45 or f["drift"] < -0.5:
+                    continue                                       # a falling one
+                if f["d_atr"] > 14:
+                    continue
+                b["score"] = _rescore(b, f)
+                b["d_atr"], b["slope"] = f["d_atr"], round(abs(f["hi_slope"]) + abs(f["lo_slope"]), 2)
+                found.append(b)
     # near-identical boxes (ceiling within 3%, floor within 5%) count once, best score first;
     # a nested box with a clearly higher floor stays as its own box
     # (within a group, the earliest start scoring within 4 points of the best, so the box is drawn from its first touch)
@@ -120,6 +133,17 @@ def find_boxes(o, h, l, c, end=None):
     return keep
 
 
+def _rescore(b, f):
+    """Final score (0-100), weights set from Afzal's stars and crosses."""
+    sc = b["_base"]                                                   # touches 15, flat touches 10, position 20, coil 5
+    sc += 15 * max(0, 1 - (abs(f["hi_slope"]) + abs(f["lo_slope"])) / 1.2)   # flat ceiling and floor
+    sc += 15 * min(1, max(0, (14 - f["d_atr"]) / 7))                 # 7x daily range or less = full marks
+    L = b["len"]
+    sc += 10 * (1 if 50 <= L <= 160 else 0.6 if L <= 220 else 0.3)  # 2.5-7.5 months
+    sc += 10 * min(1, np.log1p(b["rise"] / 100) / np.log(2))         # run-up into the box (100%+ = full marks)
+    return round(sc)
+
+
 def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise):
     L = t - s + 1
     height = top - bot
@@ -128,16 +152,13 @@ def _score(h, l, c, s, t, top, bot, tt, bt, depth, tol, rise):
     flat_bot = np.std(l[bt]) / bot if len(bt) > 1 else tol
     recent = (h[t - 9:t + 1].max() - l[t - 9:t + 1].min()) / height  # last 2 weeks' range vs box height
     sc = 0.0
-    sc += 20 * min(1, (min(len(tt), 4) + min(len(bt), 3)) / 7)        # touches
-    sc += 15 * max(0, 1 - (flat_top + flat_bot) / (2 * tol))        # flat lines
+    sc += 15 * min(1, (min(len(tt), 4) + min(len(bt), 3)) / 7)        # touches
+    sc += 10 * max(0, 1 - (flat_top + flat_bot) / (2 * tol))        # flat touch points
     sc += 20 * min(1, max(0, pos))                                   # sitting high in the box
-    sc += 10 * max(0, 1 - recent)                                    # coiling
-    sc += 10 * (1 if 50 <= L <= 260 else 0.5)                        # 2.5-12 months
-    sc += 10 * (1 if 0.05 <= depth <= 0.30 else 0.7 if depth <= 0.45 else 0.4)
-    sc += 15 * min(1, np.log1p(rise) / np.log(2))                    # strength of the run-up (100%+ = full marks)
+    sc += 5 * max(0, 1 - recent)                                     # coiling
     return {"s": int(s), "t": int(t), "top": float(top), "bot": float(bot), "len": int(L), "depth": round(depth * 100, 1),
             "tt": len(tt), "bt": len(bt), "pos": round(pos * 100), "dist": round((top / c[t] - 1) * 100, 1),
-            "rise": round(rise * 100), "score": round(sc)}
+            "rise": round(rise * 100), "_base": sc, "score": round(sc)}
 
 
 def box_features(h, l, c, v, b):

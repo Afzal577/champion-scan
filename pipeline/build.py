@@ -523,6 +523,13 @@ def rect_feedback(market, prices, res):
             log(f"FB|{lab.get((sym, f), '-')}|{sym}|{f}|" + "|".join(str(ft.get(k_, '')) for k_ in cols))
     found = {k for k in lab if any(prices[k[0]]["dates"][b["s"]] == k[1] for b in res.get(k[0], []))}
     log(f"Feedback boxes matched today: {len(found)} of {len(lab)}")
+    # how today's ranking treats the marked stocks (by symbol; a marked stock may now have a slightly different box)
+    ranked = [s_ for s_, _ in sorted(res.items(), key=lambda kv: -kv[1][0]["score"])]
+    for tag, name in (("G", "stars"), ("X", "crosses")):
+        syms = sorted({k[0] for k, v in lab.items() if v == tag})
+        pos_ = [ranked.index(s_) + 1 for s_ in syms if s_ in ranked]
+        log(f"Feedback {name}: {len(pos_)} of {len(syms)} still flagged; in top 30: {sum(p_ <= 30 for p_ in pos_)}, "
+            f"top 60: {sum(p_ <= 60 for p_ in pos_)}; ranks {sorted(pos_)}; dropped: {' '.join(s_ for s_ in syms if s_ not in ranked)}")
 
 
 def write_rects(market, res, asof, password, encrypted=True):
