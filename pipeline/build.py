@@ -193,7 +193,8 @@ def fetch_universe(cfg):
         kept = 0
         for row in rows:
             sym, mic = row.get("symbol"), row.get("mic_code") or ""
-            if row.get("type") not in STOCK_TYPES or not sym or sym in stocks or not mic:
+            if row.get("type") not in STOCK_TYPES or not sym or sym in stocks or not mic \
+                    or looks_like_fund(sym, row.get("name", "")) or PREFERRED.search(sym):
                 continue
             cfg["mics"].setdefault(mic, prefix)
             stocks[sym] = {"symbol": sym, "name": row.get("name", ""), "mic": mic}
@@ -253,10 +254,12 @@ OLD_SYMBOLS = {
            "IBULHSGFIN": "SAMMAANCAP", "ADANITRANS": "ADANIENSOL", "AMARAJABAT": "ARE&M", "GMRINFRA": "GMRAIRPORT",
            "L&TFH": "LTF", "MCDOWELL.N": "UNITDSPR", "PVR": "PVRINOX", "TATAMOTORS": "TMPV", "RUCHI": "PATANJALI",
            "AMIORG": "ACUTAAS", "ALLSEC": "ALLDIGI", "IIFLSEC": "IIFLCAPS", "ATFL": "SUNDROP", "HIL": "BIRLANU",
-           "COSMOFILMS": "COSMOFIRST", "RNAVAL": "SWANDEF", "ORTINLAB": "ORTINGLOBE"},
+           "COSMOFILMS": "COSMOFIRST", "RNAVAL": "SWANDEF", "ORTINLAB": "ORTINGLOBE",
+           "AEGISCHEM": "AEGISLOG", "GLS": "ALIVUS", "GEPIL": "GVPIL", "LAXMIMACH": "LMW"},
     "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
            "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
            "SOI": "SEI", "GLT": "MAGN", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
+           "CECE": "CECO", "CSWI": "CSW", "LANC": "MZTI", "UCBI": "UCB", "MNMD": "DFTX",
            "IGT": "BRSL", "DRQ": "INVX", "USM": "AD", "EURN": "CMBT", "GCI": "TDAY", "PRMW": "PRMB", "NR": "NPKI",
            "KIND": "NXDR", "CCC": "CCCS"},
 }
