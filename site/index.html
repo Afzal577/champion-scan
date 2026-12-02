@@ -66,6 +66,8 @@
   .note { color: var(--mute); font-size: 12px; }
 
   .card.narrow { max-width: 920px; }
+  /* tables and their controls sit in one centred column */
+  #view > .toolbar, #view > .crumb, #view > .card, #view > .more { max-width: 920px; margin-left: auto; margin-right: auto; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; }
@@ -142,7 +144,16 @@
   .mrow button .rsx { font-size: 11px; margin-left: 4px; color: var(--body); font-weight: 600; }
   .mrow button .why { font-size: 10px; color: var(--mute); margin-left: 4px; font-weight: 500; }
   .mrow .none { font-size: 12px; color: var(--mute); }
-  .mnav { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+  .mnav { display: inline-flex; align-items: center; gap: 6px; position: absolute; top: 14px; right: 18px; }
+  .mhead { position: relative; padding-right: 230px !important; }
+  .mrow { scrollbar-width: thin; }
+  .mrow::-webkit-scrollbar { height: 6px; }
+  .mrow::-webkit-scrollbar-thumb { background: #CBD8E4; border-radius: 3px; }
+  .star { border: 0; background: none; padding: 0 4px 0 0; font-size: 16px; line-height: 1; color: #B7C4D1; cursor: pointer; vertical-align: -1px; }
+  .star:hover { color: #F0B429; }
+  .star.on { color: #F0B429; }
+  .wlc { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--tint2); color: var(--blue-d); font-size: 11px; text-align: center; }
+  .mhead .star { font-size: 22px; padding: 0 6px 0 0; vertical-align: -2px; }
   .mnav button { border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 16px; color: var(--blue-d); }
   .mnav button:disabled { opacity: .35; cursor: default; }
   .mnav .pos { font-size: 12px; color: var(--mute); min-width: 52px; text-align: center; }
@@ -161,11 +172,13 @@
   .mrs { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--mute); }
   .mtags { width: 100%; }
   .mhead, #chartLegend, .mfoot { flex-shrink: 0; }
-  .mcharts { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .mcharts { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; }
+  .mcharts .pane { flex: 1 1 auto; min-height: 0; }
   .pane { position: relative; border-bottom: 1px solid var(--line); }
   .pane:last-child { border-bottom: 0; }
   .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--blue-d); background: rgba(242,249,254,.92); padding: 1px 8px; border-radius: 8px; pointer-events: none; }
-  .carea { height: calc(96vh - 250px); min-height: 320px; max-height: 620px; }
+  .mbox { height: min(96vh, 940px); }
+  .carea { height: 100%; min-height: 280px; }
   #chartLegend { padding: 8px 18px 2px; font-size: 12px; color: var(--body); line-height: 1.6; min-height: 26px; font-variant-numeric: tabular-nums; }
   .mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
   .mfoot a { margin-left: auto; color: var(--blue-d); font-weight: 600; text-decoration: none; font-size: 13px; }
@@ -178,7 +191,9 @@
     th, td { padding: 9px 10px; }
     .nm { max-width: 150px; }
     .br .bar { width: 50px; }
-    .carea { height: 42vh; min-height: 220px; }
+    .carea { min-height: 220px; }
+    .mhead { padding-right: 18px !important; padding-top: 56px !important; }
+    .mnav { top: 10px; right: 12px; }
     .mfoot { padding: 8px 12px; }
     .mfoot a { margin-left: 0; width: 100%; }
     #chartLegend { font-size: 11px; padding: 6px 12px 2px; }
@@ -229,6 +244,7 @@
       <button data-v="industries">Industries</button>
       <button data-v="themes">Themes</button>
       <button data-v="stocks">All stocks</button>
+      <button data-v="watch">★ Watchlist</button>
     </div>
 
     <div id="view"></div>
@@ -519,6 +535,44 @@
     });
   }
 
+  // ---------------------------------------------------------------- watchlist (one per market, kept in this browser)
+  const wlKey = (m) => "mp.wl." + m;
+  function wlGet(m = S.market) {
+    try { const a = JSON.parse(store.get(wlKey(m)) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function wlSet(list, m = S.market) { store.set(wlKey(m), JSON.stringify(list)); }
+  const inWl = (sym) => wlGet().includes(sym);
+  const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
+  function toggleStar(sym) {
+    const list = wlGet(); const i = list.indexOf(sym);
+    if (i >= 0) list.splice(i, 1); else list.push(sym);
+    wlSet(list);
+    const on = i < 0;
+    document.querySelectorAll(`.star[data-star="${CSS.escape(sym)}"]`).forEach((b) => {
+      b.classList.toggle("on", on); b.textContent = on ? "★" : "☆";
+      b.title = `${on ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist`;
+    });
+    updateWlTab();
+  }
+  function updateWlTab() {
+    const b = document.querySelector('#tabs button[data-v="watch"]');
+    if (b) { const n = wlGet().length; b.innerHTML = `★ Watchlist${n ? ` <span class="wlc">${n}</span>` : ""}`; }
+  }
+  function renderWatch(d) {
+    const list = wlGet();
+    const bySym = new Map(d.stocks.map((x) => [x.s, x]));
+    let rows = list.map((sym) => bySym.get(sym)).filter(Boolean);
+    const missing = list.filter((sym) => !bySym.has(sym));
+    rows = sortBy(rows, S.sSort);
+    $("view").innerHTML = `
+      <div class="toolbar">
+        <span class="note">${S.market === "in" ? "India" : "US"} watchlist · ${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated today: ${missing.map(esc).join(", ")}` : ""}</span>
+        <span class="grow"></span>${copyBtn(rows.length)}
+      </div>
+      ${rows.length ? stockTable(d, rows) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. The US and India lists are kept separately in this browser.</div></div>`}`;
+    if (rows.length) wireStockTable(d, rows, () => renderWatch(d));
+  }
+
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
   function stockTable(d, rows, markCore, skipTheme) {
     const c = cur(d);
@@ -527,7 +581,7 @@
       ${th("RS 3M", "r3", S.sSort)}${th("RS 6M", "r6", S.sSort)}${th("RS 12M", "r12", S.sSort)}</tr>`;
     const body = rows.length ? rows.map((s) => `
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
-        <td><span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
+        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         <td>${num(s.v, s.v >= 100 ? 0 : 1)}</td>
         <td>${rsCell(s.r3)}</td><td>${rsCell(s.r6)}</td><td>${rsCell(s.r12)}</td>
       </tr>`).join("") : `<tr><td colspan="5" class="empty">No stocks match these filters.</td></tr>`;
@@ -541,6 +595,8 @@
       rerender();
     });
     $("st").querySelector("tbody").addEventListener("click", (e) => {
+      const st = e.target.closest("[data-star]");
+      if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); return; }
       const tag = e.target.closest("[data-t]");
       if (tag) { go({ view: "themes", group: tag.dataset.t, q: "" }); return; }
       const tr = e.target.closest("tr[data-s]"); if (!tr) return;
@@ -643,7 +699,9 @@
       throw e;
     }
     renderHeader(d);
-    if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
+    updateWlTab();
+    if (S.view === "watch") renderWatch(d);
+    else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
 
@@ -654,7 +712,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (["sectors", "industries", "themes", "stocks"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -797,7 +855,7 @@
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
-      <div><div class="t">${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
+      <div><div class="t">${starBtn(s)}${esc(s.s)}</div><div class="n">${esc(s.n)}</div></div>
       <div><div class="px">${c}${num(s.c, 2)}</div><div>${pct(s.d1)}</div></div>
       <div class="cls">${esc(s.sec || "")}<br>${esc(s.ind || "")}</div>
       <div class="mrs">RS 3M ${rsCell(s.r3)} 6M ${rsCell(s.r6)} 12M ${rsCell(s.r12)}</div>
@@ -809,7 +867,7 @@
       </div>`;
     const ts = stockThemes(d, s);
     $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
-      ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Pure play" : "Has exposure"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
+      ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Primary: main business" : "Secondary: a real segment"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
       : `<span class="none">No theme tags for this stock yet${s.ind ? `. Industry: ${esc(s.ind)}` : ""}</span>`);
     const rel = related(d, s);
     S.relList = rel.map((r) => r.o);
@@ -822,6 +880,7 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
+    $("mhead").querySelector(".star").addEventListener("click", (e) => { toggleStar(e.currentTarget.dataset.star); });
     $("mprev").addEventListener("click", () => stepChart(-1));
     $("mnext").addEventListener("click", () => stepChart(1));
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
