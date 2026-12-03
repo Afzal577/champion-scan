@@ -930,55 +930,22 @@ def main():
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     split_check(args.market, prices)
-    try:   # Afzal's ribbon setup: signal today / within 5 / within 15 trading days, also per history day
-        import setups
-        setup_now, setup_review = setups.run(prices, days, hsyms, snaps) if days else ({}, {})
+    try:   # Afzal's A+ setup: broad list, each stock rated A+ / Possible / Not A+ (pipeline/aplus.py)
+        import aplus
+        setup_now, astats = aplus.run(prices, days, hsyms, snaps) if days else ({}, None)
         review = load_review(args.market) if days else None
-        if review and review.get("kind") != "aplus":      # the ★/✕ sheet becomes the earlier sheet (its marks can still be sent)
-            save_review(args.market, review, prev=True)
-            review = None
-        if days and not review:
-            items = setups.edge_sample(days)
-            review = {"id": f"{args.market}-aplus-{latest}", "kind": "aplus", "made": latest, "items": [list(x) for x in items]}
-            if items:
-                save_review(args.market, review)
-            else:
-                review = None
         review_prev = load_prev_review(args.market) if days else None
-        for rv in (review_prev, review):
-            fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{rv['id']}.json") if rv else ""
-            if rv and os.path.exists(fbp):
-                try:
-                    fb = json.load(open(fbp))
-                    if rv.get("kind") == "aplus":
-                        setups.edge_report(rv, fb, log)
-                    else:
-                        setups.feedback_report(prices, rv, fb, log)
-                except Exception as e:
-                    log(f"Feedback report skipped: {e}")
-        if review and review.get("kind") == "aplus" and not os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json")):
-            setups.edge_report(review, None, log)     # baseline only, until his marks arrive
-        if review:
-            log(f"Review sheet {review['id']}: {len(review['items'])} setups "
-                f"({sum(1 for x in review['items'] if x[2] == 'signal')} signals, {sum(1 for x in review['items'] if x[2] != 'signal')} near-misses)")
+        if astats:
+            aplus.report(astats, days, args.market, log, setup_now)
         cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
-        log(f"Setups on {latest}: {cnt[1]} signals, {cnt[2]} within 5 days, {cnt[3]} within 15 days")
+        log(f"A+ scan on {latest}: {cnt[1]} A+, {cnt[2]} Possible, {cnt[3]} Not A+")
     except Exception as e:  # never stop the update for this
-        setup_now, setup_review, review, review_prev = {}, {}, None, None
-        log(f"Setups skipped: {e}")
+        setup_now, review, review_prev = {}, None, None
+        log(f"A+ scan skipped: {e}")
     for r in rows:
         v = setup_now.get(r["s"])
         if v:
             r["q"], r["qe"], r["qg"] = v
-    if os.environ.get("SETUP_EVAL") == "1" and days:   # tuning: aggregate hit rates only (no data in the log)
-        try:
-            setups.evaluate_variants(prices, days, hsyms, snaps, log, args.market)
-            rs3 = {r["s"]: r.get("r3") or 0 for r in rows}
-            for code, name in ((1, "signal"), (2, "5-day"), (3, "15-day")):
-                lst = sorted((sy for sy, v in setup_now.items() if v[0] == code), key=lambda sy: -rs3.get(sy, 0))
-                log(f"  list {name} ({len(lst)}): {' '.join(lst[:40])}")
-        except Exception as e:
-            log(f"Setup evaluation skipped: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update

@@ -239,6 +239,13 @@
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
   .qbar .grow { flex: 1; }
   .rvintro + .rvintro { margin-top: 14px; }
+  .qscore { display: inline-block; min-width: 30px; padding: 1px 7px; border-radius: 7px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .qscore.q1 { background: #E3F4E8; color: #1E7A3C; } .qscore.q2 { background: #FFF4D6; color: #8A6100; } .qscore.q3 { background: var(--tint); color: var(--mute); }
+  html.dark .qscore.q1 { background: #133A22; color: #7FD69A; } html.dark .qscore.q2 { background: #3A2F10; color: #F0C75E; }
+  #st.x2 td:first-child { min-width: 160px; }
+  #st td.qwhy, #st th.qwhy { width: 250px; min-width: 250px; white-space: normal !important; text-align: left !important; font-size: 11.5px; line-height: 1.35; }
+  td.qwhy .qpos { color: var(--body); } td.qwhy .qneg { color: #C9363E; }
+  td.qwhy .qneg::before { content: "· "; color: var(--mute); }
   .rvintro h3 { margin: 0 0 8px; font-size: 18px; color: var(--ink); }
   .rvintro p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--body); }
   .rvcount { font-size: 14px; color: var(--mute); font-weight: 600; }
@@ -412,6 +419,7 @@
     header.top .title { padding-left: 6px !important; }
   }
   @media (max-width: 699px) {
+    .qwhy { display: none; }
     /* header: one short row, settings behind the gear */
     header.top { flex-wrap: nowrap; gap: 8px; padding-bottom: 10px; margin-bottom: 8px; }
     header.top .logo { height: 17px !important; flex: 0 0 auto; }
@@ -1092,32 +1100,42 @@
     $("wShow").addEventListener("change", (e) => { S.wShow = e.target.value; renderWatch(d); });
   }
 
-  // Afzal's ribbon setup (pipeline/setups.py): 1 signal on the latest close, 2 within 5 trading days, 3 within 15
+  // Afzal's A+ setup (pipeline/aplus.py): a broad list, each stock rated 1 A+ candidate, 2 Possible, 3 Not A+
   const SETUP_LISTS = [
-    [1, "Signal", "Signal today", "The buy candle fired on the latest close: a strong green close off the SMA 20/30 ribbon, above the last 5 closes."],
-    [2, "Next 5 days", "Next 5 days", "On the ribbon: uptrend in place, the last 3 days' lows within 4% of the SMA 20, price paused below its best close of the last 10 days, and a buy candle needs no more than a 6% rise."],
-    [3, "Next 15 days", "Next 15 days", "Ribbon catching up: uptrend in place and paused, lows 4–15% above the SMA 20, and the rising SMA 20 should reach them within 15 trading days if price holds still."],
+    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big prior move, strong over 9–12 months, a pause back on the SMA 20 / 50, a quiet last candle and pullbacks on lighter volume. Entry: a move above the last candle's high; stop: the recent swing low."],
+    [2, "Possible", "Possible", "On the list (all hard rules met) but some traits are missing. Worth a look; not A+ by my rating."],
+    [3, "Not A+", "Not A+", "Meets the hard rules only. Shown so nothing good is hidden from you."],
   ];
-  S.qList = [1, 2, 3].includes(Number(store.get("mp.qList"))) ? Number(store.get("mp.qList")) : 2;
-  S.qRs = store.get("mp.qRs") != null && [0, 70, 80, 90].includes(Number(store.get("mp.qRs"))) ? Number(store.get("mp.qRs")) : 80;
-  const gapTxt = (s) => s.qg == null ? "·" : `${s.qg >= 0 ? "+" : "−"}${Math.abs(s.qg / 10).toFixed(1)}%`;
+  const Q_REASONS = { 0: "big prior move", 1: "strong 9–12 months", 2: "quiet last candle", 3: "volume favours rallies",
+    4: "averages bunched", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
+    16: "last candle wide", 17: "heavy volume on pullbacks", 18: "weak 9–12 months", 19: "stretched above SMA 20",
+    20: "SMA 150 not rising", 21: "wicky base", 22: "red candle just before", 23: "small prior move" };
+  const qWhy = (bits) => {
+    const pos = [], neg = [];
+    for (const [k, t] of Object.entries(Q_REASONS)) if (bits & (1 << Number(k))) (Number(k) >= 16 ? neg : pos).push(t);
+    return { pos, neg };
+  };
+  S.qList = [1, 2, 3].includes(Number(store.get("mp.qList2"))) ? Number(store.get("mp.qList2")) : 1;
+  S.qRs = store.get("mp.qRs2") != null && [0, 70, 80, 90].includes(Number(store.get("mp.qRs2"))) ? Number(store.get("mp.qRs2")) : 0;
   function renderSetups(d) {
     const counts = { 1: 0, 2: 0, 3: 0 };
-    const rsOk = (s) => (s.r3 ?? 0) >= S.qRs;
+    const rsOk = (s) => (s.r12 ?? 0) >= S.qRs;
     for (const s of d.stocks) if (s.q && rsOk(s)) counts[s.q]++;
     const has = d.stocks.some((s) => s.q != null) || counts[1] + counts[2] + counts[3] > 0;
     const L = SETUP_LISTS.find((x) => x[0] === S.qList);
+    if (!S._qSorted || !S.sSort || !["qe", "r3", "r6", "r12", "r5", "r21", "v", "s"].includes(S.sSort.k)) { S.sSort = { k: "qe", d: -1 }; S._qSorted = true; }
     const rows = sortBy(d.stocks.filter((s) => s.q === S.qList && rsOk(s)), S.sSort);
     const extra = [
-      { label: `<span class="dk">Ribbon</span><span class="ph">Rib.</span>`, key: "qg", fmt: (s) => `<span class="gap ${s.qg <= 40 ? "near" : ""}">${gapTxt(s)}</span>`,
-        tip: () => "Lowest low of the last 3 days compared with the SMA 20 (yellow)" },
+      { label: `<span class="dk">Rating</span><span class="ph">Rate</span>`, key: "qe", fmt: (s) => `<span class="qscore q${s.q}">${s.qe ?? "·"}</span>`,
+        tip: () => "My rating out of 100 against your A+ examples" },
+      { label: "Why", key: "qg", cls: "qwhy", fmt: (s) => { const w = qWhy(s.qg || 0);
+          return `<span class="qpos">${esc(w.pos.slice(0, 3).join(" · "))}</span>${w.neg.length ? ` <span class="qneg">${esc(w.neg.slice(0, 2).join(" · "))}</span>` : ""}`; },
+        tip: (s) => { const w = qWhy(s.qg || 0); return [...w.pos.map((x) => "+ " + x), ...w.neg.map((x) => "− " + x)].join("\n"); } },
     ];
-    if (S.qList !== 1) extra.push({ label: `<span class="dk">Est. days</span><span class="ph">Days</span>`, key: "qe", fmt: (s) => s.qe === 0 ? `<span class="now">Now</span>` : s.qe >= 99 ? "·" : `${s.qe}d`,
-      tip: (s) => s.qe === 0 ? "Already within 4% of the SMA 20" : "Trading days until the rising SMA 20 reaches the recent lows, if price holds still" });
     $("view").innerHTML = `
       <div class="qbar">
         <div class="seg" id="qSeg">${SETUP_LISTS.map(([c, l]) => `<button data-q="${c}" class="${S.qList === c ? "on" : ""}">${l} <span class="qc">${counts[c]}</span></button>`).join("")}</div>
-        <span class="lbl">RS 3M ≥</span>
+        <span class="lbl">RS 12M ≥</span>
         <select id="qRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.qRs ? "selected" : ""}>${n || "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
@@ -1125,12 +1143,12 @@
         ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${S.data[S.market].review.kind === "aplus" ? "A+ review" : "Review sheet"} ›</button>` : ""}
       </div>
       <p class="qnote">${esc(L[3])}</p>
-      ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">Setups arrive with the next update of this market.</div></div>`}`;
+      ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">The A+ list arrives with the next update of this market.</div></div>`}`;
     if (has) wireStockTable(d, rows, () => renderSetups(d));
     if ($("rvGo")) $("rvGo").addEventListener("click", () => go({ view: "review" }));
-    $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs", S.qRs); renderSetups(d); });
+    $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs2", S.qRs); renderSetups(d); });
     $("qSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (!b) return;
-      S.qList = Number(b.dataset.q); store.set("mp.qList", S.qList); renderSetups(d); });
+      S.qList = Number(b.dataset.q); store.set("mp.qList2", S.qList); renderSetups(d); });
   }
 
   // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
@@ -1337,12 +1355,12 @@
     const c = cur(d);
     const ncol = 2 + extra.length + visWin().length;
     const head = `<tr>
-      ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol")).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
+      ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol " + (x.cls || ""))).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
     const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
-        ${extra.map((x) => `<td class="xcol"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
+        ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
         <td class="vcol">${num(s.v, 0)}</td>
         ${visWin().map(([k]) => rsTd(s[k])).join("")}
       </tr>`).join("") : `<tr><td colspan="${ncol}" class="empty">${extra.length ? "No stocks in this list." : "No stocks match these filters."}</td></tr>`;
