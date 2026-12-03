@@ -153,6 +153,7 @@ def classify(o, h, l, c, v, p=P, f=None):
 SIGFEAT = []      # trait values of every signal in CANDIDATES (for testing rule changes against feedback)
 TEST_KEYS = ("tight15", "crng20", "ext20", "slope20", "adv", "up52", "s200", "hi52", "hi20", "vol20", "chg", "tightN", "extN", "adr10")
 CANDIDATES = []   # filled by run(): (symbol, day, "signal" | "near:<rule>") for stocks shown that day
+SIGF = {}         # (symbol, day) -> trait values of that signal
 SIGOUT = {}       # (symbol, day) -> what happened after each signal (filled by run())
 BASEOUT = []      # the same for every 10th day of every stock on the list (the "any stock, any day" baseline)
 FWD = 60          # trading days of outcome needed
@@ -278,7 +279,7 @@ def run(prices, days, syms, snaps):
         shown[t, x["i"]] = True
     ever = np.flatnonzero(shown.any(0))
     per_stock = {}
-    CANDIDATES.clear(); SIGFEAT.clear(); SIGOUT.clear(); BASEOUT.clear()
+    CANDIDATES.clear(); SIGFEAT.clear(); SIGF.clear(); SIGOUT.clear(); BASEOUT.clear()
     g = [[] for _ in range(T)]
     for j in ever:
         pr = prices.get(syms[j])
@@ -305,6 +306,7 @@ def run(prices, days, syms, snaps):
                     SIGOUT[(syms[j], days[t])] = x
                 CANDIDATES.append((syms[j], days[t], "signal"))
                 SIGFEAT.append({k: float(f[k][b]) for k in TEST_KEYS})
+                SIGF[(syms[j], days[t])] = SIGFEAT[-1]
             elif nm_rule[b]:
                 CANDIDATES.append((syms[j], days[t], "near:" + nm_rule[b]))
         for t in np.flatnonzero(ok & (code[kc] > 0)):
@@ -516,6 +518,15 @@ def edge_report(review, fb, log):
     log(f"Edge {review['id']}: not A+        {_summ(r)}")
     for k in sorted(ap):
         log(f"  A+: {k[0]} {k[1]}")
+    fa = [SIGF[k] for k in items if k in ap and k in SIGF]
+    fr = [SIGF[k] for k in items if k not in ap and k in SIGF]
+    if fa and fr:
+        for key in TEST_KEYS:
+            va = np.array([x[key] for x in fa], float); vr = np.array([x[key] for x in fr], float)
+            va, vr = va[np.isfinite(va)], vr[np.isfinite(vr)]
+            if len(va) and len(vr):
+                log(f"  trait {key}: A+ median {np.median(va):.3f} (range {va.min():.3f} to {va.max():.3f}) | rest median {np.median(vr):.3f} "
+                    f"(p25 {np.percentile(vr, 25):.3f}, p75 {np.percentile(vr, 75):.3f})")
 
 
 def feedback_report(prices, review, fb, log):
