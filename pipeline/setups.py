@@ -422,3 +422,50 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
     if acc:
         a = next(iter(acc.values()))
         log(f"  base rate: a shown stock signals within 5 days on {a[7] / max(a[8], 1) * 100:.1f}% of days")
+
+
+def feedback_report(prices, review, fb, log):
+    """Compare charts Afzal rejected (✕) with the ones he starred or left blank. Logs medians of each trait
+    (ratios only, no prices) and the symbols / dates of the charts not rejected."""
+    marks = {(x["s"], x["d"]): x["m"] for x in fb.get("marked", [])}
+    rows = []
+    for sym, day, kind in review["items"]:
+        pr = prices.get(sym)
+        if not pr or day not in pr["dates"]:
+            continue
+        b = pr["dates"].index(day)
+        o, h, l, c, v = (np.asarray(pr[k], float) for k in ("open", "high", "low", "close", "volume"))
+        f = features(o, h, l, c, v)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            hi52 = c[b] / np.max(h[max(0, b - 251):b + 1]) - 1
+            lo52 = c[b] / np.min(l[max(0, b - 251):b + 1]) - 1
+            hi20 = c[b] / np.max(h[max(0, b - 20):b]) - 1
+            ext = {
+                "hi52": hi52, "up52": lo52, "hi20": hi20,
+                "tight15": np.max(c[max(0, b - 15):b]) / np.min(c[max(0, b - 15):b]) - 1,
+                "slope20": f["s30"][b] / f["s30"][b - 20] - 1 if b >= 50 else np.nan,
+                "ext20": c[b] / f["s20"][b] - 1,
+                "days_hi": b - (max(0, b - 59) + int(np.argmax(h[max(0, b - 59):b + 1]))),
+                "s200": c[b] / np.mean(c[max(0, b - 199):b + 1]) - 1,
+            }
+        row = {k: float(f[k][b]) for k in ("chg", "cpos", "body", "touch20", "touch30", "vol20", "ribbon", "s30slope",
+                                          "above10", "adv", "nearhi", "adr10", "crng20", "pause")}
+        row.update({k: float(x) for k, x in ext.items()})
+        row["_m"] = marks.get((sym, day), "blank")
+        row["_k"] = kind
+        row["_s"] = f"{sym} {day} {kind}"
+        rows.append(row)
+    groups = {g: [r for r in rows if r["_m"] == g] for g in ("star", "blank", "x")}
+    log(f"Feedback {review['id']}: " + ", ".join(f"{g} {len(v)}" for g, v in groups.items())
+        + f"; signals rejected {sum(1 for r in groups['x'] if r['_k'] == 'signal')} of {sum(1 for r in rows if r['_k'] == 'signal')}, "
+        f"near-misses rejected {sum(1 for r in groups['x'] if r['_k'] != 'signal')} of {sum(1 for r in rows if r['_k'] != 'signal')}")
+    keys = [k for k in rows[0] if not k.startswith("_")] if rows else []
+    for k in keys:
+        parts = []
+        for g, v in groups.items():
+            a = np.array([r[k] for r in v if np.isfinite(r[k])])
+            if len(a):
+                parts.append(f"{g} median {np.median(a):.3f} (p25 {np.percentile(a, 25):.3f}, p75 {np.percentile(a, 75):.3f})")
+        log(f"  {k}: " + " | ".join(parts))
+    for r in groups["star"] + groups["blank"]:
+        log(f"  kept: {r['_s']} ({r['_m']})")
