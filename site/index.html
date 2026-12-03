@@ -370,6 +370,7 @@
   .mhead .px { font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .mhead .cls { color: var(--mute); font-size: 12px; line-height: 1.6; }
   .mhead .cls .dot { display: none; }
+  .mhead .cls .phn { display: none; }
   .mhead .cls a { color: var(--blue-d); text-decoration: none; border-bottom: 1px dotted var(--blue-l); }
   .mhead .cls a:hover { border-bottom-color: var(--blue-d); }
   .mhead .x { margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: 999px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--mute); }
@@ -383,6 +384,13 @@
   .ptitle { position: absolute; z-index: 3; top: 6px; left: 12px; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); padding: 1px 8px; border-radius: 8px; pointer-events: none; }
   .mbox { height: min(96vh, 940px); height: min(96dvh, 940px); max-height: 96dvh; }
   @media (min-width: 700px) { #modal { padding: 12px; } .mbox { max-width: none; width: 100%; height: calc(100vh - 24px); height: calc(100dvh - 24px); max-height: none; } }
+  @media (pointer: coarse) and (min-width: 700px) {
+    #mprev, #mnext, .mnav .pos { display: none !important; }
+    .mfnav { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    .mfnav button { width: 52px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); font-size: 22px; line-height: 1; }
+    .mfnav button:disabled { opacity: .35; }
+    .mfnav span { font-size: 12px; color: var(--mute); min-width: 44px; text-align: center; }
+  }
   @media (max-height: 520px) {
     #modal { padding: 0; }
     .mbox { height: 100vh; height: 100dvh; max-height: none; border-radius: 0; max-width: none; }
@@ -490,8 +498,23 @@
     .mbar .mthrs { flex-shrink: 0; gap: 3px; margin-left: 2px; }
     .mbar .mthrs .ml { margin-left: 2px; font-size: 10px; }
     .mbar .mthrs .rs { font-size: 11.5px; padding: 1px 5px; min-width: 26px; }
-    .mbar { grid-template-columns: auto auto; }
-    .mbar .mid { grid-column: 1 / -1; }
+    .mbar { grid-template-columns: auto auto auto; align-items: center; padding: 4px 8px !important; gap: 2px 8px !important; top: 4px; left: 6px; border-radius: 10px; }
+    .mbar .mid { grid-column: auto; flex: 0 0 auto; }
+    .mbar .n { display: none; }
+    .mbar .t { font-size: 16px; }
+    .mbar .mrs { gap: 3px; }
+    .mbar .mrs .ml { margin-left: 2px; font-size: 10px; }
+    .mbar .mrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
+    .crsbtn { padding: 1px 7px !important; font-size: 11px !important; }
+    .mbar .mth button { display: none; }
+    .mbar .mth > .ml:first-child { display: inline; font-size: 10px; }
+    .mbar .mthrs { margin-left: 0; }
+    .mbar .mthrs .rs { font-size: 11px; padding: 0 4px; min-width: 24px; }
+    .mbar .mleg { font-size: 10px !important; line-height: 1.3; }
+    .wlbtn { font-size: 19px !important; padding: 0 9px !important; line-height: 30px; min-width: 38px; }
+    .wlbtn .wlt { display: none; }
+    .wlbtn.on { color: #D99A00; }
+    .mhead .cls .phn { display: inline; color: var(--ink); font-weight: 600; }
     .mbox .mhead .cls { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mbox .mhead { padding-right: 54px !important; }
     .crsw { position: static; }
@@ -1009,7 +1032,8 @@
   function wlSet(list, m = S.market) { store.set(wlKey(m), JSON.stringify(list)); }
   const inWl = (sym) => wlGet().includes(sym);
   const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
-  const wlButton = (s) => `<button class="wlbtn ${inWl(s.s) ? "on" : ""}" data-wl="${esc(s.s)}">${inWl(s.s) ? "★ In watchlist" : "☆ Add to watchlist"}</button>`;
+  const wlLabel = (on) => `${on ? "★" : "☆"}<span class="wlt"> ${on ? "In watchlist" : "Add to watchlist"}</span>`;
+  const wlButton = (s) => `<button class="wlbtn ${inWl(s.s) ? "on" : ""}" data-wl="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} the watchlist">${wlLabel(inWl(s.s))}</button>`;
   function toggleStar(sym) {
     const list = wlGet(); const i = list.indexOf(sym);
     if (i >= 0) list.splice(i, 1); else list.push(sym);
@@ -1020,7 +1044,7 @@
       b.title = `${on ? "Remove from" : "Add to"} the ${S.market === "in" ? "India" : "US"} watchlist`;
     });
     document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
-      b.classList.toggle("on", on); b.textContent = on ? "★ In watchlist" : "☆ Add to watchlist";
+      b.classList.toggle("on", on); b.innerHTML = wlLabel(on); b.title = `${on ? "Remove from" : "Add to"} the watchlist`;
     });
     updateWlTab();
     if (S.view === "watch" && !$("modal").classList.contains("open") && curData()) renderWatch(curData());
@@ -1709,7 +1733,7 @@
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
       <div>${wlButton(s)}</div>
-      <div class="cls">${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
+      <div class="cls"><span class="phn">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
         <span class="pos">${n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : ""}</span>
@@ -1809,7 +1833,7 @@
     if (!opts.length) { el.innerHTML = ""; el.hidden = true; return; }
     el.hidden = false;
     const cur = opts.find((o) => o.id === S.chartTheme) || opts[0];
-    el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
+    el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : innerWidth < 700 ? "Theme" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
       opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? "" : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
       `<span class="mthrs">${chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(cur.g[k] == null ? null : Math.round(cur.g[k]))}`).join("")}</span>`;
   }
