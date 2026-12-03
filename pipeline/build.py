@@ -1022,7 +1022,6 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
-        "aex": load_aplus_examples(),
         "review": {"id": review["id"], "kind": review.get("kind", "mark"), "items": [x[:2] for x in review["items"]]} if review else None,
         "reviewPrev": {"id": review_prev["id"], "kind": "mark", "items": [x[:2] for x in review_prev["items"]]} if review_prev else None,
         "hist": {"from": days[0], "to": days[-1]} if days else None,

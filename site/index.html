@@ -1312,8 +1312,17 @@
   // The open stock is mixed in at a random place among Afzal's A+ example charts, all drawn like the main chart
   // (log scale, SMA 30, volume, the same zoom). Names stay hidden; Reveal shows the name of the chart on screen.
   const CMP = { list: [], i: 0, ch: null, open: false };
+  async function loadAex() {
+    if (S.aex) return S.aex;
+    const bust = "?t=" + Math.floor(Date.now() / 600000);
+    let res = await fetch(`data/aex.enc.json${bust}`, { cache: "no-store" });
+    if (res.ok) S.aex = await decrypt(await res.json(), S.password);
+    else { res = await fetch(`data/aex.json${bust}`, { cache: "no-store" }); if (!res.ok) throw new Error("noaex"); S.aex = await res.json(); }
+    return S.aex;
+  }
   async function cmpOpen(s) {
-    const ex = (S.data[S.market] || {}).aex || [];
+    let ex;
+    try { ex = await loadAex(); } catch (e) { alert("The A+ example charts aren't available yet."); return; }
     if (!ex.length) return;
     let k;
     try { [k] = await Promise.all([loadCandles(S.market, s.s), loadLib()]); } catch (e) { alert("This chart isn't available."); return; }
@@ -1860,7 +1869,6 @@
       ? rel.map((r) => `<button data-s="${esc(r.o.s)}" title="${esc(r.o.n)} · ${esc(r.why || "")}">${esc(r.o.s)}<span class="rsx">${r.o.r3 ?? "·"}</span><span class="why">${esc(r.why || "")}</span></button>`).join("")
       : `<span class="none">No related stocks found</span>`);
     $("tvlink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s))}`;
-    $("cmpBtn").hidden = !((S.data[S.market] || {}).aex || []).length;
     if (!$("modal").classList.contains("open")) {
       $("modal").classList.add("open");
       document.body.style.overflow = "hidden";
