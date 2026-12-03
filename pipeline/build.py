@@ -893,6 +893,17 @@ def main():
 
     stocks = fetch_universe(cfg)
     prices = fetch_prices(stocks)
+    end = os.environ.get("END_DATE", "").strip()
+    if end:   # ignore bars after this date (e.g. a run during market hours: today's bar is incomplete)
+        for sym in list(prices):
+            p = prices[sym]
+            n = int(np.searchsorted(np.array(p["dates"]), end, side="right"))
+            if n == 0:
+                del prices[sym]; continue
+            for key in ("open", "high", "low", "close", "volume"):
+                p[key] = p[key][:n]
+            p["dates"] = p["dates"][:n]
+        log(f"Using bars up to {end} only")
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
     for sym, nm in NAME_FIX.get(args.market, {}).items():

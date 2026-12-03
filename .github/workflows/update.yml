@@ -63,6 +63,8 @@ jobs:
             dump=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('dump') else 0)")
             echo "dump=$dump" >> "$GITHUB_OUTPUT"
             ev=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('eval') else 0)")
+            ed=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('end_date',''))")
+            echo "end=$ed" >> "$GITHUB_OUTPUT"
             echo "eval=$ev" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "17 13 * * 1-5" ]; then
             m=in; pm=60
@@ -80,6 +82,7 @@ jobs:
           TD_CREDITS_PER_MIN: "360"
           DUMP_UNTAGGED: ${{ steps.pick.outputs.dump || '0' }}
           SETUP_EVAL: ${{ steps.pick.outputs.eval || '0' }}
+          END_DATE: ${{ steps.pick.outputs.end || '' }}
         run: |
           set -e
           if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
