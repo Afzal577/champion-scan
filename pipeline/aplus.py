@@ -15,7 +15,8 @@ Hard rules (all must pass to be listed):
   3 trend intact        close above the SMA 150, no more than 2% under the SMA 50
   4 on the SMA 20       close within 1 daily range of the SMA 20, 1-4 daily ranges under the 60-day high
   5 no big red candle   in the last 3 bars (range over 1.5x normal)
-  6 volume footprint    money flow up 1.5x, or 4 accumulation days, or an 8x up/gap day (6 months);
+  6 volume footprint    money flow up 1.5x, or 4 accumulation days, or an 8x up/gap day, in the last
+                        6 months or over the prior advance + base (from the low before the base start);
                         a stock that passes 1-5 but not 6 is listed as Not A+ ("no volume footprint")
 Then a 0-100 rating against his examples:  1 A+ candidate   2 Possible   3 Not A+
 Market / index conditions are deliberately ignored.
@@ -229,6 +230,27 @@ def _pattern(c, p0, b, rp):
     return 0.0
 
 
+def _foot_run(f, b, p0, look=120, pre=100):
+    """Volume footprint over the prior advance and the base: from the lowest low in the 120 bars before the
+    base start up to b (the fixed 6-month window can miss a big-volume advance that began earlier, e.g.
+    APOLLO Apr-May 2026). Money flow here: that stretch vs the 100 bars before it. Returns (mf, acc, big, ok)."""
+    o, h, l, c, v = (f[k] for k in ("o", "h", "l", "c", "v"))
+    s0 = max(0, p0 - look)
+    a0 = s0 + int(np.argmin(l[s0:p0 + 1]))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sp = v / f["va"]
+        up = (c >= f["pc"]) | (o > _shift(h))
+        upper = (c - l) >= 0.5 * np.maximum(h - l, 1e-12)
+    w = slice(a0, b + 1)
+    acc = int(np.sum((sp[w] >= FOOT["acc_x"]) & up[w] & upper[w]))
+    big = float(np.nanmax(np.where(up[w] & np.isfinite(sp[w]), sp[w], 0.0)))
+    val = c * v
+    old = val[max(0, a0 - pre):a0]
+    mf = float(val[w].mean() / old.mean()) if len(old) >= 30 and old.mean() > 0 else np.nan
+    ok = (np.nan_to_num(mf) >= FOOT["mf"]) or acc >= FOOT["acc"] or big >= FOOT["big"]
+    return mf, acc, big, ok
+
+
 def score(f, b, p0=None, detail=False):
     """Rating 0-100 and reason flags for a candidate on bar b, base starting at p0 (detail: each part's 0-1)."""
     o, h, l, c, v, s150, atr = (f[k] for k in ("o", "h", "l", "c", "v", "s150", "atr"))
@@ -275,8 +297,11 @@ def score(f, b, p0=None, detail=False):
         add(1.0, 0.8)
         add(0.5, 0.5)
     # volume footprint strength (the hard rule needs any one of the three)
-    fs = max(_lin(np.nan_to_num(f["mf"][b]), 1.0, 2.5), _lin(f["acc"][b], 2, 7), _lin(f["big"][b], 4, 15))
-    add(1.5, fs if f["foot"][b] else min(fs, 0.2), 3, 17, lo=0.21, hi=0.75)
+    mf2, acc2, big2, ok2 = _foot_run(f, b, p0)
+    fs = max(_lin(np.nan_to_num(f["mf"][b]), 1.0, 2.5), _lin(f["acc"][b], 2, 7), _lin(f["big"][b], 4, 15),
+             _lin(np.nan_to_num(mf2), 1.0, 2.5), _lin(acc2, 2, 7), _lin(big2, 4, 15))
+    foot = bool(f["foot"][b]) or ok2
+    add(1.5, fs if foot else min(fs, 0.2), 3, 17, lo=0.21, hi=0.75)
     # the base, from its start
     add(1.0, _pattern(c, p0, b, rp), 4, None, hi=0.7)
     r10 = h[b - 9:b + 1].max() / l[b - 9:b + 1].min() - 1
@@ -290,6 +315,8 @@ def score(f, b, p0=None, detail=False):
     add(0.5, 1.0 if strong.any() else 0.0)
     tw = sum(w for w, _ in parts)
     sc = int(round(100 * sum(w * s for w, s in parts) / tw))
+    if not foot:
+        bits |= 1 << 31                                       # internal: no footprint in either window
     if detail:
         return sc, bits, {nm: s for nm, (w, s) in zip(names, parts)}
     return sc, bits
@@ -303,7 +330,8 @@ def rate(f, b, detail=False):
         return None
     r = score(f, b, p0, detail)
     sc, bits = r[0], r[1]
-    lb = label(sc) if f["foot"][b] else 3
+    lb = label(sc) if not bits >> 31 & 1 else 3
+    bits &= ~(1 << 31)
     return (lb, sc, bits) + ((r[2], p0) if detail else ())
 
 
