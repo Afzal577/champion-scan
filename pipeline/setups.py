@@ -88,7 +88,16 @@ def features(o, h, l, c, v):
             "paused": c / _roll(c, 10, np.max) - 1,
             "adr10": _shift(_sma((h - l) / c, 10)),
             "crng20": _shift(_roll(c, 20, np.max) / _roll(c, 20, np.min) - 1),
+            "tight15": _shift(_roll(c, 15, np.max) / _roll(c, 15, np.min) - 1),   # closes of the 15 bars before
+            "ext20": c / s20 - 1,
+            "slope20": s30 / _shift(s30, 20) - 1,
+            "hi52": c / _roll(h, 252, np.max) - 1,
+            "up52": c / _roll(l, 252, np.min) - 1,
+            "s200": c / _sma(c, 200) - 1,
+            "hi20": c / _shift(_roll(h, 20, np.max)) - 1,
         }
+        f["tightN"] = f["tight15"] / f["adr10"]    # base tightness in units of the stock's own daily range
+        f["extN"] = f["ext20"] / f["adr10"]        # distance above the SMA 20, same units
     return f
 
 
@@ -141,6 +150,8 @@ def classify(o, h, l, c, v, p=P, f=None):
 
 
 # ---------------------------------------------------------------- review sheet (Afzal marks ★ / ✕)
+SIGFEAT = []      # trait values of every signal in CANDIDATES (for testing rule changes against feedback)
+TEST_KEYS = ("tight15", "crng20", "ext20", "slope20", "adv", "up52", "s200", "hi52", "hi20", "vol20", "chg", "tightN", "extN", "adr10")
 CANDIDATES = []   # filled by run(): (symbol, day, "signal" | "near:<rule>") for stocks shown that day
 
 # each rule: (name, feature, pass test, "near" test). A near-miss passes every rule or is near on it,
@@ -225,7 +236,7 @@ def run(prices, days, syms, snaps):
         shown[t, x["i"]] = True
     ever = np.flatnonzero(shown.any(0))
     per_stock = {}
-    CANDIDATES.clear()
+    CANDIDATES.clear(); SIGFEAT.clear()
     g = [[] for _ in range(T)]
     for j in ever:
         pr = prices.get(syms[j])
@@ -243,6 +254,7 @@ def run(prices, days, syms, snaps):
             b = kc[t]
             if code[b] == SIGNAL:
                 CANDIDATES.append((syms[j], days[t], "signal"))
+                SIGFEAT.append({k: float(f[k][b]) for k in TEST_KEYS})
             elif nm_rule[b]:
                 CANDIDATES.append((syms[j], days[t], "near:" + nm_rule[b]))
         for t in np.flatnonzero(ok & (code[kc] > 0)):
@@ -449,7 +461,7 @@ def feedback_report(prices, review, fb, log):
                 "s200": c[b] / np.mean(c[max(0, b - 199):b + 1]) - 1,
             }
         row = {k: float(f[k][b]) for k in ("chg", "cpos", "body", "touch20", "touch30", "vol20", "ribbon", "s30slope",
-                                          "above10", "adv", "nearhi", "adr10", "crng20", "pause")}
+                                          "above10", "adv", "nearhi", "adr10", "crng20", "pause", "tightN", "extN")}
         row.update({k: float(x) for k, x in ext.items()})
         row["_m"] = marks.get((sym, day), "blank")
         row["_k"] = kind
@@ -469,3 +481,42 @@ def feedback_report(prices, review, fb, log):
         log(f"  {k}: " + " | ".join(parts))
     for r in groups["star"] + groups["blank"]:
         log(f"  kept: {r['_s']} ({r['_m']})")
+    # candidate extra rules: how many kept / rejected charts pass, and how many signals a day remain
+    tests = {
+        "tight15<=0.10": lambda r: r["tight15"] <= 0.10,
+        "tight15<=0.12": lambda r: r["tight15"] <= 0.12,
+        "crng20<=0.14": lambda r: r["crng20"] <= 0.14,
+        "ext20<=0.08": lambda r: r["ext20"] <= 0.08,
+        "slope20>=0.10": lambda r: r["slope20"] >= 0.10,
+        "adv>=0.60": lambda r: r["adv"] >= 0.60,
+        "s200>=0.25": lambda r: r["s200"] >= 0.25,
+        "hi52>=-0.10": lambda r: r["hi52"] >= -0.10,
+        "hi20<=0.01": lambda r: r["hi20"] <= 0.01,
+        "tightN<=2.5": lambda r: r["tightN"] <= 2.5,
+        "tightN<=3.0": lambda r: r["tightN"] <= 3.0,
+        "extN<=2.0": lambda r: r["extN"] <= 2.0,
+        "F tightN<=2.5 & extN<=2.0": lambda r: r["tightN"] <= 2.5 and r["extN"] <= 2.0,
+        "G F & slope20>=0.10": lambda r: r["tightN"] <= 2.5 and r["extN"] <= 2.0 and r["slope20"] >= 0.10,
+        "H tightN<=3 & slope20>=0.10 & s200>=0.25": lambda r: r["tightN"] <= 3.0 and r["slope20"] >= 0.10 and r["s200"] >= 0.25,
+        "hi52>=-0.05": lambda r: r["hi52"] >= -0.05,
+        "up52>=0.80": lambda r: r["up52"] >= 0.80,
+        "s200>=0.30": lambda r: r["s200"] >= 0.30,
+        "J hi52>=-0.05 & s200>=0.30": lambda r: r["hi52"] >= -0.05 and r["s200"] >= 0.30,
+        "K J & up52>=0.80": lambda r: r["hi52"] >= -0.05 and r["s200"] >= 0.30 and r["up52"] >= 0.80,
+        "L hi52>=-0.10 & s200>=0.35 & up52>=0.80": lambda r: r["hi52"] >= -0.10 and r["s200"] >= 0.35 and r["up52"] >= 0.80,
+        "M K & slope20>=0.10": lambda r: r["hi52"] >= -0.05 and r["s200"] >= 0.30 and r["up52"] >= 0.80 and r["slope20"] >= 0.10,
+        "A tight15<=0.12 & ext20<=0.08": lambda r: r["tight15"] <= 0.12 and r["ext20"] <= 0.08,
+        "B A & slope20>=0.10": lambda r: r["tight15"] <= 0.12 and r["ext20"] <= 0.08 and r["slope20"] >= 0.10,
+        "C B & s200>=0.25": lambda r: r["tight15"] <= 0.12 and r["ext20"] <= 0.08 and r["slope20"] >= 0.10 and r["s200"] >= 0.25,
+        "D tight15<=0.10 & slope20>=0.10 & hi52>=-0.10": lambda r: r["tight15"] <= 0.10 and r["slope20"] >= 0.10 and r["hi52"] >= -0.10,
+        "E crng20<=0.14 & ext20<=0.08 & adv>=0.60": lambda r: r["crng20"] <= 0.14 and r["ext20"] <= 0.08 and r["adv"] >= 0.60,
+    }
+    ndays = len({c[1] for c in CANDIDATES if c[2] == "signal"}) or 1
+    for name, fn in tests.items():
+        safe = lambda r: bool(fn(r)) if all(np.isfinite(r.get(k, np.nan)) for k in TEST_KEYS if k in r) else False
+        kp = sum(1 for r in groups["star"] + groups["blank"] if safe(r))
+        rj = sum(1 for r in groups["x"] if safe(r) and r["_k"] == "signal")
+        nrj = sum(1 for r in groups["x"] if r["_k"] == "signal")
+        left = sum(1 for x in SIGFEAT if safe(x))
+        log(f"  test {name}: kept {kp}/{len(groups['star']) + len(groups['blank'])} pass, rejected signals {rj}/{nrj} pass, "
+            f"signals kept {left}/{len(SIGFEAT)} ({left / max(len(SIGFEAT), 1) * 100:.0f}%)")
