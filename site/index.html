@@ -240,6 +240,7 @@
   .qbar .grow { flex: 1; }
   .rvintro + .rvintro { margin-top: 14px; }
   .cmpbtn { margin-left: auto; font-size: 13px; padding: 5px 12px; }
+  .rstog { display: none; }
   .mmark { align-items: center; gap: 8px; }
   .mkbtn { font-size: 13px; padding: 5px 12px; }
   .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
@@ -563,7 +564,15 @@
     #cmp .rvpos { white-space: nowrap; }
     #cmp #cmpReveal { padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
     .mfoot .cmpbtn { order: 2; margin-left: 0; font-size: 12px; padding: 5px 10px; white-space: nowrap; }
-    .mmark .mkbtn { font-size: 12px; padding: 5px 10px; }
+    .mmark .mkbtn { font-size: 12px; padding: 4px 10px; }
+    /* phone chart: small box (RS on request), no themes / related rows, compact marks row -> bigger chart */
+    .rstog { display: inline-block; white-space: nowrap; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+    .mbar:not(.rson) .mrs, .mbar:not(.rson) .mth, .mbar:not(.rson) .crsw { display: none !important; }
+    .mbar:not(.rson) { grid-template-columns: auto !important; }
+    .mbar .mleg { font-size: 10.5px !important; }
+    #mtags, #mrel { display: none !important; }
+    .mmark { padding: 4px 12px !important; min-height: 0; }
+    .mmark .lab { display: none; }
     .mfoot .cmpw { display: none; }
     .mmark .mknote { display: none; }
     .nextarrow { right: 58px; width: 36px; height: 36px; }
@@ -1168,6 +1177,7 @@
   // Marks on Setup charts (per market, per day, saved on this device; sent to Claude with Copy):
   // 1 = valid setup (his list of good setups; outcomes tracked), -1 = very poor (teaches the scan what to drop)
   S.qMode = store.get("mp.qMode") === "se" ? "se" : "su";
+  S.phRs = store.get("mp.phRs") === "1";      // phone chart: RS figures hidden unless he opens them
   const mkKey = () => `mp.mk.${S.market}`;
   const mkLoad = () => { try { return JSON.parse(store.get(mkKey()) || "{}"); } catch (e) { return {}; } };
   const mkGet = (day, sym) => ((mkLoad()[day] || {})[sym]) || 0;
@@ -1764,7 +1774,9 @@
 
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
   // default view: from the 1st of the month 13 months back (on 3 Dec 2026: from 1 Nov 2025) to the last candle
+  const PHONE_BARS = 193;   // phone default: as many candles as from 1 Mar 2026 to 3 Dec 2026 (his choice, 4 Dec 2026)
   const zoomBars = (k) => {
+    if (innerWidth < 700) return PHONE_BARS;
     const e = k.asIdx ?? k.t.length - 1;
     if (e < 0) return 0;
     const d = new Date(k.t[e] * 86400000), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 13, 1) / 86400000;
@@ -1929,11 +1941,13 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span></div>
+      <div class="mid"><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide the RS figures">RS ${S.phRs ? "▴" : "▾"}</button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
+    $("mbar").classList.toggle("rson", !!S.phRs);
+    $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "RS " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
     const ts = stockThemes(d, s);
