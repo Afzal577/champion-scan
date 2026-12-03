@@ -684,6 +684,21 @@ def load_theme_defs(market):
              "members": [(m[0], m[1], m[2], int(m[3])) for m in t["members"]]} for t in data["themes"]]
 
 
+def load_aplus_examples():
+    """Afzal's A+ example charts (bars up to his marked day, prices rescaled) for the page's Compare view.
+    Source: data/aplus_examples.sealed.json (encrypted) or a plain local copy for testing."""
+    plain = os.path.join(ROOT, "data", "aplus_examples.json")
+    sealed = os.path.join(ROOT, "data", "aplus_examples.sealed.json")
+    try:
+        if os.path.exists(plain):
+            return json.load(open(plain))
+        if os.path.exists(sealed):
+            return unseal(sealed, ensure_theme_key()) or []
+    except Exception as e:
+        log(f"Could not open the A+ examples: {e}")
+    return []
+
+
 def match_themes(market, rows, stocks):
     """Attach theme memberships to rated stocks. Returns the theme list for the page."""
     defs = load_theme_defs(market)
@@ -1007,6 +1022,7 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
+        "aex": load_aplus_examples(),
         "review": {"id": review["id"], "kind": review.get("kind", "mark"), "items": [x[:2] for x in review["items"]]} if review else None,
         "reviewPrev": {"id": review_prev["id"], "kind": "mark", "items": [x[:2] for x in review_prev["items"]]} if review_prev else None,
         "hist": {"from": days[0], "to": days[-1]} if days else None,

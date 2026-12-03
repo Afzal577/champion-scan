@@ -6,5 +6,7 @@ __pycache__/
 # theme data is committed only in sealed (encrypted) form
 data/themes_*.json
 !data/themes_*.sealed.json
+# Afzal's A+ example charts: sealed only
+data/aplus_examples.json
 tools/*raw*
 .private/

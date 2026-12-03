@@ -239,6 +239,14 @@
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
   .qbar .grow { flex: 1; }
   .rvintro + .rvintro { margin-top: 14px; }
+  .cmpbtn { margin-left: auto; font-size: 13px; padding: 5px 12px; }
+  .cmpbtn + a { margin-left: 12px !important; }
+  #cmp .cmppick { width: auto; padding: 0 22px; font-size: 16px; font-weight: 700; }
+  #cmp .cmppick.on { background: #FFF4D6; border-color: #E3A008; color: #8A6100; }
+  #cmp .rvtally { font-weight: 600; }
+  #cmp .rvtally.hit { color: #C9363E; } #cmp .rvtally.miss { color: #1E7A3C; }
+  .cmplabel { position: absolute; top: 10px; left: 12px; z-index: 3; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-weight: 700; color: var(--blue-d); }
+  #cmpChart { position: relative; }
   .qscore { display: inline-block; min-width: 30px; padding: 1px 7px; border-radius: 7px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
   .qscore.q1 { background: #E3F4E8; color: #1E7A3C; } .qscore.q2 { background: #FFF4D6; color: #8A6100; } .qscore.q3 { background: var(--tint); color: var(--mute); }
   html.dark .qscore.q1 { background: #133A22; color: #7FD69A; } html.dark .qscore.q2 { background: #3A2F10; color: #F0C75E; }
@@ -546,7 +554,14 @@
     .mfnav span { font-size: 12px; color: var(--mute); min-width: 44px; text-align: center; }
     .mfoot { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important; flex-wrap: nowrap !important; }
     .mfoot a { order: 1; margin-left: 0 !important; margin-right: auto !important; width: auto !important; font-size: 12px !important; }
-    .mfoot .mfnav { order: 2; margin-left: auto; }
+    .mfoot .mfnav { order: 3; margin-left: auto; }
+    .mfoot .tvo { display: none; }
+    .mfoot a { white-space: nowrap; }
+    #cmp .rvpos { white-space: nowrap; }
+    #cmp .rvtally { font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+    #cmp .rvtop .grow { display: none; }
+    #cmp #cmpReveal { padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+    .mfoot .cmpbtn { order: 2; margin-left: 0; font-size: 12px; padding: 5px 10px; white-space: nowrap; }
     .nextarrow { right: 58px; width: 36px; height: 36px; }
     .wrap { padding: 12px 12px 40px; }
     header.top .logo { height: 26px; }
@@ -653,6 +668,21 @@
   <div class="rvdone" id="rvDone" hidden><div class="rvdonebox"><b>That was the last chart.</b><p>Submit shows your marks as text to copy into our chat.</p>
     <button class="primary" id="rvDoneSub" type="button">Submit</button> <button class="ghost" type="button">Keep reviewing</button></div></div>
 </div>
+<div id="cmp" class="rv" role="dialog" aria-modal="true" hidden>
+  <div class="rvtop">
+    <button class="rvx" id="cmpClose" type="button" aria-label="Close">×</button>
+    <span class="rvpos" id="cmpPos"></span>
+    <span class="rvtally" id="cmpMsg"></span>
+    <span class="grow"></span>
+    <button class="ghost" id="cmpReveal" type="button">Reveal</button>
+  </div>
+  <div class="rvchartfull" id="cmpChart"></div>
+  <div class="rvbot">
+    <button class="rvnav" id="cmpPrev" type="button" aria-label="Previous chart">‹</button>
+    <button class="rvmk cmppick" id="cmpPick" type="button" title="Mark the chart you think is your stock">This one?</button>
+    <button class="rvnav" id="cmpNext" type="button" aria-label="Next chart">›</button>
+  </div>
+</div>
 <div id="modal" role="dialog" aria-modal="true">
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
@@ -667,7 +697,8 @@
       <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
-      <a id="tvlink" target="_blank" rel="noopener">Open in TradingView ↗</a>
+      <button class="ghost cmpbtn" id="cmpBtn" type="button" title="Hide this chart among your A+ examples and see if it blends in">Compare with A+</button>
+      <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
     </div>
   </div>
 </div>
@@ -1250,12 +1281,16 @@
     const lim = Math.round(Date.parse(it.day + "T00:00:00Z") / 86400000);
     let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
     if (i < 0) { box.innerHTML = `<div class="empty">Chart not available, use › to skip</div>`; return; }
+    RV.ch = blindChart(box, k, i, false);
+  }
+  // Candles with the SMA 20/30/50/150 only: no name, price, dates or volume. Ends on bar i (green arrow).
+  function blindChart(box, k, i, zoom) {
     const s20 = smaArr(k.c, 20), s30 = smaArr(k.c, SMA_LEN), s50 = smaArr(k.c, 50), s150 = smaArr(k.c, 150);
-    const bars = innerWidth < 700 ? 110 : 180, a = Math.max(0, i - bars + 1);
+    const bars = innerWidth < 700 ? 110 : 180, a = Math.max(0, zoom ? 0 : i - bars + 1);
     const LC = window.LightweightCharts;
-    box.innerHTML = "";
+    box.querySelectorAll(":scope > :not(.cmplabel)").forEach((x) => x.remove());
     const ch = LC.createChart(box, {
-      autoSize: true, handleScroll: false, handleScale: false,
+      autoSize: true, handleScroll: zoom, handleScale: zoom,
       layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: "transparent", fontSize: 1 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: false, mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.06, bottom: 0.06 } },
@@ -1272,9 +1307,67 @@
       ln.setData(R.filter((j) => arr[j] != null).map((j) => ({ time: tm(j), value: arr[j] })));
     }
     cs.setMarkers([{ time: tm(i), position: "belowBar", color: "#2E7D32", shape: "arrowUp", size: 2 }]);
-    ch.timeScale().setVisibleLogicalRange({ from: -0.5, to: R.length - 1 + 6 });
-    RV.ch = ch;
+    const shown = Math.min(bars, R.length);
+    ch.timeScale().setVisibleLogicalRange({ from: R.length - shown - 0.5, to: R.length - 1 + 6 });
+    return ch;
   }
+
+  // ---------------------------------------------------------------- compare with A+ examples (blind)
+  // The open stock is hidden at a random place among Afzal's A+ example charts, all drawn the same way.
+  const CMP = { list: [], i: 0, ch: null, seq: 0, pick: -1, shown: false, sym: "", k: null, end: 0 };
+  async function cmpOpen(s) {
+    const ex = (S.data[S.market] || {}).aex || [];
+    if (!ex.length) return;
+    let k;
+    try { [k] = await Promise.all([loadCandles(S.market, s.s), loadLib()]); } catch (e) { alert("This chart isn't available."); return; }
+    let end = k.t.length - 1;
+    if (S.asOf && !S.showNext) { const lim = Math.round(Date.parse(S.asOf + "T00:00:00Z") / 86400000); while (end > 0 && k.t[end] > lim) end--; }
+    const items = ex.map((e) => ({ k: e, end: e.t.length - 1, me: false }));
+    items.push({ k, end, me: true });
+    for (let j = items.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [items[j], items[r]] = [items[r], items[j]]; }
+    Object.assign(CMP, { list: items, i: 0, pick: -1, shown: false, sym: s.s });
+    $("cmp").hidden = false;
+    cmpShow();
+  }
+  function cmpPaint() {
+    const n = CMP.list.length, me = CMP.list.findIndex((x) => x.me);
+    $("cmpPos").textContent = `${CMP.i + 1} / ${n}`;
+    $("cmpPick").classList.toggle("on", CMP.pick === CMP.i);
+    $("cmpPick").textContent = CMP.pick === CMP.i ? "Picked" : "This one?";
+    $("cmpPick").hidden = CMP.shown;
+    $("cmpPrev").disabled = CMP.i === 0; $("cmpNext").disabled = CMP.i === n - 1;
+    const m = $("cmpMsg");
+    m.className = "rvtally";
+    if (!CMP.shown) m.textContent = CMP.pick >= 0 ? `Your pick: #${CMP.pick + 1}` : "Spot your stock";
+    else if (CMP.pick < 0) m.textContent = `Your stock was #${me + 1}`;
+    else if (CMP.pick === me) { m.textContent = `Spotted: it stood out (#${me + 1})`; m.classList.add("hit"); }
+    else { m.textContent = `Blended in (#${me + 1})`; m.classList.add("miss"); }
+    $("cmpReveal").textContent = CMP.shown ? "Shuffle again" : "Reveal";
+  }
+  function cmpShow() {
+    const it = CMP.list[CMP.i], box = $("cmpChart");
+    cmpPaint();
+    if (CMP.ch) { CMP.ch.remove(); CMP.ch = null; }
+    box.innerHTML = CMP.shown && it.me ? `<span class="cmplabel">${esc(CMP.sym)}</span>` : "";
+    CMP.ch = blindChart(box, it.k, it.end, true);
+  }
+  function cmpStep(dir) { const j = CMP.i + dir; if (j < 0 || j >= CMP.list.length) return; CMP.i = j; cmpShow(); }
+  function cmpClose() { $("cmp").hidden = true; if (CMP.ch) { CMP.ch.remove(); CMP.ch = null; } }
+  $("cmpPrev").addEventListener("click", () => cmpStep(-1));
+  $("cmpNext").addEventListener("click", () => cmpStep(1));
+  $("cmpClose").addEventListener("click", cmpClose);
+  $("cmpPick").addEventListener("click", () => { CMP.pick = CMP.pick === CMP.i ? -1 : CMP.i; cmpPaint(); });
+  $("cmpReveal").addEventListener("click", () => {
+    if (CMP.shown) { const s = (S.cur && S.cur.stocks || []).find((x) => x.s === CMP.sym); cmpClose(); if (s) cmpOpen(s); return; }
+    CMP.shown = true; CMP.i = CMP.list.findIndex((x) => x.me); cmpShow();
+  });
+  $("cmpBtn").addEventListener("click", () => { if (S.chartStock) cmpOpen(S.chartStock); });
+  document.addEventListener("keydown", (e) => {
+    if ($("cmp").hidden) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); e.stopImmediatePropagation(); cmpStep(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); cmpStep(-1); }
+    else if (e.key === "Escape") { e.stopImmediatePropagation(); cmpClose(); }
+  }, true);
   function rvStep(dir) {
     const n = RV.d.review.items.length, j = RV.i + dir;
     if (j < 0) return;
@@ -1778,6 +1871,7 @@
       ? rel.map((r) => `<button data-s="${esc(r.o.s)}" title="${esc(r.o.n)} · ${esc(r.why || "")}">${esc(r.o.s)}<span class="rsx">${r.o.r3 ?? "·"}</span><span class="why">${esc(r.why || "")}</span></button>`).join("")
       : `<span class="none">No related stocks found</span>`);
     $("tvlink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s))}`;
+    $("cmpBtn").hidden = !((S.data[S.market] || {}).aex || []).length;
     if (!$("modal").classList.contains("open")) {
       $("modal").classList.add("open");
       document.body.style.overflow = "hidden";
