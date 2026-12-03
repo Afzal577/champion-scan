@@ -1140,7 +1140,7 @@
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
         ${copyBtn(rows.length)}
-        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${S.data[S.market].review.kind === "aplus" ? "A+ review" : "Review sheet"} ›</button>` : ""}
+        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${["aplus", "aplist"].includes(S.data[S.market].review.kind) ? "A+ review" : "Review sheet"} ›</button>` : ""}
       </div>
       <p class="qnote">${esc(L[3])}</p>
       ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">The A+ list arrives with the next update of this market.</div></div>`}`;
@@ -1157,7 +1157,7 @@
   const rvLoad = (d) => { try { return JSON.parse(store.get(rvKey(d)) || "{}"); } catch (e) { return {}; } };
   const rvSave = (d, m) => store.set(rvKey(d), JSON.stringify(m));
   const RV = { d: null, i: 0, ch: null, seq: 0 };
-  const rvAp = (d) => d.review.kind === "aplus";              // A+ sheet: one mark only, blank = not A+
+  const rvAp = (d) => d.review.kind === "aplus" || d.review.kind === "aplist";              // A+ sheet: one mark only, blank = not A+
   const rvSeen = (d) => Number(store.get(rvKey(d) + ".seen")) || 0;   // charts viewed so far (A+ sheet)
   const rvAt = (d) => Number(store.get(rvKey(d) + ".at")) || 0;       // where he left off
   const rvItems = (d) => d.review.items.map(([sym, day], i) => ({ i, sym, day, key: sym + "|" + day }));
@@ -1198,7 +1198,9 @@
     $("view").innerHTML = `
       <div class="card narrow rvintro">
         <h3>A+ review · ${S.market === "in" ? "India" : "US"}</h3>
-        <p>${c.n} setups the scan found since 2022, picked at random and shown in random order, one at a time and full screen. Each chart ends on the signal day (green arrow), with nothing after it: only the candles and the SMA 20 / 30, no name, price or dates. The last few months are left out so every setup has a known outcome.</p>
+        <p>${d.review.kind === "aplist"
+          ? `${c.n} past entries from the A+ list, a mix of everything it finds, in random order, one at a time and full screen. Each chart ends on the day the stock was on the list (green arrow), with nothing after it: candles and the SMA 20 (yellow), 30 (orange), 50 (blue) and 150 (purple), no name, price, dates or my rating. The last few months are left out so every setup has a known outcome.`
+          : `${c.n} setups the scan found since 2022, picked at random and shown in random order, one at a time and full screen. Each chart ends on the signal day (green arrow), with nothing after it: only the candles and the SMA 20 / 30, no name, price or dates. The last few months are left out so every setup has a known outcome.`}</p>
         <p>Tap <b>A+</b> when it's an A+ setup for you, otherwise just <b>›</b> (or swipe) to the next. Marks and your place are saved on this device, so you can stop and continue later. <b>Submit</b> gives you the marks as text to copy into our chat; you can send part-way through too.</p>
         <p class="rvcount"><span class="st">A+ ${c.st}</span> &nbsp; · seen ${c.seen} of ${c.n}</p>
         <div class="rvbtns">
@@ -1248,7 +1250,7 @@
     const lim = Math.round(Date.parse(it.day + "T00:00:00Z") / 86400000);
     let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
     if (i < 0) { box.innerHTML = `<div class="empty">Chart not available, use › to skip</div>`; return; }
-    const s20 = smaArr(k.c, 20), s30 = smaArr(k.c, SMA_LEN);
+    const s20 = smaArr(k.c, 20), s30 = smaArr(k.c, SMA_LEN), s50 = smaArr(k.c, 50), s150 = smaArr(k.c, 150);
     const bars = innerWidth < 700 ? 110 : 180, a = Math.max(0, i - bars + 1);
     const LC = window.LightweightCharts;
     box.innerHTML = "";
@@ -1265,7 +1267,7 @@
     for (let j = a; j <= i; j++) R.push(j);
     const cs = ch.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false });
     cs.setData(R.map((j) => ({ time: tm(j), open: k.o[j], high: k.h[j], low: k.l[j], close: k.c[j] })));
-    for (const [arr, col] of [[s20, SMA20_COLOR], [s30, SMA_COLOR]]) {
+    for (const [arr, col] of [[s20, SMA20_COLOR], [s30, SMA_COLOR], [s50, "#1565C0"], [s150, "#7B1FA2"]]) {
       const ln = ch.addLineSeries({ color: col, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
       ln.setData(R.filter((j) => arr[j] != null).map((j) => ({ time: tm(j), value: arr[j] })));
     }

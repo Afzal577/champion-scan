@@ -934,9 +934,22 @@ def main():
         import aplus
         setup_now, astats = aplus.run(prices, days, hsyms, snaps) if days else ({}, None)
         review = load_review(args.market) if days else None
-        review_prev = load_prev_review(args.market) if days else None
+        if review and review.get("kind") != "aplist":     # earlier sheets belong to the retired setup
+            review = None
+        if astats and not review:
+            items = aplus.review_sample(astats, days)
+            if items:
+                review = {"id": f"{args.market}-list-{latest}", "kind": "aplist", "made": latest, "items": items}
+                save_review(args.market, review)
+        review_prev = None
         if astats:
             aplus.report(astats, days, args.market, log, setup_now)
+            fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
+            if review and os.path.exists(fbp):
+                aplus.feedback_report(astats, review, json.load(open(fbp)), log)
+            if review:
+                mix = {k: sum(1 for x in review["items"] if x[2].startswith(f"{k}:")) for k in (1, 2, 3)}
+                log(f"Review sheet {review['id']}: {len(review['items'])} charts (my A+ {mix[1]}, Possible {mix[2]}, Not A+ {mix[3]})")
         cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
         log(f"A+ scan on {latest}: {cnt[1]} A+, {cnt[2]} Possible, {cnt[3]} Not A+")
     except Exception as e:  # never stop the update for this

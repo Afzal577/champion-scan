@@ -129,11 +129,15 @@ def _legs(C, a, thr=1.5):
     return piv
 
 
-def score(f, b):
-    """Rating 0-100 and reason flags for a candidate on bar b."""
+def score(f, b, detail=False):
+    """Rating 0-100 and reason flags for a candidate on bar b (detail: also each part's 0-1 score)."""
     o, h, l, c, v, s20, s30, s50, s150, atr = (f[k] for k in ("o", "h", "l", "c", "v", "s20", "s30", "s50", "s150", "atr"))
     a = atr[b]
     parts, bits = [], 0
+
+    names = ["prior move", "9-12 month strength", "SMA 150 rising", "on the averages", "averages bunched",
+             "quiet last candle", "last red 3+ days back", "below that red candle's high", "volume on rallies vs pullbacks",
+             "range tightening", "higher lows", "strong green candle with volume", "few wicks"]
 
     def add(w, s, pos=None, neg=None, lo=0.34, hi=0.75):
         nonlocal bits
@@ -195,7 +199,10 @@ def score(f, b):
     add(0.5, 1.0 if strong.any() else 0.0)
     add(0.3, _lin(np.mean(np.abs(C - O) / rng < 0.35), 0.5, 0.3), None, 21, lo=0.2)
     tw = sum(w for w, _ in parts)
-    return int(round(100 * sum(w * s for w, s in parts) / tw)), bits
+    sc = int(round(100 * sum(w * s for w, s in parts) / tw))
+    if detail:
+        return sc, bits, {nm: s for nm, (w, s) in zip(names, parts)}
+    return sc, bits
 
 
 def label(sc):
@@ -203,16 +210,17 @@ def label(sc):
 
 
 def trade(f, b, wait=3, cap=250):
-    """Entry: within `wait` days, a move above the scanned candle's high (filled at that high, or the open
-    if it gaps over). Stop: the lowest low of the 10 days up to the scanned candle (filled at the stop, or the
-    open if it gaps under). Exit: first close below the SMA 30 (Afzal's first exit rule). Ratios only."""
+    """Entry: within `wait` days, a move above the previous candle's high (filled at that high, or the open
+    if it gaps over). Stop: the low of the candle before the entry (filled at the stop, or the open if it gaps
+    under). Exit: first close below the SMA 30 (Afzal's first exit rule). Ratios only."""
     o, h, l, c, s30 = f["o"], f["h"], f["l"], f["c"], f["s30"]
     n = len(c)
-    trig = h[b]
-    stop = l[b - 9:b + 1].min()
     for e in range(b + 1, min(b + 1 + wait, n)):
+        trig, stop = h[e - 1], l[e - 1]
         if h[e] > trig:
             px = max(o[e], trig)
+            if px <= stop:
+                return None
             if l[e] <= stop:      # stopped the same day
                 return dict(ret=stop / px - 1, r=-1.0, held=0, risk=1 - stop / px)
             for k in range(e + 1, min(e + cap, n)):
@@ -222,7 +230,7 @@ def trade(f, b, wait=3, cap=250):
                 if np.isfinite(s30[k]) and c[k] < s30[k]:
                     return dict(ret=c[k] / px - 1, r=(c[k] / px - 1) / (1 - stop / px), held=k - e, risk=1 - stop / px)
             return None   # still open
-        if l[e] < stop:
+        if l[e] < l[b] * 0.97:
             return None   # broke down before triggering
     return None
 
@@ -271,7 +279,7 @@ def run(prices, days, syms, snaps):
     for t in range(T):
         snaps[t]["g"] = g[t]
     latest = {syms[j]: (lb, sc, bits) for j, lb, sc, bits in (g[-1] if T else [])}
-    return latest, dict(g=g, trades=trades, base=base, feats=feats)
+    return latest, dict(g=g, trades=trades, base=base, feats=feats, syms=syms)
 
 
 def _summ(rows):
@@ -322,3 +330,73 @@ def report(stats, days, market, log, latest=None):
     if latest:
         aplus = sorted((sy for sy, v in latest.items() if v[0] == 1), key=lambda sy: -latest[sy][1])
         log(f"  A+ today ({len(aplus)}): {' '.join(aplus[:40])}")
+
+
+def review_sample(stats, days, per_label=50, fwd=60, seed=20261203):
+    """About 150 past list entries for Afzal to mark: one random day per episode (a run of list days of the same
+    stock with gaps of at most 5 days), 50 of each of my ratings, at most 2 per stock, random order, and only days
+    at least `fwd` trading days old so the outcome is known. Items: [symbol, day, "label:score"]."""
+    rng = np.random.default_rng(seed)
+    g, syms = stats["g"], stats["syms"]
+    T = len(days)
+    runs = {}
+    for t in range(max(0, T - 900), T - fwd):
+        for j, lb, sc, bits in g[t]:
+            runs.setdefault(j, []).append((t, lb, sc))
+    eps = {1: [], 2: [], 3: []}
+    for j, xs in runs.items():
+        cur = [xs[0]]
+        for x in xs[1:]:
+            if x[0] - cur[-1][0] <= 5:
+                cur.append(x)
+            else:
+                pick = cur[rng.integers(len(cur))]; eps[pick[1]].append((j, pick)); cur = [x]
+        pick = cur[rng.integers(len(cur))]; eps[pick[1]].append((j, pick))
+    out, per = [], {}
+    for lb in (1, 2, 3):
+        pool = eps[lb]
+        got = 0
+        for i in rng.permutation(len(pool)):
+            j, (t, _, sc) = pool[i]
+            if per.get(j, 0) >= 2:
+                continue
+            per[j] = per.get(j, 0) + 1
+            out.append([syms[j], days[t], f"{lb}:{sc}"])
+            got += 1
+            if got >= per_label:
+                break
+    return [out[i] for i in rng.permutation(len(out))]
+
+
+def feedback_report(stats, review, fb, log):
+    """Compare Afzal's A+ marks with my ratings: rating mix, trade outcomes, and each rating part."""
+    marks = {(x["s"], x["d"]) for x in fb.get("marked", []) if x.get("m") in ("A+", "star", 1)}
+    seen = int(fb.get("seen") or len(review["items"]))
+    rows = []
+    for sym, day, tag in review["items"][:seen]:
+        fd = stats["feats"].get(sym)
+        if not fd:
+            continue
+        f, d64 = fd
+        b = int(np.searchsorted(d64, np.datetime64(day)))
+        if b >= len(d64) or str(d64[b]) != day:
+            continue
+        sc, bits, parts = score(f, b, detail=True)
+        rows.append(dict(a=(sym, day) in marks, lb=int(tag.split(":")[0]), sc=sc, parts=parts, tr=trade(f, b), sym=sym, day=day))
+    A = [r for r in rows if r["a"]]
+    R = [r for r in rows if not r["a"]]
+    log(f"Feedback {review['id']}: his A+ {len(A)} of {len(rows)} seen")
+    for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+        k = sum(1 for r in rows if r["lb"] == lb); ka = sum(1 for r in A if r["lb"] == lb)
+        log(f"  my {name:8s}: {k} shown, he marked {ka} A+ ({ka / max(k, 1) * 100:.0f}%)")
+    if A and R:
+        log(f"  my score: his A+ median {np.median([r['sc'] for r in A]):.0f} | rest median {np.median([r['sc'] for r in R]):.0f}")
+        for nm in A[0]["parts"]:
+            va = np.array([r["parts"][nm] for r in A]); vr = np.array([r["parts"][nm] for r in R])
+            log(f"  part {nm:32s}: his A+ avg {va.mean():.2f} | rest avg {vr.mean():.2f} | diff {va.mean() - vr.mean():+.2f}")
+    log(f"  trades his A+ : {_summ([r['tr'] for r in A if r['tr']])}")
+    log(f"  trades the rest: {_summ([r['tr'] for r in R if r['tr']])}")
+    for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+        log(f"  trades my {name:8s}: {_summ([r['tr'] for r in rows if r['tr'] and r['lb'] == lb])}")
+    for r in A:
+        log(f"  his A+: {r['sym']} {r['day']} (my {r['sc']})")
