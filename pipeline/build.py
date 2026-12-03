@@ -76,6 +76,9 @@ HIST_START = "2022-01-01"   # first date for the "as of" view: needs a year of p
 HISTORY_BARS = 5000         # Twelve Data maximum; start_date decides the real length
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
+IDLE_REFRESH_DAYS = 7       # stocks far below the liquidity floor are downloaded only this often (Afzal, 3 Dec 2026)
+IDLE_VALUE = 0.3            # "far below": 50-day traded value under 30% of the rated floor ...
+IDLE_PRICE = 0.5            # ... or price under half the price floor
 
 # ----------------------------------------------------------------------------
 
@@ -462,6 +465,47 @@ def stock_check(market, stocks, prices, days, hsyms, snaps, cfg):
 
 
 SPLIT_CHECKS = {"us": [("NVDA", "2024-06-10"), ("AVGO", "2024-07-15")], "in": [("BAJFINANCE", "2025-06-16"), ("HDFCBANK", "2025-08-27")]}
+
+
+def _idle(p, cfg):
+    """Far below the floors: not worth downloading every day."""
+    c, v = np.asarray(p["close"], float), np.asarray(p["volume"], float)
+    n = min(50, len(c))
+    value = float(np.mean(c[-n:] * v[-n:])) / cfg["value_divisor"] if n else 0.0
+    return (not np.isfinite(value)) or value < IDLE_VALUE * cfg["min_value"] or c[-1] < IDLE_PRICE * cfg["min_price"]
+
+
+def fetch_prices_weekly(market, cfg, stocks):
+    """Daily: download every stock except the idle ones saved at the last full download, which are reused
+    as they were. Every IDLE_REFRESH_DAYS (or with FULL_PRICES=1): download everything and save the idle ones again.
+    Twelve Data charges one credit per stock per request however many days come back, so this is what saves time."""
+    import pickle
+    path = os.path.join(STATE_DIR, f"prices_idle_{market}.pkl")
+    today = dt.datetime.now(dt.timezone.utc).date()
+    cache = None
+    try:
+        with open(path, "rb") as f:
+            cache = pickle.load(f)
+    except (OSError, ValueError, EOFError, pickle.UnpicklingError):
+        cache = None
+    full = (not cache or os.environ.get("FULL_PRICES") == "1"
+            or (today - dt.date.fromisoformat(cache["full"])).days >= IDLE_REFRESH_DAYS)
+    if full:
+        prices = fetch_prices(stocks)
+        idle = {sym: p for sym, p in prices.items() if _idle(p, cfg)}
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(path, "wb") as f:
+            pickle.dump({"full": today.isoformat(), "data": {sym: {k: (np.asarray(v, np.float32) if k != "dates" else list(v))
+                                                                   for k, v in p.items()} for sym, p in idle.items()}}, f)
+        log(f"Prices: full download of {len(prices)} stocks; {len(idle)} idle ones will be reused until the next full download")
+        return prices
+    reuse = {sym for sym in stocks if sym in cache["data"]}
+    prices = fetch_prices({k: v for k, v in stocks.items() if k not in reuse})
+    for sym in reuse:
+        p = cache["data"][sym]
+        prices[sym] = {k: (np.asarray(v, float) if k != "dates" else list(v)) for k, v in p.items()}
+    log(f"Prices: downloaded {len(stocks) - len(reuse)} stocks, reused {len(reuse)} idle ones from the full download of {cache['full']}")
+    return prices
 
 
 def split_check(market, prices):
@@ -919,7 +963,7 @@ def main():
     log(f"Market Pulse build: {cfg['label']} (pacing {CREDITS_PER_MIN:.0f} credits/min)")
 
     stocks = fetch_universe(cfg)
-    prices = fetch_prices(stocks)
+    prices = fetch_prices_weekly(args.market, cfg, stocks)
     end = os.environ.get("END_DATE", "").strip()
     if end:   # ignore bars after this date (e.g. a run during market hours: today's bar is incomplete)
         for sym in list(prices):
