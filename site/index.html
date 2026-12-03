@@ -181,6 +181,9 @@
   .asofbar[hidden] { display: none; }
   .asofbar b { color: #5C3900; }
   .asofbar .grow { flex: 1; }
+  .asofbar .dstep { display: inline-flex; align-items: center; gap: 8px; }
+  .asofbar .dstep button { width: 32px; height: 30px; padding: 0; font-size: 18px; line-height: 1; }
+  .asofbar .dstep button:disabled { opacity: .4; }
   .asofbar button { border: 1px solid #E3A008; background: #fff; color: #7A4B00; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; }
   html.dark .asofbar { background: #2C2410; border-color: #5C4A1A; color: #F0C75E; }
   html.dark .asofbar b { color: #FFE39A; }
@@ -203,6 +206,16 @@
   .mcharts { position: relative; }
   .mbar { position: absolute; z-index: 6; left: 12px; top: 10px; max-width: calc(100% - 100px); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--card) 90%, transparent); box-shadow: 0 4px 14px rgba(18,43,69,.08); }
   .mbar #chartLegend { padding: 0; min-height: 0; }
+  .mbar .mth { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 11px; color: var(--mute); font-weight: 600; }
+  .mbar .mth[hidden] { display: none; }
+  .mbar .mth button { border: 1px solid var(--line); background: var(--card); color: var(--body); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mbar .mth button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  .mbar .mthrs { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
+  .mbar .mthrs .rs { font-size: 12.5px; padding: 1px 7px; min-width: 30px; border-radius: 7px; }
+  .nextarrow { position: absolute; z-index: 7; right: 74px; top: 42%; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #E3A008; background: #FFF6DB; color: #7A4B00; font-size: 24px; line-height: 1; font-weight: 700; box-shadow: 0 4px 12px rgba(18,43,69,.15); }
+  .nextarrow[hidden] { display: none; }
+  .nextarrow.on { background: #fff; }
+  html.dark .nextarrow { background: #3A2F10; color: #F0C75E; border-color: #7A6020; }
   .mbar { display: grid; grid-template-columns: auto auto auto; justify-content: start; }
   .mbar .mleg { grid-column: 1 / -1; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -371,6 +384,8 @@
     #st.w4 td.hc, #gt.w4 td.hc { width: 40px; } #st.w5 td.hc, #gt.w5 td.hc { width: 36px; }
     #st.w5 th, #gt.w5 th { padding-left: 3px; padding-right: 3px; }
     .asofbar { margin: -2px 0 10px; padding: 8px 10px; font-size: 12px; }
+    .asofbar .dtxt { display: none; }
+    .asofbar .dstep button { width: 40px; height: 34px; }
     .iconbtn { display: inline-flex; flex: 0 0 auto; width: 30px; height: 30px; font-size: 15px; }
     header.top { gap: 7px !important; }
     #srchBtn { margin-left: auto; }
@@ -431,6 +446,13 @@
     .mbar .n { font-size: 13px; }
     .mbar .mrs .rs { font-size: 13px; padding: 1px 6px; min-width: 30px; }
     .mbar .mleg { font-size: 11px; }
+    .mbar { background: color-mix(in srgb, var(--card) 78%, transparent) !important; }
+    .mbar .mth { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+    .mbar .mth > .ml:first-child { display: none; }
+    .mbar .mth button { max-width: 120px; padding: 1px 7px; font-size: 11px; flex-shrink: 1; min-width: 0; }
+    .mbar .mthrs { flex-shrink: 0; gap: 3px; margin-left: 2px; }
+    .mbar .mthrs .ml { margin-left: 2px; font-size: 10px; }
+    .mbar .mthrs .rs { font-size: 11.5px; padding: 1px 5px; min-width: 26px; }
     .mbar { grid-template-columns: auto auto; }
     .mbar .mid { grid-column: 1 / -1; }
     .mbox .mhead .cls { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -455,7 +477,9 @@
     .mfnav button:disabled { opacity: .35; }
     .mfnav span { font-size: 12px; color: var(--mute); min-width: 44px; text-align: center; }
     .mfoot { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important; flex-wrap: nowrap !important; }
-    .mfoot a { margin-left: auto !important; width: auto !important; font-size: 12px !important; }
+    .mfoot a { order: 1; margin-left: 0 !important; margin-right: auto !important; width: auto !important; font-size: 12px !important; }
+    .mfoot .mfnav { order: 2; margin-left: auto; }
+    .nextarrow { right: 58px; width: 36px; height: 36px; }
     .wrap { padding: 12px 12px 40px; }
     header.top .logo { height: 26px; }
     header.top .title { padding-left: 12px; }
@@ -539,6 +563,7 @@
     <div class="mcharts">
       <div class="mbar" id="mbar"></div>
       <div class="pane"><div class="carea" id="chartIn"></div></div>
+      <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
@@ -572,6 +597,7 @@
     data: {},                     // market -> payload (today)
     cur: null,                    // payload on screen: today's, or rebuilt for the "as of" date
     asOf: null,                   // "YYYY-MM-DD" when looking at a past day
+    histDays: {},                 // market -> trading days available for "as of"
     showNext: false,              // chart: show the candles after the "as of" date
     market: store.get("mp.market") || "us",
     view: store.get("mp.view") || "industries", // sectors | industries | themes
@@ -658,6 +684,7 @@
   async function loadAsOf(m, date, today) {
     const h = await histBase(m);
     const day = tradingDay(h.u.days, date) || h.u.days[0];
+    S.histDays[m] = h.u.days;
     const ck = m + day;
     if (asOfCache[ck]) return asOfCache[ck];
     const month = day.slice(0, 7);
@@ -832,7 +859,10 @@
     document.querySelector("label.asof").classList.toggle("on", !!S.asOf);
     const bar = $("asOfBar");
     bar.hidden = !(S.asOf && d && d.past);
-    if (!bar.hidden) bar.innerHTML = `<span>Viewing <b>${esc(fmtDate(d.asOf))}</b> (close of that day). RS, groups, liquidity and charts are as they stood then.</span><span class="grow"></span><button id="asOfClear" type="button">Back to today</button>`;
+    if (!bar.hidden) {
+      const days = S.histDays[S.market] || [], i = days.indexOf(d.asOf);
+      bar.innerHTML = `<span class="dstep"><button id="asOfPrev" type="button" title="Previous trading day ( [ )" ${i > 0 ? "" : "disabled"}>‹</button><b>${esc(fmtDate(d.asOf))}</b><button id="asOfNext" type="button" title="Next trading day ( ] )">›</button></span><span class="dtxt">Close of that day. RS, groups, liquidity and charts are as they stood then.</span><span class="grow"></span><button id="asOfClear" type="button">Back to today</button>`;
+    }
   }
 
   function fmtDate(iso) {
@@ -1204,7 +1234,26 @@
     render();
   }
   for (const id of ["asOfIn", "asOfIn2"]) $(id).addEventListener("change", (e) => setAsOf(e.target.value));
-  $("asOfBar").addEventListener("click", (e) => { if (e.target.id === "asOfClear") setAsOf(null); });
+  function stepDay(dir) {
+    if (!S.asOf) return;
+    const d = curData(), days = S.histDays[S.market] || [];
+    const i = days.indexOf(d && d.asOf);
+    if (i < 0) return;
+    const j = i + dir;
+    if (j < 0) return;
+    if (j >= days.length) { setAsOf(null); return; }   // past the last day: back to today
+    const keep = S.showNext; setAsOf(days[j]); S.showNext = keep;
+  }
+  $("asOfBar").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "asOfClear") setAsOf(null);
+    else if (b.id === "asOfPrev") stepDay(-1);
+    else if (b.id === "asOfNext") stepDay(1);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!S.asOf || e.target.closest("input, select, textarea") || $("modal").classList.contains("open")) return;
+    if (e.key === "[") stepDay(-1); else if (e.key === "]") stepDay(1);
+  });
   $("mktSeg2").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.dataset.m === S.market) return;
     $("setMenu").hidden = true; $("gsearch").value = ""; hideResults();
@@ -1315,19 +1364,13 @@
   });
   function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
 
-  // room at the top of the price pane so the name + RS box doesn't sit on the candles
-  function topMargin(el) {
-    const box = $("mbar"), h = el.clientHeight || 1;
-    const bh = box && box.offsetHeight ? box.offsetHeight + 14 : 0;
-    return Math.min(0.3, Math.max(0.1, bh / (h * 0.74)));
-  }
   function makeChart(el, k, bars) {
     const LC = window.LightweightCharts;
     const ch = LC.createChart(el, {
       autoSize: true,
       layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: innerWidth < 700 ? 10 : 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: topMargin(el), bottom: 0.26 } },
+      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
       timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 4 },
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => { const a = Math.abs(p), dec = a >= 100 ? 0 : a >= 10 ? 1 : 2;
@@ -1410,7 +1453,10 @@
       <div class="mid"><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
+      <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
+    S.chartTheme = null;
+    themeRsLine(d, s);
     const ts = stockThemes(d, s);
     $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
       ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Primary: main business" : "Secondary: a real segment"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
@@ -1436,7 +1482,12 @@
     $("mnext").addEventListener("click", () => stepChart(1));
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
     const past = S.asOf && d && d.past;
-    $("nextBtn").hidden = !past;
+    $("nextBtn").hidden = true;
+    $("nextArrow").hidden = !past;
+    $("nextArrow").classList.toggle("on", S.showNext);
+    $("nextArrow").textContent = S.showNext ? "‹" : "›";
+    $("nextArrow").title = S.showNext ? "Hide what happened next" : "Show what happened next";
+    $("nextArrow").setAttribute("aria-label", $("nextArrow").title);
     $("nextBtn").classList.toggle("on", S.showNext);
     $("nextBtn").innerHTML = S.showNext ? `<span class="dk3">Hide what happened next</span><span class="ph3">Hide after</span>` : `<span class="dk3">Show what happened next</span><span class="ph3">Show after ▸</span>`;
     drawChart(S.market, s);
@@ -1455,6 +1506,7 @@
     const d = curData(); const o = d.stocks.find((x) => x.s === b.dataset.s);
     if (o) openChart(d, o);
   });
+  $("nextArrow").addEventListener("click", () => { S.showNext = !S.showNext; if (S.chartStock) openChart(curData(), S.chartStock); });
   $("nextBtn").addEventListener("click", () => { S.showNext = !S.showNext; if (S.chartStock) openChart(curData(), S.chartStock); });
   $("fprev").addEventListener("click", () => stepChart(-1));
   $("fnext").addEventListener("click", () => stepChart(1));
@@ -1475,6 +1527,25 @@
   // RS shown above the chart: its own choice, separate from the table columns
   const chartWin = () => { const v = WIN.filter(([k]) => S.chartRs.includes(k)); return v.length ? v : [WIN[2]]; };
   const chartRsHtml = (s) => chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(s[k])}`).join("");
+  // RS of the stock's themes (click a theme to switch); falls back to the industry when it has no theme
+  const groupCache = new WeakMap();
+  function groupIndex(d) {
+    let c = groupCache.get(d);
+    if (!c) { c = { th: new Map(themeGroups(d).groups.map((g) => [g.key, g])), ind: new Map(groupsFor(d, "industries").groups.map((g) => [g.key, g])) }; groupCache.set(d, c); }
+    return c;
+  }
+  function themeRsLine(d, s) {
+    const el = $("mth"); if (!el) return;
+    const gi = groupIndex(d);
+    const opts = stockThemes(d, s).map((x) => ({ id: "t:" + x.t.id, name: x.t.name, g: gi.th.get(x.t.id) })).filter((o) => o.g);
+    if (!opts.length && s.sec && s.ind) { const g = gi.ind.get(s.sec + " | " + s.ind); if (g) opts.push({ id: "i:" + g.key, name: s.ind, g, ind: true }); }
+    if (!opts.length) { el.innerHTML = ""; el.hidden = true; return; }
+    el.hidden = false;
+    const cur = opts.find((o) => o.id === S.chartTheme) || opts[0];
+    el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
+      opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? "" : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
+      `<span class="mthrs">${chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(cur.g[k] == null ? null : Math.round(cur.g[k]))}`).join("")}</span>`;
+  }
   $("mbar").addEventListener("click", (e) => {
     const btn = e.target.closest("#crsBtn"), m = $("crsMenu");
     if (btn) {
@@ -1482,6 +1553,8 @@
       m.innerHTML = `<span class="lb">RS on charts</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.chartRs.includes(k) ? "on" : ""}">${l}</button>`).join("");
       m.hidden = !m.hidden; return;
     }
+    const tb = e.target.closest("#mth button[data-th]");
+    if (tb) { e.stopPropagation(); S.chartTheme = tb.dataset.th; themeRsLine(curData(), S.chartStock); return; }
     const b = e.target.closest("#crsMenu button[data-k]");
     if (b) {
       e.stopPropagation();
@@ -1490,7 +1563,7 @@
       S.chartRs = on ? S.chartRs.filter((x) => x !== k) : WIN.map(([x]) => x).filter((x) => x === k || S.chartRs.includes(x));
       store.set("mp.chartRs", JSON.stringify(S.chartRs));
       b.classList.toggle("on", !on);
-      if (S.chartStock) $("mrs").innerHTML = chartRsHtml(S.chartStock);
+      if (S.chartStock) { $("mrs").innerHTML = chartRsHtml(S.chartStock); themeRsLine(curData(), S.chartStock); }
     }
   });
   document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; });
