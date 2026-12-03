@@ -602,3 +602,74 @@ def rs_report(stats, days, market, rs, log):
         hi = " ".join(f"{nm}>=90 {np.mean(R[:, i] >= 90) * 100:.0f}%" for i, (_, nm) in enumerate(keys))
         best = np.max(R, axis=1)
         log(f"  RS list baseline, {name}: n {len(R)} | median {med} | {hi} | best-of-four >=90 {np.mean(best >= 90) * 100:.0f}%")
+
+
+def advance_stats(f, b, p0, look=250):
+    """The advance before the base: from the lowest low in the `look` bars before the base start up to the
+    base-start high. Size in the stock's own daily ranges (log move / average daily range % during the
+    advance), share of closes above the SMA 30, straightness (R2 of log closes vs time), deepest close
+    pullback inside the advance in daily ranges."""
+    h, l, c = f["h"], f["l"], f["c"]
+    s0 = max(0, p0 - look)
+    a0 = s0 + int(np.argmin(l[s0:p0 + 1]))
+    n = p0 - a0
+    if n < 5 or l[a0] <= 0:
+        return None
+    adr = float(np.nanmean(f["trp"][a0:p0 + 1]))
+    if not adr > 0:
+        return None
+    C = c[a0:p0 + 1]
+    y = np.log(C)
+    x = np.arange(len(y))
+    r2 = float(np.corrcoef(x, y)[0, 1] ** 2) if len(y) > 2 and np.std(y) > 0 else 0.0
+    run = np.maximum.accumulate(C)
+    with np.errstate(invalid="ignore"):
+        above = float(np.nanmean(C > f["s30"][a0:p0 + 1]))
+    return dict(move=float(h[p0] / l[a0] - 1), bars=int(n), adr=adr, units=float(np.log(h[p0] / l[a0]) / adr),
+                above=above, r2=r2, dd=float(np.max(1 - C / run) / adr))
+
+
+def adv_report(stats, days, market, log):
+    """Advance strength for his examples on their marked days, and the scan list as a baseline."""
+    d64 = np.array(days, dtype="datetime64[D]")
+    for sym, day in EXAMPLES.get(market, []):
+        fd = stats["feats"].get(sym)
+        if not fd:
+            continue
+        f, sd = fd
+        b = int(np.searchsorted(sd, np.datetime64(day), side="right")) - 1
+        p0 = base_start(f, b)
+        a = advance_stats(f, b, p0) if p0 is not None else None
+        if a:
+            log(f"  ADV example {sym} {day}: move {a['move'] * 100:.0f}% in {a['bars']} bars | {a['units']:.1f} daily ranges | "
+                f"above SMA30 {a['above'] * 100:.0f}% | straightness {a['r2']:.2f} | deepest pullback {a['dd']:.1f} ranges")
+    g = stats["g"]
+    rows, seen = [], {}
+    for t in range(len(days)):
+        for j, lb, sc, bits in g[t]:
+            if t - seen.get(j, -99) > 10:
+                fd = stats["feats"].get(stats["syms"][j])
+                if fd:
+                    f, sd = fd
+                    b = int(np.searchsorted(sd, d64[t], side="right")) - 1
+                    p0 = base_start(f, b)
+                    a = advance_stats(f, b, p0) if p0 is not None else None
+                    if a:
+                        a["lb"] = lb
+                        rows.append(a)
+            seen[j] = t
+    if not rows:
+        return
+    for k, nm, mul in (("units", "size in daily ranges", 1), ("above", "% closes above SMA30", 100), ("r2", "straightness", 1),
+                       ("dd", "deepest pullback (ranges)", 1)):
+        v = np.array([r[k] for r in rows]) * mul
+        log(f"  ADV list baseline {nm:26s}: n {len(v)} | p10 {np.percentile(v, 10):.1f} p25 {np.percentile(v, 25):.1f} "
+            f"p50 {np.percentile(v, 50):.1f} p75 {np.percentile(v, 75):.1f} p90 {np.percentile(v, 90):.1f}")
+    U = np.array([r["units"] for r in rows]); A = np.array([r["above"] for r in rows]); D = np.array([r["dd"] for r in rows])
+    for u in (12, 15, 18, 21, 24):
+        log(f"  ADV list share with size >= {u} ranges: {np.mean(U >= u) * 100:.0f}% | and above SMA30 >= 50%: "
+            f"{np.mean((U >= u) & (A >= 0.5)) * 100:.0f}% | and deepest pullback <= 10 ranges: {np.mean((U >= u) & (A >= 0.5) & (D <= 10)) * 100:.0f}%")
+    for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+        v = np.array([r["units"] for r in rows if r["lb"] == lb])
+        if len(v):
+            log(f"  ADV size by my label {name:8s}: n {len(v)} median {np.median(v):.1f} | >= 12 ranges {np.mean(v >= 12) * 100:.0f}%")

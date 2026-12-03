@@ -1007,6 +1007,7 @@ def main():
             aplus.report(astats, days, args.market, log, setup_now)
             try:
                 aplus.rs_report(astats, days, args.market, HIST_RS, log)
+                aplus.adv_report(astats, days, args.market, log)
             except Exception as e:
                 log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
