@@ -1,40 +1,57 @@
-"""Afzal's A+ setup (learned from his 17 examples, 3 Dec 2026; notes in the project doc
+"""Afzal's A+ setup (learned from his examples, 3 Dec 2026; notes in the project doc
 claude/champion-scan/aplus-setup.md).
 
-A strong stock that has made a big move pauses below its high, the swings get quieter, and price
-comes back to rest on the SMA 20 (or SMA 50). The day scanned is the quiet candle before the entry;
-the entry is the next day's move above that candle's high, the stop the recent swing low.
+A strong stock that has made a big move builds a base: it pulls back from the high that ended the advance,
+the swings get quieter, and price comes back to rest on the SMA 20. Big players leave a volume footprint.
+The day scanned is the quiet candle before the entry; the entry is the next day's move above that candle's
+high, the stop the low of the candle before the entry.
 
-Few hard rules (a broad list), then a 0-100 rating against his examples:
-  1  A+ candidate    2  Possible    3  Not A+
+Distances are measured in the stock's own daily range (average true range of the last 20 days, % of price),
+so a calm stock and a wild one are judged alike.
+
+Hard rules (all must pass to be listed):
+  1 prior advance       120-day high at least 40% above the 250-day low
+  2 a base              base_start() finds one
+  3 trend intact        close above the SMA 150, no more than 2% under the SMA 50
+  4 on the SMA 20       close within 1 daily range of the SMA 20, 1-4 daily ranges under the 60-day high
+  5 no big red candle   in the last 3 bars (range over 1.5x normal)
+  6 volume footprint    money flow up 1.5x, or 4 accumulation days, or an 8x up/gap day (6 months);
+                        a stock that passes 1-5 but not 6 is listed as Not A+ ("no volume footprint")
+Then a 0-100 rating against his examples:  1 A+ candidate   2 Possible   3 Not A+
 Market / index conditions are deliberately ignored.
 """
 import numpy as np
 
 HARD = dict(
     adv=0.40,        # prior advance: 120-day high at least 40% above the 250-day low
-    s50=-0.02,       # close no more than 2% under the SMA 50 ...
-    top_lo=-0.40,    # pause: close 3-40% under the 60-day high
-    top_hi=-0.03,
-    s20_lo=-0.06,    # on the averages: close -6%..+11% from the SMA 20 ...
-    s20_hi=0.11,
-    s50_lo=-0.04,    # ... or -4%..+6% from the SMA 50
-    s50_hi=0.06,
+    s50=-0.02,       # close no more than 2% under the SMA 50
+    s20=1.0,         # close within 1 daily range of the SMA 20
+    top_lo=1.0,      # 1-4 daily ranges under the 60-day high
+    top_hi=4.0,
     red=1.5,         # none of the last 3 candles a red candle bigger than 1.5x the normal daily range
 )
-A_PLUS, POSSIBLE = 80, 65          # rating cut-offs (first guess; set from the list sizes and his marks)
+BASE = dict(
+    adv=0.25,        # the base-start high came after a rise of at least 25%
+    drop=1.75,       # the top ends at the first close 1.75 daily ranges under the running high ...
+    drop_cap=0.10,   # ... (never more than 10% needed)
+    tol=3.0,         # later in the base price may rise up to 3 daily ranges above the base-start high
+    below150=5,      # at most 5 closes under the SMA 150 inside the base
+    look=250,
+)
+FOOT = dict(mf=1.5, acc=4, acc_x=2.5, big=8.0)   # volume footprint (any one)
+A_PLUS, POSSIBLE = 80, 65          # rating cut-offs (set from the examples and list sizes; tuned by his marks)
 MIN_BARS = 100                     # young listings (OKLO, SNDK) count once they have 100 bars
 EXAMPLES = {
-    "in": [("HEROMOTOCO", "2023-11-13"), ("OFSS", "2024-01-11"), ("INOXWIND", "2023-11-03"),
-           ("INOXGREEN", "2023-12-01"), ("SJVN", "2023-08-25")],
-    "us": [("SMCI", "2024-01-03"), ("RKLB", "2025-09-30"), ("OKLO", "2025-01-14"), ("SNDK", "2025-12-31")],
+    "in": [("OFSS", "2024-01-11"), ("INOXWIND", "2023-11-03"), ("INOXGREEN", "2023-12-01"), ("SJVN", "2023-08-25")],
+    "us": [("SMCI", "2024-01-03"), ("RKLB", "2025-09-30"), ("OKLO", "2025-01-14"), ("SNDK", "2025-12-31"),
+           ("KOD", "2026-11-20")],
 }
 # reason flags shown on the page (bit: text); positives below 16, negatives from 16
 REASONS = {
-    0: "big prior move", 1: "strong 9-12 months", 2: "quiet last candle", 3: "volume favours rallies",
-    4: "averages bunched", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
-    16: "last candle wide", 17: "heavy volume on pullbacks", 18: "weak 9-12 months", 19: "stretched above SMA 20",
-    20: "SMA 150 not rising", 21: "wicky base", 22: "red candle just before", 23: "small prior move",
+    0: "big prior move", 1: "strong 9-12 months", 2: "quiet last candle", 3: "strong volume footprint",
+    4: "inverse H&S / rounding bottom", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
+    16: "last candle wide", 17: "no volume footprint", 18: "weak 9-12 months", 19: "off the SMA 20",
+    20: "SMA 150 not rising", 22: "red candle just before", 23: "small prior move",
 }
 
 
@@ -73,6 +90,7 @@ def arrays(o, h, l, c, v):
     h = np.maximum(h, np.maximum(o, c))
     l = np.minimum(l, np.minimum(o, c))
     pc = _shift(c)
+    ph = _shift(h)
     tr = np.maximum(h, np.where(np.isfinite(pc), pc, h)) - np.minimum(l, np.where(np.isfinite(pc), pc, l))
     f = dict(o=o, h=h, l=l, c=c, v=v, pc=pc,
              s20=_sma(c, 20), s30=_sma(c, 30), s50=_sma(c, 50), s150=_sma(c, 150),
@@ -80,31 +98,213 @@ def arrays(o, h, l, c, v):
              va=_shift(_roll(v, 50, np.mean)))
     f["red"] = (c < o) | (c < pc)
     with np.errstate(divide="ignore", invalid="ignore"):
+        f["trp"] = tr / c                                         # true range, % of price
+        f["rp"] = _shift(_roll(f["trp"], 20, np.mean))            # normal daily range %, the 20 days before
         f["rr"] = (h - l) / f["atr"]
         hmax, lmin = _roll(h, 120, np.max), _roll(l, 250, np.min)
         k = min(len(h), 120); hmax[:k - 1] = np.maximum.accumulate(h)[:k - 1]
         k = min(len(l), 250); lmin[:k - 1] = np.minimum.accumulate(l)[:k - 1]
         f["adv"] = hmax / lmin - 1
-        f["top"] = c / _roll(h, 60, np.max) - 1
-        f["d20"] = c / f["s20"] - 1
+        f["top"] = (1 - c / _roll(h, 60, np.max)) / f["rp"]       # daily ranges under the 60-day high
+        f["d20"] = (c / f["s20"] - 1) / f["rp"]                   # daily ranges from the SMA 20
         f["d50"] = c / f["s50"] - 1
+        # volume footprint
+        sp = v / f["va"]                                          # day volume vs its prior 50-day average
+        up = (c >= pc) | (o > ph)                                 # up close, or a gap up
+        upper = (c - l) >= 0.5 * np.maximum(h - l, 1e-12)
+        val = c * v
+        old = _shift(_roll(val, 101, np.mean), 119)               # traded value 5-9 months ago
+        f["mf"] = _roll(val, 50, np.mean) / old                   # money flow now vs then
+        f["acc"] = _roll(((sp >= FOOT["acc_x"]) & up & upper).astype(float), 120, np.sum)
+        f["big"] = _roll(np.where(up & np.isfinite(sp), sp, 0.0), 120, np.max)
+        for k in ("acc", "big"):                                   # young listings: what they have
+            x = f[k]; n = min(len(x), 119)
+            if n > 50:
+                y = ((sp >= FOOT["acc_x"]) & up & upper).astype(float) if k == "acc" else np.where(up & np.isfinite(sp), sp, 0.0)
+                x[50:n] = (np.cumsum(y) if k == "acc" else np.maximum.accumulate(y))[50:n]
+    f["foot"] = (np.nan_to_num(f["mf"]) >= FOOT["mf"]) | (f["acc"] >= FOOT["acc"]) | (f["big"] >= FOOT["big"])
     return f
 
 
 def candidates(f):
-    """Hard rules only. Boolean per bar."""
+    """Hard rules 1, 3, 4, 5 (vectorised). Rule 2 (the base) is checked per bar in rate()."""
     P = HARD
     c = f["c"]
     big_red = f["red"] & (f["rr"] > P["red"])
     recent_big_red = _roll(big_red.astype(float), 3, np.max) > 0
     with np.errstate(invalid="ignore"):
-        near = ((f["d20"] >= P["s20_lo"]) & (f["d20"] <= P["s20_hi"])) | ((f["d50"] >= P["s50_lo"]) & (f["d50"] <= P["s50_hi"]))
         above150 = np.where(np.isfinite(f["s150"]), c > f["s150"], True)     # young listings: no SMA 150 yet
         ok = ((f["adv"] >= P["adv"]) & (c >= f["s50"] * (1 + P["s50"])) & above150
-              & (f["top"] >= P["top_lo"]) & (f["top"] <= P["top_hi"]) & near & ~recent_big_red & (f["atr"] > 0))
-    ok &= np.isfinite(f["s50"]) & np.isfinite(f["atr"])
+              & (np.abs(f["d20"]) <= P["s20"]) & (f["top"] >= P["top_lo"]) & (f["top"] <= P["top_hi"])
+              & ~recent_big_red & (f["atr"] > 0))
+    ok &= np.isfinite(f["s50"]) & np.isfinite(f["atr"]) & np.isfinite(f["rp"])
     ok[:MIN_BARS] = False
     return ok
+
+
+def _tops(f):
+    """Per stock, once: every local high that came after a 25% rise, with the top it grows into and the bar
+    where that top ends (first close 1.75 daily ranges / at most 10% under the running high)."""
+    if "_tops" in f:
+        return f["_tops"]
+    P = BASE
+    h, l, c = f["h"], f["l"], f["c"]
+    n = len(c)
+    rp = _roll(f["trp"], 20, np.nanmean)                      # daily range % of the 20 bars ending at each bar
+    rp[:19] = np.nanmean(f["trp"][:20]) if n else np.nan
+    need = np.minimum(P["drop_cap"], P["drop"] * rp)           # pullback that ends a top made at each bar
+    lmin = _roll(l, 121, np.min)
+    lmin[:min(n, 120)] = np.minimum.accumulate(l)[:min(n, 120)]
+    hwin = np.array([h[max(0, k - 10):k + 6].max() for k in range(n)]) if n else h
+    out = []
+    for k in np.flatnonzero((h >= hwin) & (lmin <= h / (1 + P["adv"]))):
+        if k < 20 or k >= n - 5:
+            continue
+        H = h[k:k + 600]
+        run = np.maximum.accumulate(H)
+        top = np.maximum.accumulate(np.where(H >= run, np.arange(len(H)), 0))
+        hit = np.flatnonzero(c[k:k + 600] <= run * (1 - need[k + top]))
+        if len(hit):
+            e = hit[0]
+            out.append((int(k), int(k + top[e]), int(k + e), float(rp[k + top[e]])))
+    with np.errstate(invalid="ignore"):
+        f["_below"] = np.concatenate([[0], np.cumsum(c < f["s150"])])
+    f["_tops"] = out
+    return out
+
+
+def base_start(f, b):
+    """The candle that made the high after the prior advance (Afzal: "the candle that made the high after the
+    prior advance, and then the stock pulls back in the base building"). Matches 16 of his 17 dates
+    (INOXWIND one day early: 8 vs 9 Aug 2023, the two highs 57.08 / 57.05).
+    The earliest local high after a rise of at least 25% whose top ends with a close 1.75 daily ranges
+    (at most 10%) under the running high; the base start is the highest high of that top. Later the base
+    may rise up to 3 daily ranges above it, and closes at most 5 times under the SMA 150."""
+    P = BASE
+    h = f["h"]
+    tops = _tops(f)
+    below = f["_below"]
+    for k, top, end, r in tops:
+        if k < max(20, b - P["look"]):
+            continue
+        if k >= b - 4:
+            break
+        if end > b or b - top < 5:
+            continue
+        if h[top + 1:b + 1].max() > h[top] * (1 + P["tol"] * r):
+            continue
+        if below[b + 1] - below[top] > P["below150"]:
+            continue
+        return top
+    return None
+
+
+def _pattern(c, p0, b, rp):
+    """Inverse head and shoulders or rounding bottom on the closes of the base (p0..b). 0-1."""
+    C = c[p0:b + 1]
+    n = len(C)
+    if n < 12:
+        return 0.0
+    px = C[-1] * rp
+    # swing lows on closes (lowest within 3 bars each side)
+    lows = [i for i in range(0, n - 2) if C[i] == C[max(0, i - 3):i + 4].min()]
+    for hi in range(len(lows)):
+        H = lows[hi]
+        for a in lows[:hi]:
+            for z in lows[hi + 1:]:
+                if not (C[a] > C[H] and C[z] > C[H]):
+                    continue
+                if max(C[a], C[z]) - C[H] > 3 * px or abs(C[a] - C[z]) > 2 * px:
+                    continue          # shoulders near the head and near each other
+                neck = max(C[a:H].max(), C[H:z].max())
+                if neck - C[H] < 1.0 * px:
+                    continue          # a real rally between the lows
+                if z >= n - 30 and C[z:].max() >= neck - 0.5 * px:
+                    return 1.0        # right shoulder recent, price back at / above the neckline
+    lo = int(np.argmin(C))
+    if 0.25 * n <= lo <= 0.75 * n and n >= 20:
+        x = np.arange(lo, n)
+        if len(x) >= 6 and np.polyfit(x, C[lo:], 1)[0] > 0 and C[-1] - C[lo] >= 1.5 * px:
+            return 0.7                # rounding bottom: low in the middle, rising since
+    return 0.0
+
+
+def score(f, b, p0=None, detail=False):
+    """Rating 0-100 and reason flags for a candidate on bar b, base starting at p0 (detail: each part's 0-1)."""
+    o, h, l, c, v, s150, atr = (f[k] for k in ("o", "h", "l", "c", "v", "s150", "atr"))
+    a, rp = atr[b], f["rp"][b]
+    if p0 is None:
+        p0 = base_start(f, b)
+        if p0 is None:
+            p0 = max(0, b - 30)
+    parts, bits = [], 0
+    names = ["prior move", "9-12 month strength", "SMA 150 rising", "on the SMA 20", "quiet last candle",
+             "last red 3+ days back", "below that red candle's high", "volume footprint", "inverse H&S / rounding bottom",
+             "range tightening", "higher lows", "strong green candle with volume"]
+
+    def add(w, s, pos=None, neg=None, lo=0.34, hi=0.75):
+        nonlocal bits
+        parts.append((w, s))
+        if pos is not None and s >= hi:
+            bits |= 1 << pos
+        if neg is not None and s <= lo:
+            bits |= 1 << neg
+
+    # prior move and long-term strength
+    add(1.0, _lin(np.log1p(f["adv"][b]), np.log1p(0.4), np.log1p(3.0)), 0, 23, lo=0.15, hi=0.8)
+    r9 = c[b] / c[b - 189] - 1 if b >= 189 else np.nan
+    r12 = c[b] / c[b - 252] - 1 if b >= 252 else np.nan
+    rr = np.nanmean([r9, r12]) if np.isfinite(r9) or np.isfinite(r12) else np.nan
+    add(1.5, _lin(rr, 0.0, 0.8), 1, 18, lo=0.2, hi=0.75)
+    add(0.5, (1.0 if s150[b] > s150[b - 20] else 0.0) if np.isfinite(s150[b - 20]) else 0.5, None, 20, lo=0.0)
+    # on the SMA 20, in daily ranges (his examples: -0.9 to +0.7)
+    add(1.0, _lin(abs(f["d20"][b]), 1.0, 0.6), 7, 19, lo=0.2, hi=0.99)
+    # the last candle: quiet, low volume
+    q = _lin(f["rr"][b], 1.2, 0.7)
+    vq = 1.0 if f["va"][b] > 0 and v[b] < f["va"][b] else 0.3
+    add(1.5, 0.65 * q + 0.35 * vq, 2, 16, lo=0.3, hi=0.75)
+    # the last real selling: biggest red candle of the last 10 bars, at least 3 bars back
+    w = range(b - 9, b + 1)
+    reds = [(f["rr"][i], i) for i in w if f["red"][i] and np.isfinite(f["rr"][i])]
+    if reds:
+        sz, ir = max(reds)
+        t = 1.0 if b - ir >= 3 else (0.6 if sz <= 1.35 else 0.2)
+        add(1.0, t, 6, 22, lo=0.2, hi=1.0)
+        add(0.5, 1.0 if c[b] < h[ir] else 0.5)
+    else:
+        add(1.0, 0.8)
+        add(0.5, 0.5)
+    # volume footprint strength (the hard rule needs any one of the three)
+    fs = max(_lin(np.nan_to_num(f["mf"][b]), 1.0, 2.5), _lin(f["acc"][b], 2, 7), _lin(f["big"][b], 4, 15))
+    add(1.5, fs if f["foot"][b] else min(fs, 0.2), 3, 17, lo=0.21, hi=0.75)
+    # the base, from its start
+    add(1.0, _pattern(c, p0, b, rp), 4, None, hi=0.7)
+    r10 = h[b - 9:b + 1].max() / l[b - 9:b + 1].min() - 1
+    rpb = h[p0:b - 9].max() / l[p0:b - 9].min() - 1 if b - 9 > p0 + 2 else np.nan
+    add(0.5, _lin(r10 / rpb if np.isfinite(rpb) and rpb > 0 else np.nan, 1.0, 0.6), 5, None, hi=0.75)
+    add(0.3, 1.0 if l[b - 4:b + 1].min() > l[b - 14:b - 4].min() else 0.0)
+    O, H, L, C, V = o[p0:b + 1], h[p0:b + 1], l[p0:b + 1], c[p0:b + 1], v[p0:b + 1]
+    rng = np.maximum(H - L, 1e-12)
+    va = f["va"][p0:b + 1]
+    strong = (C > O) & ((C - L) / rng >= 0.7) & ((H - L) >= 1.3 * a) & (V >= 1.5 * va)
+    add(0.5, 1.0 if strong.any() else 0.0)
+    tw = sum(w for w, _ in parts)
+    sc = int(round(100 * sum(w * s for w, s in parts) / tw))
+    if detail:
+        return sc, bits, {nm: s for nm, (w, s) in zip(names, parts)}
+    return sc, bits
+
+
+def rate(f, b, detail=False):
+    """Full verdict for a bar that passed candidates(): None if there is no base (not listed),
+    else (label, score, bits[, parts, base start]). No volume footprint -> Not A+."""
+    p0 = base_start(f, b)
+    if p0 is None:
+        return None
+    r = score(f, b, p0, detail)
+    sc, bits = r[0], r[1]
+    lb = label(sc) if f["foot"][b] else 3
+    return (lb, sc, bits) + ((r[2], p0) if detail else ())
 
 
 def _legs(C, a, thr=1.5):
@@ -127,82 +327,6 @@ def _legs(C, a, thr=1.5):
             piv.append(ext); dr, ext = 1, i
     piv.append(ext if ext != piv[-1] else len(C) - 1)
     return piv
-
-
-def score(f, b, detail=False):
-    """Rating 0-100 and reason flags for a candidate on bar b (detail: also each part's 0-1 score)."""
-    o, h, l, c, v, s20, s30, s50, s150, atr = (f[k] for k in ("o", "h", "l", "c", "v", "s20", "s30", "s50", "s150", "atr"))
-    a = atr[b]
-    parts, bits = [], 0
-
-    names = ["prior move", "9-12 month strength", "SMA 150 rising", "on the averages", "averages bunched",
-             "quiet last candle", "last red 3+ days back", "below that red candle's high", "volume on rallies vs pullbacks",
-             "range tightening", "higher lows", "strong green candle with volume", "few wicks"]
-
-    def add(w, s, pos=None, neg=None, lo=0.34, hi=0.75):
-        nonlocal bits
-        parts.append((w, s))
-        if pos is not None and s >= hi:
-            bits |= 1 << pos
-        if neg is not None and s <= lo:
-            bits |= 1 << neg
-
-    # prior move and long-term strength
-    add(1.0, _lin(np.log1p(f["adv"][b]), np.log1p(0.4), np.log1p(3.0)), 0, 23, lo=0.15, hi=0.8)
-    r9 = c[b] / c[b - 189] - 1 if b >= 189 else np.nan
-    r12 = c[b] / c[b - 252] - 1 if b >= 252 else np.nan
-    rr = np.nanmean([r9, r12]) if np.isfinite(r9) or np.isfinite(r12) else np.nan
-    add(1.5, _lin(rr, 0.0, 0.8), 1, 18, lo=0.2, hi=0.75)
-    add(0.5, (1.0 if s150[b] > s150[b - 20] else 0.0) if np.isfinite(s150[b - 20]) else 0.5, None, 20, lo=0.0)
-    # location on the averages
-    d20, d50 = f["d20"][b], f["d50"][b]
-    loc = 1.0 if -0.02 <= d20 <= 0.05 else (0.8 if -0.02 <= d50 <= 0.04 else (0.3 if d20 > 0.05 else 0.5))
-    add(1.0, loc, 7, None, hi=1.0)
-    if d20 > 0.07:
-        bits |= 1 << 19
-    spread = (np.nanmax([s20[b], s30[b], s50[b]]) - np.nanmin([s20[b], s30[b], s50[b]])) / c[b]
-    add(0.5, 1.0 if spread <= 0.06 else (0.6 if spread <= 0.12 else 0.3), 4, None, hi=1.0)
-    # the last candle: quiet, low volume
-    q = _lin(f["rr"][b], 1.2, 0.7)
-    vq = 1.0 if f["va"][b] > 0 and v[b] < f["va"][b] else 0.3
-    add(1.5, 0.65 * q + 0.35 * vq, 2, 16, lo=0.3, hi=0.75)
-    # the last real selling: biggest red candle of the last 10 bars, at least 3 bars back
-    w = range(b - 9, b + 1)
-    reds = [(f["rr"][i], i) for i in w if f["red"][i] and np.isfinite(f["rr"][i])]
-    if reds:
-        sz, ir = max(reds)
-        t = 1.0 if b - ir >= 3 else (0.6 if sz <= 1.35 else 0.2)
-        add(1.0, t, 6, 22, lo=0.2, hi=1.0)
-        add(0.5, 1.0 if c[b] < h[ir] else 0.5)
-    else:
-        add(1.0, 0.8)
-        add(0.5, 0.5)
-    # the base: from the pause's peak close (at least the last 31 bars)
-    s0 = max(0, b - 119)
-    pk = s0 + int(np.argmax(c[s0:b + 1]))
-    p0 = pk if b - pk >= 15 else max(0, b - 30)
-    O, H, L, C, V = o[p0:b + 1], h[p0:b + 1], l[p0:b + 1], c[p0:b + 1], v[p0:b + 1]
-    piv = _legs(C, a)
-    uv, dv = [], []
-    for x, y in zip(piv[:-1], piv[1:]):
-        if y > x:
-            (uv if C[y] > C[x] else dv).append(np.mean(V[x + 1:y + 1]))
-    vr = np.mean(uv) / np.mean(dv) if uv and dv and np.mean(dv) > 0 else np.nan
-    add(1.5, _lin(vr, 0.9, 1.3), 3, 17, lo=0.2, hi=0.75)
-    r10 = h[b - 9:b + 1].max() / l[b - 9:b + 1].min() - 1
-    rp = h[p0:b - 9].max() / l[p0:b - 9].min() - 1 if b - 9 > p0 + 2 else np.nan
-    add(0.5, _lin(r10 / rp if np.isfinite(rp) and rp > 0 else np.nan, 1.0, 0.6), 5, None, hi=0.75)
-    add(0.3, 1.0 if l[b - 4:b + 1].min() > l[b - 14:b - 4].min() else 0.0)
-    rng = np.maximum(H - L, 1e-12)
-    va = f["va"][p0:b + 1]
-    strong = (C > O) & ((C - L) / rng >= 0.7) & ((H - L) >= 1.3 * a) & (V >= 1.5 * va)
-    add(0.5, 1.0 if strong.any() else 0.0)
-    add(0.3, _lin(np.mean(np.abs(C - O) / rng < 0.35), 0.5, 0.3), None, 21, lo=0.2)
-    tw = sum(w for w, _ in parts)
-    sc = int(round(100 * sum(w * s for w, s in parts) / tw))
-    if detail:
-        return sc, bits, {nm: s for nm, (w, s) in zip(names, parts)}
-    return sc, bits
 
 
 def label(sc):
@@ -266,8 +390,10 @@ def run(prices, days, syms, snaps):
                     base.append(tb)
             if not cand[b]:
                 continue
-            sc, bits = score(f, b)
-            lb = label(sc)
+            r = rate(f, b)
+            if r is None:
+                continue
+            lb, sc, bits = r
             g[t].append([int(j), lb, sc, bits])
             if b - last_ep > 10:                         # one trade per episode (first candidate day)
                 tr = trade(f, b)
@@ -321,8 +447,9 @@ def report(stats, days, market, log, latest=None):
         cand = candidates(f)
         for k in range(b - 3, b + 4):
             if 0 <= k < len(f["c"]) and cand[k]:
-                sc, bits = score(f, k)
-                hits.append(f"{str(d64[k])}:{'A+' if label(sc) == 1 else 'Possible' if label(sc) == 2 else 'Not'}({sc})")
+                r = rate(f, k)
+                if r:
+                    hits.append(f"{str(d64[k])}:{'A+' if r[0] == 1 else 'Possible' if r[0] == 2 else 'Not'}({r[1]})")
         log(f"  example {sym} {day}: {' '.join(hits) if hits else 'NOT on the list within 3 days'}")
     for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
         log(f"  trades {name:8s} {_summ(stats['trades'][lb])}")

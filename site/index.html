@@ -1129,17 +1129,18 @@
 
   // Afzal's A+ setup (pipeline/aplus.py): a broad list, each stock rated 1 A+ candidate, 2 Possible, 3 Not A+
   const SETUP_LISTS = [
-    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big prior move, strong over 9–12 months, a pause back on the SMA 20 / 50, a quiet last candle and pullbacks on lighter volume. Entry: a move above the last candle's high; stop: the recent swing low."],
-    [2, "Possible", "Possible", "On the list (all hard rules met) but some traits are missing. Worth a look; not A+ by my rating."],
-    [3, "Not A+", "Not A+", "Meets the hard rules only. Shown so nothing good is hidden from you."],
+    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big prior move, a base after it, a volume footprint (money flow up, accumulation days or a big volume day), back on the SMA 20 with a quiet last candle. Entry: a move above the last candle's high; stop: the low of the candle before the entry."],
+    [2, "Possible", "Possible", "All hard rules met, volume footprint included, but some traits are missing. Worth a look; not A+ by my rating."],
+    [3, "Not A+", "Not A+", "A base on the SMA 20, but no volume footprint or a low rating. Shown so nothing good is hidden from you."],
   ];
-  const Q_REASONS = { 0: "big prior move", 1: "strong 9–12 months", 2: "quiet last candle", 3: "volume favours rallies",
-    4: "averages bunched", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
-    16: "last candle wide", 17: "heavy volume on pullbacks", 18: "weak 9–12 months", 19: "stretched above SMA 20",
-    20: "SMA 150 not rising", 21: "wicky base", 22: "red candle just before", 23: "small prior move" };
+  const Q_REASONS = { 0: "big prior move", 1: "strong 9–12 months", 2: "quiet last candle", 3: "strong volume footprint",
+    4: "inverse H&S / rounding bottom", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
+    16: "last candle wide", 17: "no volume footprint", 18: "weak 9–12 months", 19: "off the SMA 20",
+    20: "SMA 150 not rising", 22: "red candle just before", 23: "small prior move" };
   const qWhy = (bits) => {
     const pos = [], neg = [];
     for (const [k, t] of Object.entries(Q_REASONS)) if (bits & (1 << Number(k))) (Number(k) >= 16 ? neg : pos).push(t);
+    if (bits & (1 << 17)) neg.unshift(...neg.splice(neg.indexOf(Q_REASONS[17]), 1));   // the volume verdict first
     return { pos, neg };
   };
   S.qList = [1, 2, 3].includes(Number(store.get("mp.qList2"))) ? Number(store.get("mp.qList2")) : 1;
