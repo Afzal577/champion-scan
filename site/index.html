@@ -1346,7 +1346,7 @@
     box.innerHTML = "";
     const k = it.k;
     k.sma = smaArr(k.c, SMA_LEN); k.sma20 = k.c.map(() => null); k.asIdx = null;
-    CMP.ch = makeChart(box, k, zoomBars(), { sma20: false, legend: false });
+    CMP.ch = makeChart(box, k, zoomBars(k), { sma20: false, legend: false });
   }
   function cmpReveal() {
     const box = $("cmpChart"), it = CMP.list[CMP.i];
@@ -1694,8 +1694,14 @@
   });
 
   // ---------------------------------------------------------------- charts: zoomed out + zoomed in, SMA 30 (trading journal style)
-  const ZOOM_IN_BARS = 205, PHONE_BARS = 90;
-  const zoomBars = () => (innerWidth < 700 ? PHONE_BARS : ZOOM_IN_BARS);
+  // default view: from the 1st of the month 13 months back (on 3 Dec 2026: from 1 Nov 2025) to the last candle
+  const zoomBars = (k) => {
+    const e = k.asIdx ?? k.t.length - 1;
+    if (e < 0) return 0;
+    const d = new Date(k.t[e] * 86400000), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 13, 1) / 86400000;
+    let i = e; while (i > 0 && k.t[i - 1] >= from) i--;
+    return e - i + 1;
+  };
   const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30, SMA20_COLOR = "#E9B200";
   let libReady = null;
   function loadLib() {
@@ -1764,7 +1770,7 @@
   $("thSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-th]"); if (b && (b.dataset.th === "dark") !== isDark()) $("themeBtn").click(); });
   $("themeBtn").addEventListener("click", () => {
     const dark = !isDark(); document.documentElement.classList.toggle("dark", dark); store.set("mp.theme", dark ? "dark" : "light"); paintThemeBtn();
-    if (chartData && charts.length) { const k = chartData; destroyCharts(); chartData = k; $("chartIn").innerHTML = ""; charts = [makeChart($("chartIn"), k, zoomBars())]; setLegend(k.c.length - 1); }
+    if (chartData && charts.length) { const k = chartData; destroyCharts(); chartData = k; $("chartIn").innerHTML = ""; charts = [makeChart($("chartIn"), k, zoomBars(k))]; setLegend(k.c.length - 1); }
   });
   function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
 
@@ -1831,7 +1837,7 @@
     }
     chartData = k;
     $("chartIn").innerHTML = "";
-    charts = [makeChart($("chartIn"), k, zoomBars())];
+    charts = [makeChart($("chartIn"), k, zoomBars(k))];
     setLegend(k.asIdx ?? k.c.length - 1);
   }
 
