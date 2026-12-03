@@ -69,7 +69,8 @@ MARKETS = {
 STOCK_TYPES = {"Common Stock", "REIT", "Depositary Receipt"}
 
 # RS windows in trading days
-WINDOWS = {"r5": 5, "r21": 21, "r3": 63, "r6": 126, "r12": 252}   # RS windows in daily bars
+WINDOWS = {"r5": 5, "r21": 21, "r3": 63, "r6": 126, "r9": 189, "r12": 252}   # RS windows in daily bars
+HIST_RS = {}   # RS 1-99 per window for every history day (T x N), kept for the A+ RS report
 
 PRICE_START = "2021-01-01"  # daily prices from here (1 credit per stock however long the history)
 HIST_START = "2022-01-01"   # first date for the "as of" view: needs a year of prices before it for RS 12M
@@ -420,6 +421,7 @@ def compute_history(prices, cfg, start=HIST_START):
                 out[t, idx] = np.clip(np.rint((order + 1) / len(idx) * 99), 1, 99).astype(np.int8)
         RS[key] = out
         del R[key]
+    HIST_RS.clear(); HIST_RS.update(RS)
     snaps = []
     for t in range(T):
         rated = ~np.isnan(V[t])
@@ -1003,6 +1005,10 @@ def main():
         review_prev = None
         if astats:
             aplus.report(astats, days, args.market, log, setup_now)
+            try:
+                aplus.rs_report(astats, days, args.market, HIST_RS, log)
+            except Exception as e:
+                log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
             if review and os.path.exists(fbp):
                 aplus.feedback_report(astats, review, json.load(open(fbp)), log)

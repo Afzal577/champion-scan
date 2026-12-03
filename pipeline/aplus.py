@@ -555,3 +555,50 @@ def feedback_report(stats, review, fb, log):
         log(f"  trades my {name:8s}: {_summ([r['tr'] for r in rows if r['tr'] and r['lb'] == lb])}")
     for r in A:
         log(f"  his A+: {r['sym']} {r['day']} (my {r['sc']})")
+
+
+def rs_report(stats, days, market, rs, log):
+    """RS 1-99 (3/6/9/12 months, ranked within the market each day) for his examples on their marked days,
+    and for the scan's list as a baseline, split by base length (short < 60 bars from the base start)."""
+    keys = [("r3", "3m"), ("r6", "6m"), ("r9", "9m"), ("r12", "12m")]
+    if not rs or any(k not in rs for k, _ in keys):
+        return
+    pos = {s: j for j, s in enumerate(stats["syms"])}
+    d64 = np.array(days, dtype="datetime64[D]")
+    for sym, day in EXAMPLES.get(market, []):
+        j = pos.get(sym)
+        t = int(np.searchsorted(d64, np.datetime64(day), side="right")) - 1
+        fd = stats["feats"].get(sym)
+        if j is None or t < 0 or not fd:
+            log(f"  RS example {sym} {day}: not in the history")
+            continue
+        f, sd = fd
+        b = int(np.searchsorted(sd, d64[t], side="right")) - 1
+        p0 = base_start(f, b)
+        L = b - p0 if p0 is not None else -1
+        log(f"  RS example {sym} {day}: base {L} bars | " + " ".join(f"{nm} {int(rs[k][t, j])}" for k, nm in keys))
+    # baseline: one entry per episode (first list day), all labels
+    g = stats["g"]
+    rows = []
+    seen = {}
+    for t in range(len(days)):
+        for j, lb, sc, bits in g[t]:
+            if t - seen.get(j, -99) > 10:
+                fd = stats["feats"].get(stats["syms"][j])
+                if fd:
+                    f, sd = fd
+                    b = int(np.searchsorted(sd, d64[t], side="right")) - 1
+                    p0 = base_start(f, b)
+                    if p0 is not None:
+                        rows.append((lb, b - p0, [int(rs[k][t, j]) for k, _ in keys]))
+            seen[j] = t
+    if not rows:
+        return
+    for name, sel in (("short bases (<60 bars)", lambda L: L < 60), ("long bases (60+ bars)", lambda L: L >= 60)):
+        R = np.array([r[2] for r in rows if sel(r[1])], float)
+        if not len(R):
+            continue
+        med = " ".join(f"{nm} {np.median(R[:, i]):.0f}" for i, (_, nm) in enumerate(keys))
+        hi = " ".join(f"{nm}>=90 {np.mean(R[:, i] >= 90) * 100:.0f}%" for i, (_, nm) in enumerate(keys))
+        best = np.max(R, axis=1)
+        log(f"  RS list baseline, {name}: n {len(R)} | median {med} | {hi} | best-of-four >=90 {np.mean(best >= 90) * 100:.0f}%")
