@@ -153,6 +153,25 @@ def classify(o, h, l, c, v, p=P, f=None):
 SIGFEAT = []      # trait values of every signal in CANDIDATES (for testing rule changes against feedback)
 TEST_KEYS = ("tight15", "crng20", "ext20", "slope20", "adv", "up52", "s200", "hi52", "hi20", "vol20", "chg", "tightN", "extN", "adr10")
 CANDIDATES = []   # filled by run(): (symbol, day, "signal" | "near:<rule>") for stocks shown that day
+SIGOUT = {}       # (symbol, day) -> what happened after each signal (filled by run())
+BASEOUT = []      # the same for every 10th day of every stock on the list (the "any stock, any day" baseline)
+FWD = 60          # trading days of outcome needed
+
+
+def outcome(o, h, l, c, s20, b):
+    """What happened after buying on the close of bar b. Ratios only. None when 60 bars of future are missing."""
+    if b + FWD >= len(c) or not np.isfinite(c[b]) or c[b] <= 0:
+        return None
+    r = {f"r{n}": c[b + n] / c[b] - 1 for n in (10, 20, 60)}
+    r["mfe60"] = np.max(h[b + 1:b + FWD + 1]) / c[b] - 1             # best high within 60 days
+    r["stop20"] = float(np.min(l[b + 1:b + 21]) < l[b])               # signal-day low broken within 20 days
+    x = b + FWD                                                       # simple exit: first close below the SMA 20
+    for i in range(b + 1, b + FWD + 1):
+        if np.isfinite(s20[i]) and c[i] < s20[i]:
+            x = i; break
+    r["trade"] = c[x] / c[b] - 1
+    r["held"] = x - b
+    return r
 
 # each rule: (name, feature, pass test, "near" test). A near-miss passes every rule or is near on it,
 # and fails exactly one. Pinned stocks (takeover targets) are never near-misses.
@@ -259,7 +278,7 @@ def run(prices, days, syms, snaps):
         shown[t, x["i"]] = True
     ever = np.flatnonzero(shown.any(0))
     per_stock = {}
-    CANDIDATES.clear(); SIGFEAT.clear()
+    CANDIDATES.clear(); SIGFEAT.clear(); SIGOUT.clear(); BASEOUT.clear()
     g = [[] for _ in range(T)]
     for j in ever:
         pr = prices.get(syms[j])
@@ -273,9 +292,17 @@ def run(prices, days, syms, snaps):
         ok = (k < len(d64)) & (d64[kc] == day64) & shown[:, j]     # traded that exact day and shown
         per_stock[j] = (kc, ok, code, d, gap, np.asarray(pr["close"], float))
         nm_rule = near_miss(f)
+        oa, ha, la, ca = (np.asarray(pr[k], float) for k in ("open", "high", "low", "close"))
+        for t in np.flatnonzero(ok)[int(j) % 10::10]:
+            x = outcome(oa, ha, la, ca, f["s20"], kc[t])
+            if x:
+                BASEOUT.append(x)
         for t in np.flatnonzero(ok):
             b = kc[t]
             if code[b] == SIGNAL:
+                x = outcome(oa, ha, la, ca, f["s20"], b)
+                if x:
+                    SIGOUT[(syms[j], days[t])] = x
                 CANDIDATES.append((syms[j], days[t], "signal"))
                 SIGFEAT.append({k: float(f[k][b]) for k in TEST_KEYS})
             elif nm_rule[b]:
@@ -457,6 +484,38 @@ def evaluate_variants(prices, days, syms, snaps, log, market="us", look=500):
     if acc:
         a = next(iter(acc.values()))
         log(f"  base rate: a shown stock signals within 5 days on {a[7] / max(a[8], 1) * 100:.1f}% of days")
+
+
+def _summ(rows):
+    if not rows:
+        return "none"
+    a = lambda k: np.array([r[k] for r in rows], float)
+    pc = lambda x: f"{x * 100:+.1f}%"
+    t = a("trade")
+    win, loss = t[t > 0], t[t <= 0]
+    pf = win.sum() / -loss.sum() if loss.sum() < 0 else float("inf")
+    return (f"n {len(rows)} | 20d avg {pc(a('r20').mean())} med {pc(np.median(a('r20')))} up {np.mean(a('r20') > 0) * 100:.0f}% | "
+            f"60d avg {pc(a('r60').mean())} med {pc(np.median(a('r60')))} | best high in 60d med {pc(np.median(a('mfe60')))} | "
+            f"signal low broken in 20d {a('stop20').mean() * 100:.0f}% | SMA20-exit trade avg {pc(t.mean())} win {np.mean(t > 0) * 100:.0f}% "
+            f"avg win {pc(win.mean()) if len(win) else '-'} avg loss {pc(loss.mean()) if len(loss) else '-'} PF {pf:.2f} held med {np.median(a('held')):.0f}d")
+
+
+def edge_report(review, fb, log):
+    """The edge test: every signal vs any stock on any day, and the A+ charts vs the rest of the sheet he saw."""
+    log(f"Edge {review['id']}: all signals   {_summ(list(SIGOUT.values()))}")
+    log(f"Edge {review['id']}: any stock/day {_summ(BASEOUT)}")
+    if fb is None:
+        return
+    ap = {(x["s"], x["d"]) for x in fb.get("marked", []) if x.get("m") in ("A+", "star", 1)}
+    seen = int(fb.get("seen") or len(review["items"]))
+    items = [tuple(x[:2]) for x in review["items"][:seen]]
+    a = [SIGOUT[k] for k in items if k in ap and k in SIGOUT]
+    r = [SIGOUT[k] for k in items if k not in ap and k in SIGOUT]
+    log(f"Edge {review['id']}: A+ {len(ap)} of {seen} seen")
+    log(f"Edge {review['id']}: A+            {_summ(a)}")
+    log(f"Edge {review['id']}: not A+        {_summ(r)}")
+    for k in sorted(ap):
+        log(f"  A+: {k[0]} {k[1]}")
 
 
 def feedback_report(prices, review, fb, log):

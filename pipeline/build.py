@@ -949,9 +949,15 @@ def main():
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{rv['id']}.json") if rv else ""
             if rv and os.path.exists(fbp):
                 try:
-                    setups.feedback_report(prices, rv, json.load(open(fbp)), log)
+                    fb = json.load(open(fbp))
+                    if rv.get("kind") == "aplus":
+                        setups.edge_report(rv, fb, log)
+                    else:
+                        setups.feedback_report(prices, rv, fb, log)
                 except Exception as e:
                     log(f"Feedback report skipped: {e}")
+        if review and review.get("kind") == "aplus" and not os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json")):
+            setups.edge_report(review, None, log)     # baseline only, until his marks arrive
         if review:
             log(f"Review sheet {review['id']}: {len(review['items'])} setups "
                 f"({sum(1 for x in review['items'] if x[2] == 'signal')} signals, {sum(1 for x in review['items'] if x[2] != 'signal')} near-misses)")
