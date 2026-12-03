@@ -260,6 +260,13 @@
   .rvstar.on { background: #FFF1C2; border-color: #E3A008; color: #B7791F; }
   .rvxx.on { background: #FDE2E4; border-color: #E8A0A6; color: #C9363E; }
   html.dark .rvstar.on { background: #3A2F10; } html.dark .rvxx.on { background: #3A1A1E; }
+  .rvsend { position: fixed; inset: 0; z-index: 70; background: rgba(10,25,40,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .rvsend[hidden] { display: none; }
+  .rvsendbox { background: var(--card); border-radius: 16px; padding: 20px; width: 100%; max-width: 460px; }
+  .rvsendbox > b { font-size: 17px; color: var(--ink); }
+  .rvsendbox p { font-size: 14px; color: var(--body); margin: 8px 0; }
+  .rvsendbox textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--bg, #F6F9FC); color: var(--ink); }
+  .rvsendmsg { color: var(--up) !important; font-weight: 600; min-height: 1em; }
   .rvdone { position: absolute; inset: 0; background: rgba(10,25,40,.35); display: flex; align-items: center; justify-content: center; }
   .rvdone[hidden] { display: none; }
   .rvdonebox { background: var(--card); border-radius: 16px; padding: 22px 24px; max-width: 360px; text-align: center; }
@@ -586,6 +593,16 @@
   </div>
 </div>
 
+<div id="rvSend" class="rvsend" role="dialog" aria-modal="true" hidden>
+  <div class="rvsendbox">
+    <b>Send your marks</b>
+    <p class="rvcount" id="rvSendSum"></p>
+    <p>Tap <b>Copy</b> and paste it into our chat (or use Share). Your marks stay saved on this device either way.</p>
+    <textarea id="rvSendTxt" readonly rows="6"></textarea>
+    <div class="rvbtns"><button class="primary" id="rvCopy" type="button">Copy</button><button class="ghost" id="rvShare" type="button">Share…</button><button class="ghost" id="rvFile" type="button">Download</button><button class="ghost" id="rvSendClose" type="button">Close</button></div>
+    <p class="rvsendmsg" id="rvSendMsg"></p>
+  </div>
+</div>
 <div id="rv" class="rv" role="dialog" aria-modal="true" hidden>
   <div class="rvtop">
     <button class="rvx" id="rvClose" type="button" aria-label="Close">×</button>
@@ -1181,7 +1198,7 @@
   function rvStep(dir) {
     const n = RV.d.review.items.length, j = RV.i + dir;
     if (j < 0) return;
-    if (j >= n) { rvPaint(); $("rvDone").hidden = false; return; }
+    if (j >= n) { rvPaint(); rvSubmit(RV.d); return; }
     RV.i = j; rvShow();
   }
   function rvMark(v) {
@@ -1212,17 +1229,42 @@
       if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) rvStep(dx < 0 ? 1 : -1);
     }, { passive: true });
   }
-  function rvSubmit(d) {
-    const m = rvLoad(d);
-    const marked = d.review.items.filter(([a, b]) => m[a + "|" + b]).map(([a, b]) => ({ s: a, d: b, m: m[a + "|" + b] === 1 ? "star" : "x" }));
-    if (!marked.length) { alert("Mark a few charts with ★ or ✕ first."); return; }
-    const body = JSON.stringify({ market: S.market, sheet: d.review.id, total: d.review.items.length, marked }, null, 1);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
-    a.download = `setup-feedback-${S.market}-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  // Submit: show the marks as text with Copy / Share / Download (a bare download does nothing in some phone browsers)
+  function rvText(d) {
+    const m = rvLoad(d), it = rvItems(d);
+    const st = it.filter((x) => m[x.key] === 1).length, xx = it.filter((x) => m[x.key] === -1).length;
+    const lines = it.filter((x) => m[x.key]).map((x) => `${x.i + 1} ${m[x.key] === 1 ? "★" : "✕"} ${x.sym} ${x.day}`);
+    return { st, xx, n: it.length, text: `Champion Scan review ${d.review.id} · ★ ${st} · ✕ ${xx} · blank ${it.length - st - xx} of ${it.length}\n` + lines.join("\n") };
   }
+  function rvSubmit(d) {
+    const r = rvText(d);
+    if (!r.st && !r.xx) { alert("Mark a few charts with ★ or ✕ first."); return; }
+    $("rvSendSum").innerHTML = `<span class="st">★ ${r.st}</span> &nbsp; <span class="xx">✕ ${r.xx}</span> &nbsp; · ${r.n - r.st - r.xx} blank`;
+    $("rvSendTxt").value = r.text;
+    $("rvShare").hidden = !navigator.share;
+    $("rvSendMsg").textContent = "";
+    $("rvSend").hidden = false;
+    $("rvDone").hidden = true;
+  }
+  $("rvSend").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) { if (e.target.id === "rvSend") $("rvSend").hidden = true; return; }
+    const txt = $("rvSendTxt").value, msg = $("rvSendMsg");
+    if (b.id === "rvCopy") {
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {}
+      if (!ok) { const t = $("rvSendTxt"); t.focus(); t.select(); t.setSelectionRange(0, txt.length); try { ok = document.execCommand("copy"); } catch (err) {} }
+      msg.textContent = ok ? "Copied. Paste it into our chat." : "Select the text above and copy it.";
+    } else if (b.id === "rvShare") {
+      try { await navigator.share({ title: "Champion Scan review", text: txt }); msg.textContent = "Shared."; } catch (err) { msg.textContent = ""; }
+    } else if (b.id === "rvFile") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
+      a.download = `setup-feedback-${S.market}-${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg.textContent = "If nothing downloads, use Copy instead.";
+    } else if (b.id === "rvSendClose") $("rvSend").hidden = true;
+  });
 
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
   function stockTable(d, rows, markCore, skipTheme, sectionAt, extra = []) {
