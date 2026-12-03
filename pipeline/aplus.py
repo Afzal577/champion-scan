@@ -11,7 +11,8 @@ so a calm stock and a wild one are judged alike.
 
 Hard rules (all must pass to be listed):
   1 prior advance       120-day high at least 40% above the 250-day low
-  2 a base              base_start() finds one
+  2 a base              base_start() finds one; the advance before it is at least 25 daily ranges and
+                        the base gives back at most 35% of it (log scale)
   3 trend intact        close above the SMA 150, no more than 2% under the SMA 50
   4 on the SMA 20       close within 1 daily range of the SMA 20, 1-4 daily ranges under the 60-day high
   5 no big red candle   in the last 3 bars (range over 1.5x normal)
@@ -40,6 +41,7 @@ BASE = dict(
     look=250,
 )
 FOOT = dict(mf=1.5, acc=4, acc_x=2.5, big=8.0)   # volume footprint (any one)
+ADV = dict(min_units=25.0, full_units=50.0, max_giveback=0.35)   # advance before the base (Afzal, 4 Dec 2026)
 A_PLUS, POSSIBLE = 80, 65          # rating cut-offs (set from the examples and list sizes; tuned by his marks)
 MIN_BARS = 100                     # young listings (OKLO, SNDK) count once they have 100 bars
 EXAMPLES = {
@@ -49,10 +51,10 @@ EXAMPLES = {
 }
 # reason flags shown on the page (bit: text); positives below 16, negatives from 16
 REASONS = {
-    0: "big prior move", 1: "strong 9-12 months", 2: "quiet last candle", 3: "strong volume footprint",
+    0: "big advance", 2: "quiet last candle", 3: "strong volume footprint",
     4: "inverse H&S / rounding bottom", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
-    16: "last candle wide", 17: "no volume footprint", 18: "weak 9-12 months", 19: "off the SMA 20",
-    20: "SMA 150 not rising", 22: "red candle just before", 23: "small prior move",
+    16: "last candle wide", 17: "no volume footprint", 19: "off the SMA 20",
+    20: "SMA 150 not rising", 22: "red candle just before", 23: "modest advance",
 }
 
 
@@ -251,7 +253,7 @@ def _foot_run(f, b, p0, look=120, pre=100):
     return mf, acc, big, ok
 
 
-def score(f, b, p0=None, detail=False):
+def score(f, b, p0=None, detail=False, rs=None):
     """Rating 0-100 and reason flags for a candidate on bar b, base starting at p0 (detail: each part's 0-1)."""
     o, h, l, c, v, s150, atr = (f[k] for k in ("o", "h", "l", "c", "v", "s150", "atr"))
     a, rp = atr[b], f["rp"][b]
@@ -260,7 +262,7 @@ def score(f, b, p0=None, detail=False):
         if p0 is None:
             p0 = max(0, b - 30)
     parts, bits = [], 0
-    names = ["prior move", "9-12 month strength", "SMA 150 rising", "on the SMA 20", "quiet last candle",
+    names = ["advance size", "SMA 150 rising", "on the SMA 20", "quiet last candle",
              "last red 3+ days back", "below that red candle's high", "volume footprint", "inverse H&S / rounding bottom",
              "range tightening", "higher lows", "strong green candle with volume"]
 
@@ -272,12 +274,10 @@ def score(f, b, p0=None, detail=False):
         if neg is not None and s <= lo:
             bits |= 1 << neg
 
-    # prior move and long-term strength
-    add(1.0, _lin(np.log1p(f["adv"][b]), np.log1p(0.4), np.log1p(3.0)), 0, 23, lo=0.15, hi=0.8)
-    r9 = c[b] / c[b - 189] - 1 if b >= 189 else np.nan
-    r12 = c[b] / c[b - 252] - 1 if b >= 252 else np.nan
-    rr = np.nanmean([r9, r12]) if np.isfinite(r9) or np.isfinite(r12) else np.nan
-    add(1.5, _lin(rr, 0.0, 0.8), 1, 18, lo=0.2, hi=0.75)
+    # the advance before the base: its size in the stock's own daily ranges (his examples 27-1453; floor 25)
+    adv = advance_stats(f, b, p0) if p0 is not None and b - p0 >= 0 else None
+    units = adv["units"] if adv else np.nan
+    add(2.5, _lin(units, ADV["min_units"], ADV["full_units"]), 0, 23, lo=0.25, hi=0.8)
     add(0.5, (1.0 if s150[b] > s150[b - 20] else 0.0) if np.isfinite(s150[b - 20]) else 0.5, None, 20, lo=0.0)
     # on the SMA 20, in daily ranges (his examples: -0.9 to +0.7)
     add(1.0, _lin(abs(f["d20"][b]), 1.0, 0.6), 7, 19, lo=0.2, hi=0.99)
@@ -322,13 +322,34 @@ def score(f, b, p0=None, detail=False):
     return sc, bits
 
 
-def rate(f, b, detail=False):
+def giveback(f, b, p0, look=250):
+    """Share of the advance given back by the base, on a log scale: log(base-start high / deepest close in the
+    base) over log(base-start high / advance low). His examples 11-34%."""
+    h, l, c = f["h"], f["l"], f["c"]
+    s0 = max(0, p0 - look)
+    lo = l[s0:p0 + 1].min()
+    up = np.log(h[p0] / lo) if lo > 0 else np.nan
+    return float(np.log(h[p0] / c[p0:b + 1].min()) / up) if up and up > 0 else np.nan
+
+
+def advance_ok(f, b, p0):
+    """Hard rules on the advance before the base: at least 12 daily ranges, and the base gives back at most 35%."""
+    a = advance_stats(f, b, p0)
+    if not a or a["units"] < ADV["min_units"]:
+        return False
+    g = giveback(f, b, p0)
+    return bool(np.isfinite(g) and g <= ADV["max_giveback"])
+
+
+def rate(f, b, detail=False, rs=None):
     """Full verdict for a bar that passed candidates(): None if there is no base (not listed),
     else (label, score, bits[, parts, base start]). No volume footprint -> Not A+."""
     p0 = base_start(f, b)
     if p0 is None:
         return None
-    r = score(f, b, p0, detail)
+    if not advance_ok(f, b, p0):
+        return None
+    r = score(f, b, p0, detail, rs)
     sc, bits = r[0], r[1]
     lb = label(sc) if not bits >> 31 & 1 else 3
     bits &= ~(1 << 31)
@@ -387,9 +408,42 @@ def trade(f, b, wait=3, cap=250):
     return None
 
 
+ENTRY = dict(beat=3, gain=0.35, ext=1.0, window=3)   # entry candle (Afzal, 4 Dec 2026)
+
+
+def entry_ok(f, b):
+    """The entry candle that completes the setup (buy at its close): the close beats each of the last 3 closes,
+    the day's gain is at least 0.35 daily ranges, and yesterday's close was no more than 1 daily range above
+    the SMA 20 (not already broken away). Matches all 20 of his good entry days and none of his 4 'not' days."""
+    c, rp, d20 = f["c"], f["rp"], f["d20"]
+    n = ENTRY["beat"]
+    if b < n + 1 or not np.isfinite(rp[b]) or rp[b] <= 0 or not np.isfinite(d20[b - 1]):
+        return False
+    return bool(c[b] > c[b - n:b].max() and (c[b] / c[b - 1] - 1) >= ENTRY["gain"] * rp[b] and d20[b - 1] <= ENTRY["ext"])
+
+
+def trade_close(f, b, cap=250):
+    """Buy at the close of the entry candle b. Stop: the low of the entry candle (filled at the stop, or the open
+    if it gaps under). Exit: first close below the SMA 30. Ratios only."""
+    o, l, c, s30 = f["o"], f["l"], f["c"], f["s30"]
+    px, stop = c[b], l[b]
+    if not px > stop:
+        return None
+    risk = 1 - stop / px
+    for k in range(b + 1, min(b + cap, len(c))):
+        if l[k] <= stop:
+            out = min(o[k], stop)
+            return dict(ret=out / px - 1, r=(out / px - 1) / risk, held=k - b, risk=risk)
+        if np.isfinite(s30[k]) and c[k] < s30[k]:
+            return dict(ret=c[k] / px - 1, r=(c[k] / px - 1) / risk, held=k - b, risk=risk)
+    return None
+
+
 def run(prices, days, syms, snaps):
-    """Scan every shown stock on every history day. Adds snaps[t]["g"] = [[j, label, score, reasons]] and
-    returns (latest {symbol: (label, score, reasons)}, stats for the log)."""
+    """Scan every shown stock on every history day. Adds snaps[t]["g"] = Setting up [[j, label, score, reasons]]
+    and snaps[t]["e"] = Setup (entry candle today, setting up within the last 3 days; rating carried from the last
+    setting-up day). Returns (latest Setting up {symbol: (label, score, reasons)}, stats for the log).
+    Trades: every Setup, bought at the entry candle's close (one open position per stock)."""
     day64 = np.array(days, dtype="datetime64[D]")
     T, N = len(days), len(syms)
     shown = np.zeros((T, N), bool)
@@ -399,6 +453,7 @@ def run(prices, days, syms, snaps):
     trades = {1: [], 2: [], 3: []}
     base = []
     feats = {}
+    e = [[] for _ in range(T)]                     # setups: entry candle today, setting up in the last 3 days
     for j in np.flatnonzero(shown.any(0)):
         pr = prices.get(syms[j])
         if not pr or len(pr["close"]) < MIN_BARS + 5:
@@ -409,31 +464,37 @@ def run(prices, days, syms, snaps):
         k = np.searchsorted(d64, day64)
         kc = np.clip(k, 0, len(d64) - 1)
         ok = (k < len(d64)) & (d64[kc] == day64) & shown[:, j]
-        last_ep = -99
+        last_set, last_r, busy_until = -99, None, -1
         for t in np.flatnonzero(ok):
             b = kc[t]
             if t % 25 == j % 25 and b >= MIN_BARS:          # baseline: any shown day, same entry and exits
-                tb = trade(f, b)
+                tb = trade_close(f, b)
                 if tb:
                     base.append(tb)
+            if 0 < t - last_set <= ENTRY["window"] and entry_ok(f, b):
+                lb, sc, bits = last_r
+                e[t].append([int(j), lb, sc, bits])
+                if b > busy_until:                          # one open position per stock at a time
+                    tr = trade_close(f, b)
+                    if tr:
+                        tr["lb"] = lb
+                        trades[lb].append(tr)
+                        busy_until = b + tr["held"]
+                continue                                     # on its entry day it leaves Setting up
             if not cand[b]:
                 continue
             r = rate(f, b)
             if r is None:
                 continue
-            lb, sc, bits = r
-            g[t].append([int(j), lb, sc, bits])
-            if b - last_ep > 10:                         # one trade per episode (first candidate day)
-                tr = trade(f, b)
-                if tr:
-                    tr["lb"] = lb
-                    trades[lb].append(tr)
-            last_ep = b
+            g[t].append([int(j)] + list(r))
+            last_set, last_r = t, r
         feats[syms[j]] = (f, d64)
     for t in range(T):
         snaps[t]["g"] = g[t]
+        snaps[t]["e"] = e[t]
     latest = {syms[j]: (lb, sc, bits) for j, lb, sc, bits in (g[-1] if T else [])}
-    return latest, dict(g=g, trades=trades, base=base, feats=feats, syms=syms)
+    latest_e = {syms[j]: (lb, sc, bits) for j, lb, sc, bits in (e[-1] if T else [])}
+    return latest, dict(g=g, e=e, trades=trades, base=base, feats=feats, syms=syms, latest_e=latest_e)
 
 
 def _summ(rows):
@@ -454,37 +515,42 @@ def report(stats, days, market, log, latest=None):
     n = np.array([len(x) for x in g]); na = np.array([sum(1 for y in x if y[1] == 1) for x in g])
     npos = np.array([sum(1 for y in x if y[1] == 2) for x in g])
     s = slice(260 if T > 400 else 0, T)
-    log(f"A+ scan per day since {days[s][0] if T else '-'}: list median {np.median(n[s]):.0f} (p90 {np.percentile(n[s], 90):.0f}), "
+    log(f"Setting up per day since {days[s][0] if T else '-'}: list median {np.median(n[s]):.0f} (p90 {np.percentile(n[s], 90):.0f}), "
         f"A+ median {np.median(na[s]):.0f} (p90 {np.percentile(na[s], 90):.0f}, days with none {np.mean(na[s] == 0) * 100:.0f}%), "
         f"Possible median {np.median(npos[s]):.0f}")
     allsc = np.array([y[2] for x in g[s] for y in x])
     if len(allsc):
         log(f"A+ scan scores: p50 {np.percentile(allsc, 50):.0f} p75 {np.percentile(allsc, 75):.0f} p90 {np.percentile(allsc, 90):.0f} "
             f"p95 {np.percentile(allsc, 95):.0f} p98 {np.percentile(allsc, 98):.0f}")
+    E = stats.get("e") or [[] for _ in range(T)]
+    ne = np.array([len(x) for x in E]); nea = np.array([sum(1 for y in x if y[1] == 1) for x in E])
+    log(f"Setup (entry candle) per day: median {np.median(ne[s]):.0f} (p90 {np.percentile(ne[s], 90):.0f}, days with none "
+        f"{np.mean(ne[s] == 0) * 100:.0f}%) | from A+ median {np.median(nea[s]):.0f} (p90 {np.percentile(nea[s], 90):.0f}, days with none "
+        f"{np.mean(nea[s] == 0) * 100:.0f}%)")
     weeks = max(1, (T - s.start) / 5)
-    log(f"A+ episodes per week (new names): {sum(len(v) for k, v in stats['trades'].items() if k == 1) / weeks:.1f}")
-    # his examples in this market
+    log(f"Setups from A+ per week: {nea[s].sum() / weeks:.1f}")
+    # his examples in this market: Setting up on the marked day, and Setup days in the 10 trading days after
+    pos = {sy: j for j, sy in enumerate(stats["syms"])}
+    d64all = np.array(days, dtype="datetime64[D]")
     for sym, day in EXAMPLES.get(market, []):
-        fd = stats["feats"].get(sym)
-        if not fd:
-            log(f"  example {sym} {day}: not on the shown list")
+        j = pos.get(sym)
+        t0 = int(np.searchsorted(d64all, np.datetime64(day), side="right")) - 1
+        if j is None or t0 < 0:
+            log(f"  example {sym} {day}: not in the history")
             continue
-        f, d64 = fd
-        b = int(np.searchsorted(d64, np.datetime64(day)))
-        hits = []
-        cand = candidates(f)
-        for k in range(b - 3, b + 4):
-            if 0 <= k < len(f["c"]) and cand[k]:
-                r = rate(f, k)
-                if r:
-                    hits.append(f"{str(d64[k])}:{'A+' if r[0] == 1 else 'Possible' if r[0] == 2 else 'Not'}({r[1]})")
-        log(f"  example {sym} {day}: {' '.join(hits) if hits else 'NOT on the list within 3 days'}")
+        lab = lambda y: f"{'A+' if y[1] == 1 else 'Possible' if y[1] == 2 else 'Not'}({y[2]})"
+        su = [lab(y) for y in g[t0] if y[0] == j]
+        se = [f"{days[t]}:{lab(y)}" for t in range(t0 + 1, min(T, t0 + 11)) for y in E[t] if y[0] == j]
+        log(f"  example {sym} {day}: setting up {su[0] if su else 'NO'} | Setup days after: {' '.join(se) if se else 'none in 10 days'}")
     for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
-        log(f"  trades {name:8s} {_summ(stats['trades'][lb])}")
-    log(f"  trades any day  {_summ(stats['base'])}")
+        log(f"  Setup trades {name:8s} {_summ(stats['trades'][lb])}")
+    log(f"  trades any day (buy at close) {_summ(stats['base'])}")
     if latest:
         aplus = sorted((sy for sy, v in latest.items() if v[0] == 1), key=lambda sy: -latest[sy][1])
-        log(f"  A+ today ({len(aplus)}): {' '.join(aplus[:40])}")
+        log(f"  Setting up A+ today ({len(aplus)}): {' '.join(aplus[:40])}")
+    le = stats.get("latest_e") or {}
+    if le:
+        log(f"  Setup today ({len(le)}): {' '.join(sorted(le, key=lambda sy: (le[sy][0], -le[sy][1]))[:40])}")
 
 
 def review_sample(stats, days, per_label=50, fwd=60, seed=20261203):
@@ -615,7 +681,9 @@ def advance_stats(f, b, p0, look=250):
     n = p0 - a0
     if n < 5 or l[a0] <= 0:
         return None
-    adr = float(np.nanmean(f["trp"][a0:p0 + 1]))
+    r_low = float(np.nanmean(f["trp"][max(0, a0 - 19):a0 + 1]))     # normal range in the 20 days up to the low
+    r_adv = float(np.nanmean(f["trp"][a0:p0 + 1]))                   # ... and during the advance
+    adr = min(x for x in (r_low, r_adv) if x > 0) if (r_low > 0 or r_adv > 0) else np.nan   # the calmer of the two
     if not adr > 0:
         return None
     C = c[a0:p0 + 1]
@@ -625,7 +693,7 @@ def advance_stats(f, b, p0, look=250):
     run = np.maximum.accumulate(C)
     with np.errstate(invalid="ignore"):
         above = float(np.nanmean(C > f["s30"][a0:p0 + 1]))
-    return dict(move=float(h[p0] / l[a0] - 1), bars=int(n), adr=adr, units=float(np.log(h[p0] / l[a0]) / adr),
+    return dict(move=float(h[p0] / l[a0] - 1), bars=int(n), adr=adr, units=float((h[p0] / l[a0] - 1) / adr),
                 above=above, r2=r2, dd=float(np.max(1 - C / run) / adr))
 
 
@@ -666,10 +734,66 @@ def adv_report(stats, days, market, log):
         log(f"  ADV list baseline {nm:26s}: n {len(v)} | p10 {np.percentile(v, 10):.1f} p25 {np.percentile(v, 25):.1f} "
             f"p50 {np.percentile(v, 50):.1f} p75 {np.percentile(v, 75):.1f} p90 {np.percentile(v, 90):.1f}")
     U = np.array([r["units"] for r in rows]); A = np.array([r["above"] for r in rows]); D = np.array([r["dd"] for r in rows])
-    for u in (12, 15, 18, 21, 24):
+    for u in (25, 30, 40, 50, 75):
         log(f"  ADV list share with size >= {u} ranges: {np.mean(U >= u) * 100:.0f}% | and above SMA30 >= 50%: "
             f"{np.mean((U >= u) & (A >= 0.5)) * 100:.0f}% | and deepest pullback <= 10 ranges: {np.mean((U >= u) & (A >= 0.5) & (D <= 10)) * 100:.0f}%")
     for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
         v = np.array([r["units"] for r in rows if r["lb"] == lb])
         if len(v):
             log(f"  ADV size by my label {name:8s}: n {len(v)} median {np.median(v):.1f} | >= 12 ranges {np.mean(v >= 12) * 100:.0f}%")
+
+
+def _setup_feats(f, b, lb, sc):
+    """Measures of one Setup day (entry candle at b) for the very-poor feedback report."""
+    c, h, l, rp = f["c"], f["h"], f["l"], f["rp"]
+    out = dict(score=sc, label=lb, gain=(c[b] / c[b - 1] - 1) / rp[b] if rp[b] > 0 else np.nan,
+               closepos=(c[b] - l[b]) / max(h[b] - l[b], 1e-12), vol=f["v"][b] / f["va"][b] if f["va"][b] > 0 else np.nan,
+               prev_d20=f["d20"][b - 1], d20=f["d20"][b], adv=np.nan, giveback=np.nan, base_bars=np.nan, foot_mf=f["mf"][b],
+               foot_acc=f["acc"][b], foot_big=f["big"][b], rp=rp[b] * 100)
+    p0 = base_start(f, b - 1)
+    if p0 is not None:
+        a = advance_stats(f, b - 1, p0)
+        out.update(base_bars=b - p0, giveback=giveback(f, b - 1, p0), adv=a["units"] if a else np.nan)
+    return out
+
+
+def vp_report(stats, days, market, marks, log, valid=()):
+    """Afzal's marks on Setup charts. Very poor vs all other Setups: which measures set them apart (candidate
+    hard rules). Valid setups: their trade outcomes (buy at the entry close, stop at its low, exit below SMA 30)
+    vs the other Setups. marks / valid: [[day, symbol], ...]."""
+    E, syms = stats.get("e") or [], stats["syms"]
+    mk = {(d, s) for d, s in marks}
+    ok = {(d, s) for d, s in valid}
+    rows = []
+    for t, x in enumerate(E):
+        for j, lb, sc, bits in x:
+            fd = stats["feats"].get(syms[j])
+            if not fd:
+                continue
+            f, sd = fd
+            b = int(np.searchsorted(sd, np.datetime64(days[t]), side="right")) - 1
+            r = _setup_feats(f, b, lb, sc)
+            r["vp"] = (days[t], syms[j]) in mk
+            r["ok"] = (days[t], syms[j]) in ok
+            r["tr"] = trade_close(f, b)
+            rows.append(r)
+    OK = [r for r in rows if r["ok"]]
+    if ok:
+        log(f"Valid-setup marks {market}: {len(ok)} marked, {len(OK)} found among {len(rows)} Setups")
+        log(f"  trades his valid setups : {_summ([r['tr'] for r in OK if r['tr']])}")
+        log(f"  trades the other Setups : {_summ([r['tr'] for r in rows if not r['ok'] and not r['vp'] and r['tr']])}")
+    V = [r for r in rows if r["vp"]]
+    R = [r for r in rows if not r["vp"]]
+    if mk:
+        log(f"Very-poor marks {market}: {len(mk)} marked, {len(V)} found among {len(rows)} Setups")
+        log(f"  trades his very poor    : {_summ([r['tr'] for r in V if r['tr']])}")
+    if not V or not R:
+        return
+    for k in ("score", "adv", "giveback", "base_bars", "gain", "closepos", "vol", "prev_d20", "d20", "foot_mf", "foot_acc", "foot_big", "rp"):
+        v = np.array([r[k] for r in V], float); o = np.array([r[k] for r in R], float)
+        v, o = v[np.isfinite(v)], o[np.isfinite(o)]
+        if len(v) and len(o):
+            log(f"  VP {k:10s}: very poor median {np.median(v):7.2f} (p10 {np.percentile(v, 10):7.2f} p90 {np.percentile(v, 90):7.2f}) | "
+                f"other Setups median {np.median(o):7.2f} (p10 {np.percentile(o, 10):7.2f} p90 {np.percentile(o, 90):7.2f})")
+    for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+        log(f"  VP label {name:8s}: {sum(1 for r in V if r['label'] == lb)} of the very poor | {sum(1 for r in R if r['label'] == lb)} of the rest")

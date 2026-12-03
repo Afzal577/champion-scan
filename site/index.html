@@ -240,6 +240,13 @@
   .qbar .grow { flex: 1; }
   .rvintro + .rvintro { margin-top: 14px; }
   .cmpbtn { margin-left: auto; font-size: 13px; padding: 5px 12px; }
+  .mmark { align-items: center; gap: 8px; }
+  .mkbtn { font-size: 13px; padding: 5px 12px; }
+  .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
+  .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
+  .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
+  .qvp { color: #C9363E; font-weight: 700; margin-right: 4px; }
+  .qvv { color: #0C8F69; font-weight: 700; margin-right: 4px; }
   .cmpbtn + a { margin-left: 12px !important; }
   .cmplabel { position: absolute; top: 10px; left: 12px; max-width: calc(100% - 90px); font-size: 14px; z-index: 3; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-weight: 700; color: var(--blue-d); }
   #cmpChart { position: relative; }
@@ -556,6 +563,9 @@
     #cmp .rvpos { white-space: nowrap; }
     #cmp #cmpReveal { padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
     .mfoot .cmpbtn { order: 2; margin-left: 0; font-size: 12px; padding: 5px 10px; white-space: nowrap; }
+    .mmark .mkbtn { font-size: 12px; padding: 5px 10px; }
+    .mfoot .cmpw { display: none; }
+    .mmark .mknote { display: none; }
     .nextarrow { right: 58px; width: 36px; height: 36px; }
     .wrap { padding: 12px 12px 40px; }
     header.top .logo { height: 26px; }
@@ -685,11 +695,17 @@
     </div>
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
+    <div class="mrow mmark" id="mmark" hidden>
+      <span class="lab">Your mark</span>
+      <button class="ghost mkbtn ok" id="mkValid" type="button" title="A valid setup: it goes on your list of good setups and their outcomes are tracked">✓ Valid setup</button>
+      <button class="ghost mkbtn bad" id="mkPoor" type="button" title="A very poor setup: it teaches the scan what to drop">✕ Very poor</button>
+      <span class="mknote" id="mkNote"></span>
+    </div>
     <div class="mfoot">
       <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
-      <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare with A+</button>
+      <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
     </div>
   </div>
@@ -816,6 +832,10 @@
     for (const [ix, code, dd, gp] of x.g || []) {
       const j = x.i.indexOf(ix);
       if (j >= 0) Object.assign(stocks[j], { q: code, qe: dd, qg: gp });
+    }
+    for (const [ix, code, dd, gp] of x.e || []) {
+      const j = x.i.indexOf(ix);
+      if (j >= 0) Object.assign(stocks[j], { qs: code, qse: dd, qsg: gp });
     }
     const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
@@ -1129,14 +1149,14 @@
 
   // Afzal's A+ setup (pipeline/aplus.py): a broad list, each stock rated 1 A+ candidate, 2 Possible, 3 Not A+
   const SETUP_LISTS = [
-    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big prior move, a base after it, a volume footprint (money flow up, accumulation days or a big volume day), back on the SMA 20 with a quiet last candle. Entry: a move above the last candle's high; stop: the low of the candle before the entry."],
+    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big advance for the stock (at least 12 daily ranges), a base that gives back at most 35% of it, a volume footprint (money flow up, accumulation days or a big volume day), back on the SMA 20 with a quiet last candle. Entry: a move above the last candle's high; stop: the low of the candle before the entry."],
     [2, "Possible", "Possible", "All hard rules met, volume footprint included, but some traits are missing. Worth a look; not A+ by my rating."],
     [3, "Not A+", "Not A+", "A base on the SMA 20, but no volume footprint or a low rating. Shown so nothing good is hidden from you."],
   ];
-  const Q_REASONS = { 0: "big prior move", 1: "strong 9–12 months", 2: "quiet last candle", 3: "strong volume footprint",
+  const Q_REASONS = { 0: "big advance", 2: "quiet last candle", 3: "strong volume footprint",
     4: "inverse H&S / rounding bottom", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
-    16: "last candle wide", 17: "no volume footprint", 18: "weak 9–12 months", 19: "off the SMA 20",
-    20: "SMA 150 not rising", 22: "red candle just before", 23: "small prior move" };
+    16: "last candle wide", 17: "no volume footprint", 19: "off the SMA 20",
+    20: "SMA 150 not rising", 22: "red candle just before", 23: "modest advance" };
   const qWhy = (bits) => {
     const pos = [], neg = [];
     for (const [k, t] of Object.entries(Q_REASONS)) if (bits & (1 << Number(k))) (Number(k) >= 16 ? neg : pos).push(t);
@@ -1145,38 +1165,72 @@
   };
   S.qList = [1, 2, 3].includes(Number(store.get("mp.qList2"))) ? Number(store.get("mp.qList2")) : 1;
   S.qRs = store.get("mp.qRs2") != null && [0, 70, 80, 90].includes(Number(store.get("mp.qRs2"))) ? Number(store.get("mp.qRs2")) : 0;
+  // Marks on Setup charts (per market, per day, saved on this device; sent to Claude with Copy):
+  // 1 = valid setup (his list of good setups; outcomes tracked), -1 = very poor (teaches the scan what to drop)
+  S.qMode = store.get("mp.qMode") === "se" ? "se" : "su";
+  const mkKey = () => `mp.mk.${S.market}`;
+  const mkLoad = () => { try { return JSON.parse(store.get(mkKey()) || "{}"); } catch (e) { return {}; } };
+  const mkGet = (day, sym) => ((mkLoad()[day] || {})[sym]) || 0;
+  function mkSet(day, sym, v) {
+    const m = mkLoad(), a = m[day] || {};
+    if (a[sym] === v || !v) delete a[sym]; else a[sym] = v;
+    if (Object.keys(a).length) m[day] = a; else delete m[day];
+    store.set(mkKey(), JSON.stringify(m));
+  }
+  const mkCount = (v) => Object.values(mkLoad()).reduce((n, a) => n + Object.values(a).filter((x) => x === v).length, 0);
+  function mkSend() {
+    const m = mkLoad(), days = Object.keys(m).sort(), nv = mkCount(1), np = mkCount(-1);
+    const lines = [`Champion Scan Setup marks · ${S.market === "in" ? "India" : "US"} · ${nv} valid, ${np} very poor`];
+    for (const day of days) for (const [sym, v] of Object.entries(m[day])) lines.push(`${day} ${sym} ${v === 1 ? "valid" : "very poor"}`);
+    $("rvSendSum").textContent = `${nv} valid setup${nv === 1 ? "" : "s"}, ${np} very poor`;
+    $("rvSendTxt").value = lines.join("\n");
+    $("rvSendMsg").textContent = "";
+    $("rvSend").hidden = false;
+  }
   function renderSetups(d) {
+    const se = S.qMode === "se";
+    const qk = se ? "qs" : "q", ek = se ? "qse" : "qe", gk = se ? "qsg" : "qg";
     const counts = { 1: 0, 2: 0, 3: 0 };
     const rsOk = (s) => (s.r12 ?? 0) >= S.qRs;
-    for (const s of d.stocks) if (s.q && rsOk(s)) counts[s.q]++;
-    const has = d.stocks.some((s) => s.q != null) || counts[1] + counts[2] + counts[3] > 0;
+    for (const s of d.stocks) if (s[qk] && rsOk(s)) counts[s[qk]]++;
+    const nSu = d.stocks.filter((s) => s.q && rsOk(s)).length, nSe = d.stocks.filter((s) => s.qs && rsOk(s)).length;
+    const has = d.stocks.some((s) => s.q != null || s.qs != null);
     const L = SETUP_LISTS.find((x) => x[0] === S.qList);
-    if (!S._qSorted || !S.sSort || !["qe", "r3", "r6", "r12", "r5", "r21", "v", "s"].includes(S.sSort.k)) { S.sSort = { k: "qe", d: -1 }; S._qSorted = true; }
-    const rows = sortBy(d.stocks.filter((s) => s.q === S.qList && rsOk(s)), S.sSort);
+    if (!S._qSorted || !S.sSort || !["qe", "qse", "r3", "r6", "r12", "r5", "r21", "v", "s"].includes(S.sSort.k)) { S.sSort = { k: ek, d: -1 }; S._qSorted = true; }
+    if (S.sSort.k === (se ? "qe" : "qse")) S.sSort = { k: ek, d: S.sSort.d };
+    const rows = sortBy(d.stocks.filter((s) => s[qk] === S.qList && rsOk(s)), S.sSort);
     const extra = [
-      { label: `<span class="dk">Rating</span><span class="ph">Rate</span>`, key: "qe", fmt: (s) => `<span class="qscore q${s.q}">${s.qe ?? "·"}</span>`,
-        tip: () => "My rating out of 100 against your A+ examples" },
-      { label: "Why", key: "qg", cls: "qwhy", fmt: (s) => { const w = qWhy(s.qg || 0);
-          return `<span class="qpos">${esc(w.pos.slice(0, 3).join(" · "))}</span>${w.neg.length ? ` <span class="qneg">${esc(w.neg.slice(0, 2).join(" · "))}</span>` : ""}`; },
-        tip: (s) => { const w = qWhy(s.qg || 0); return [...w.pos.map((x) => "+ " + x), ...w.neg.map((x) => "− " + x)].join("\n"); } },
+      { label: `<span class="dk">Rating</span><span class="ph">Rate</span>`, key: ek, fmt: (s) => `<span class="qscore q${s[qk]}">${s[ek] ?? "·"}</span>`,
+        tip: () => se ? "Rating of the setup it came from (out of 100 against your A+ examples)" : "My rating out of 100 against your A+ examples" },
+      { label: "Why", key: gk, cls: "qwhy", fmt: (s) => { const w = qWhy(s[gk] || 0);
+          const mk = se ? mkGet(d.asOf, s.s) : 0;
+          const vp = mk === 1 ? `<span class="qvv">✓ valid</span>` : mk === -1 ? `<span class="qvp">✕ very poor</span>` : "";
+          return `${vp}<span class="qpos">${esc(w.pos.slice(0, 3).join(" · "))}</span>${w.neg.length ? ` <span class="qneg">${esc(w.neg.slice(0, 2).join(" · "))}</span>` : ""}`; },
+        tip: (s) => { const w = qWhy(s[gk] || 0); return [...w.pos.map((x) => "+ " + x), ...w.neg.map((x) => "− " + x)].join("\n"); } },
     ];
+    const note = se ? "Entry candle today: a decent positive close (above the last 3 closes, up at least a third of a normal day's range) on a stock that was setting up in the last 3 days. Buy at the close; the rating is the setup's. On the chart, mark valid setups and very poor ones." : L[3];
     $("view").innerHTML = `
       <div class="qbar">
+        <div class="seg" id="qMode"><button data-m="su" class="${se ? "" : "on"}">Setting up <span class="qc">${nSu}</span></button><button data-m="se" class="${se ? "on" : ""}">Setup <span class="qc">${nSe}</span></button></div>
         <div class="seg" id="qSeg">${SETUP_LISTS.map(([c, l]) => `<button data-q="${c}" class="${S.qList === c ? "on" : ""}">${l} <span class="qc">${counts[c]}</span></button>`).join("")}</div>
         <span class="lbl">RS 12M ≥</span>
         <select id="qRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.qRs ? "selected" : ""}>${n || "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
         ${copyBtn(rows.length)}
-        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${["aplus", "aplist"].includes(S.data[S.market].review.kind) ? "A+ review" : "Review sheet"} ›</button>` : ""}
+        ${se ? `<button class="ghost" id="vpSend" type="button" ${mkCount(1) + mkCount(-1) ? "" : "disabled"}>Send marks (${mkCount(1)} valid · ${mkCount(-1)} poor)</button>` : ""}
+        ${!se && (S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${["aplus", "aplist"].includes(S.data[S.market].review.kind) ? "A+ review" : "Review sheet"} ›</button>` : ""}
       </div>
-      <p class="qnote">${esc(L[3])}</p>
+      <p class="qnote">${esc(note)}</p>
       ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">The A+ list arrives with the next update of this market.</div></div>`}`;
     if (has) wireStockTable(d, rows, () => renderSetups(d));
     if ($("rvGo")) $("rvGo").addEventListener("click", () => go({ view: "review" }));
+    if ($("vpSend")) $("vpSend").addEventListener("click", mkSend);
     $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs2", S.qRs); renderSetups(d); });
     $("qSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (!b) return;
       S.qList = Number(b.dataset.q); store.set("mp.qList2", S.qList); renderSetups(d); });
+    $("qMode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (!b) return;
+      S.qMode = b.dataset.m; store.set("mp.qMode", S.qMode); renderSetups(d); });
   }
 
   // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
@@ -1362,6 +1416,21 @@
   $("cmpClose").addEventListener("click", cmpClose);
   $("cmpReveal").addEventListener("click", cmpReveal);
   $("cmpBtn").addEventListener("click", () => { if (S.chartStock) cmpOpen(S.chartStock); });
+  function vpPaint(d, s) {
+    const row = $("mmark"); if (!row) return;
+    const day = d && d.asOf;
+    row.hidden = !(s && s.qs != null && day);
+    if (row.hidden) return;
+    const v = mkGet(day, s.s);
+    $("mkValid").classList.toggle("on", v === 1);
+    $("mkPoor").classList.toggle("on", v === -1);
+    $("mkNote").textContent = `Setup on ${fmtDate(day)} · tap again to clear`;
+  }
+  for (const [id, v] of [["mkValid", 1], ["mkPoor", -1]]) $(id).addEventListener("click", () => {
+    const s = S.chartStock, d = curData(); if (!s || !d) return;
+    mkSet(d.asOf, s.s, v); vpPaint(d, s);
+    if (S.view === "setups") renderSetups(d);
+  });
   document.addEventListener("keydown", (e) => {
     if ($("cmp").hidden) return;
     if (e.key === "ArrowRight") { e.preventDefault(); e.stopImmediatePropagation(); cmpStep(1); }
@@ -1847,6 +1916,7 @@
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
     else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
+    vpPaint(d, s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `

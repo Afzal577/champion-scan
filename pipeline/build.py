@@ -556,8 +556,10 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
-        if x.get("g"):   # setups that day: [stock, code, days, gap x1000]
+        if x.get("g"):   # Setting up that day: [stock, label, score, reasons]
             m[day]["g"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["g"]]
+        if x.get("e"):   # Setup (entry candle) that day: [stock, label, score, reasons]
+            m[day]["e"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["e"]]
     for month, body in months.items():
         put(f"{month}.json", body)
     shutil.rmtree(final_dir, ignore_errors=True)
@@ -991,6 +993,7 @@ def main():
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     split_check(args.market, prices)
+    astats = None
     try:   # Afzal's A+ setup: broad list, each stock rated A+ / Possible / Not A+ (pipeline/aplus.py)
         import aplus
         setup_now, astats = aplus.run(prices, days, hsyms, snaps) if days else ({}, None)
@@ -1008,6 +1011,10 @@ def main():
             try:
                 aplus.rs_report(astats, days, args.market, HIST_RS, log)
                 aplus.adv_report(astats, days, args.market, log)
+                mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
+                if os.path.exists(mkp):   # his Setup marks: {"valid": [[day, symbol]], "poor": [[day, symbol]]}
+                    mkj = json.load(open(mkp))
+                    aplus.vp_report(astats, days, args.market, mkj.get("poor", []), log, mkj.get("valid", []))
             except Exception as e:
                 log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
@@ -1017,14 +1024,20 @@ def main():
                 mix = {k: sum(1 for x in review["items"] if x[2].startswith(f"{k}:")) for k in (1, 2, 3)}
                 log(f"Review sheet {review['id']}: {len(review['items'])} charts (my A+ {mix[1]}, Possible {mix[2]}, Not A+ {mix[3]})")
         cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
-        log(f"A+ scan on {latest}: {cnt[1]} A+, {cnt[2]} Possible, {cnt[3]} Not A+")
+        le = (astats or {}).get("latest_e") or {}
+        ce = {c: sum(1 for v in le.values() if v[0] == c) for c in (1, 2, 3)}
+        log(f"A+ scan on {latest}: Setting up {cnt[1]} A+, {cnt[2]} Possible, {cnt[3]} Not A+ | Setup {ce[1]} A+, {ce[2]} Possible, {ce[3]} Not A+")
     except Exception as e:  # never stop the update for this
         setup_now, review, review_prev = {}, None, None
         log(f"A+ scan skipped: {e}")
+    setup_e = (astats or {}).get("latest_e") or {}
     for r in rows:
         v = setup_now.get(r["s"])
         if v:
             r["q"], r["qe"], r["qg"] = v
+        v = setup_e.get(r["s"])
+        if v:
+            r["qs"], r["qse"], r["qsg"] = v
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update
