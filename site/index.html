@@ -1111,8 +1111,12 @@
     if (S.wShow && !secs.has(S.wShow)) S.wShow = "";
     const shownNames = S.wShow ? [S.wShow] : names;
     const all = rows.length;
-    rows = shownNames.flatMap((g) => sortBy(secs.get(g), S.sSort));
-    const sectionAt = new Map(shownNames.map((g) => [sortBy(secs.get(g), S.sSort)[0].s, g]));
+    // within a sector, stocks run industry by industry (A to Z); the chosen column sort applies inside each industry
+    const inGroup = (arr) => S.wGroup !== "sector" ? sortBy(arr, S.sSort)
+      : [...new Set(arr.map((x) => x.ind || NC))].sort((a, b) => (a === NC) - (b === NC) || a.localeCompare(b))
+          .flatMap((ind) => sortBy(arr.filter((x) => (x.ind || NC) === ind), S.sSort));
+    rows = shownNames.flatMap((g) => inGroup(secs.get(g)));
+    const sectionAt = new Map(shownNames.map((g) => [inGroup(secs.get(g))[0].s, g]));
     const gLabel = { theme: "Theme", industry: "Industry", sector: "Sector" }[S.wGroup];
     $("view").innerHTML = `
       <div class="toolbar" data-sum="${esc(`By ${gLabel.toLowerCase()} · ${S.wShow || "All"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
