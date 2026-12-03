@@ -520,6 +520,20 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     return [syms[j] for j in used]
 
 
+def load_review(market):
+    """The review sheet stays fixed (same 150 setups) until its file is deleted from the state cache."""
+    try:
+        with open(os.path.join(STATE_DIR, f"review_{market}.json")) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def save_review(market, review):
+    with open(os.path.join(STATE_DIR, f"review_{market}.json"), "w") as f:
+        json.dump(review, f)
+
+
 def load_profiles(market):
     path = os.path.join(STATE_DIR, f"profiles_{market}.json")
     if os.path.exists(path):
@@ -896,10 +910,21 @@ def main():
     try:   # Afzal's ribbon setup: signal today / within 5 / within 15 trading days, also per history day
         import setups
         setup_now, setup_review = setups.run(prices, days, hsyms, snaps) if days else ({}, {})
+        review = load_review(args.market) if days else None
+        if days and not review:
+            items = setups.review_sample(days)
+            review = {"id": f"{args.market}-{latest}", "made": latest, "items": [list(x) for x in items]}
+            if items:
+                save_review(args.market, review)
+            else:
+                review = None
+        if review:
+            log(f"Review sheet {review['id']}: {len(review['items'])} setups "
+                f"({sum(1 for x in review['items'] if x[2] == 'signal')} signals, {sum(1 for x in review['items'] if x[2] != 'signal')} near-misses)")
         cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
         log(f"Setups on {latest}: {cnt[1]} signals, {cnt[2]} within 5 days, {cnt[3]} within 15 days")
     except Exception as e:  # never stop the update for this
-        setup_now, setup_review = {}, {}
+        setup_now, setup_review, review = {}, {}, None
         log(f"Setups skipped: {e}")
     for r in rows:
         v = setup_now.get(r["s"])
@@ -962,6 +987,7 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
+        "review": {"id": review["id"], "items": [x[:2] for x in review["items"]]} if review else None,
         "hist": {"from": days[0], "to": days[-1]} if days else None,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,

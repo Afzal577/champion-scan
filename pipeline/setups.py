@@ -119,12 +119,13 @@ def eta(f, p=P):
     return np.where(np.isnan(gap) | np.isnan(rise), np.inf, days)
 
 
-def classify(o, h, l, c, v, p=P):
+def classify(o, h, l, c, v, p=P, f=None):
     """Returns (code, days, gap) per bar: code 1 signal, 2 within 5 days, 3 within 15 days, 0 none.
     5 days: trend in place, price paused (today below its best close of the last 10 days), the last 3 lows
     within 4% of the SMA 20, and a buy candle is within reach (needs no more than a 6% rise).
     15 days: trend in place, paused, lows 4-15% above the SMA 20, and the rising SMA 20 gets there within 15 days."""
-    f = features(o, h, l, c, v)
+    if f is None:
+        f = features(o, h, l, c, v)
     sig = signals(f, p)
     d = eta(f, p)
     with np.errstate(invalid="ignore"):
@@ -139,6 +140,81 @@ def classify(o, h, l, c, v, p=P):
     return code, d, f["gap3"]
 
 
+# ---------------------------------------------------------------- review sheet (Afzal marks ★ / ✕)
+CANDIDATES = []   # filled by run(): (symbol, day, "signal" | "near:<rule>") for stocks shown that day
+
+# each rule: (name, feature, pass test, "near" test). A near-miss passes every rule or is near on it,
+# and fails exactly one. Pinned stocks (takeover targets) are never near-misses.
+NEAR_RULES = [
+    ("chg", "chg", lambda x: x >= P["chg"], lambda x: x >= 0.02),
+    ("cpos", "cpos", lambda x: x >= P["cpos"], lambda x: x >= 0.50),
+    ("body", "body", lambda x: x >= P["body"], lambda x: x >= 0.35),
+    ("brk5c", "brk5c", lambda x: x > 0, lambda x: x > -0.01),
+    ("touch", "touch20", lambda x: x <= P["touch"], lambda x: x <= 0.08),
+    ("under", "touch30", lambda x: x >= P["under"], lambda x: x >= -0.12),
+    ("vol", "vol20", lambda x: x >= P["vol"], lambda x: x >= 0.60),
+    ("pause", "pause", lambda x: x <= P["pause"], lambda x: x == x),
+    ("ribbon", "ribbon", lambda x: x >= P["ribbon"], lambda x: x >= -0.02),
+    ("slope", "s30slope", lambda x: x >= P["slope"], lambda x: x >= 0.0),
+    ("above", "above10", lambda x: x >= P["above"], lambda x: x >= 6),
+    ("adv", "adv", lambda x: x >= P["adv"], lambda x: x >= 0.25),
+    ("nearhi", "nearhi", lambda x: x >= P["nearhi"], lambda x: x >= -0.25),
+]
+
+
+def near_miss(f):
+    """Per bar: the one rule a near-miss fails ("" if not a near-miss)."""
+    n = len(f["chg"])
+    fails = np.zeros(n, int)
+    which = np.full(n, "", dtype=object)
+    ok = _ok(f["adr10"] >= P["adr"]) & _ok(f["crng20"] >= P["crng"])
+    with np.errstate(invalid="ignore"):
+        for name, key, passes, near in NEAR_RULES:
+            x = f[key]
+            ps = _ok(passes(x))
+            ok &= ps | _ok(near(x))
+            which[~ps] = name
+            fails += ~ps
+    out = np.full(n, "", dtype=object)
+    sel = ok & (fails == 1)
+    out[sel] = which[sel]
+    return out
+
+
+def review_sample(days, n=150, recent_days=21, n_recent=25, n_near=30, seed=20261203):
+    """150 setups in random order: recent signals, older signals spread over the years, and near-misses
+    (one rule short). At most 2 per stock. Uses CANDIDATES from run()."""
+    rng = np.random.default_rng(seed)
+    cutoff = days[-recent_days] if len(days) >= recent_days else days[0]
+    sig = [c for c in CANDIDATES if c[2] == "signal"]
+    near = [c for c in CANDIDATES if c[2] != "signal"]
+    per = {}
+    out = []
+
+    def take(pool, k):
+        pool = [pool[i] for i in rng.permutation(len(pool))]
+        got = 0
+        for c in pool:
+            if got >= k:
+                break
+            if per.get(c[0], 0) >= 2 or c in out:
+                continue
+            per[c[0]] = per.get(c[0], 0) + 1
+            out.append(c); got += 1
+    take([c for c in sig if c[1] >= cutoff], n_recent)
+    # near-misses: round-robin over the rule they fail, so each rule is represented
+    by_rule = {}
+    for c in near:
+        by_rule.setdefault(c[2], []).append(c)
+    rules = sorted(by_rule)
+    for i in range(n_near):
+        if not rules:
+            break
+        take(by_rule[rules[i % len(rules)]], 1)
+    take([c for c in sig if c[1] < cutoff], n - len(out))
+    return [out[i] for i in rng.permutation(len(out))]
+
+
 def run(prices, days, syms, snaps):
     """Classify every stock on every history day. Adds snaps[t]["g"] = [[j, code, days, gap x1000], ...]
     for stocks shown that day, and returns (latest codes by symbol, review stats)."""
@@ -149,17 +225,26 @@ def run(prices, days, syms, snaps):
         shown[t, x["i"]] = True
     ever = np.flatnonzero(shown.any(0))
     per_stock = {}
+    CANDIDATES.clear()
     g = [[] for _ in range(T)]
     for j in ever:
         pr = prices.get(syms[j])
         if not pr:
             continue
-        code, d, gap = classify(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
+        f = features(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
+        code, d, gap = classify(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"], f=f)
         d64 = np.array(pr["dates"], dtype="datetime64[D]")
         k = np.searchsorted(d64, day64)
         kc = np.clip(k, 0, len(d64) - 1)
         ok = (k < len(d64)) & (d64[kc] == day64) & shown[:, j]     # traded that exact day and shown
         per_stock[j] = (kc, ok, code, d, gap, np.asarray(pr["close"], float))
+        nm_rule = near_miss(f)
+        for t in np.flatnonzero(ok):
+            b = kc[t]
+            if code[b] == SIGNAL:
+                CANDIDATES.append((syms[j], days[t], "signal"))
+            elif nm_rule[b]:
+                CANDIDATES.append((syms[j], days[t], "near:" + nm_rule[b]))
         for t in np.flatnonzero(ok & (code[kc] > 0)):
             b = kc[t]
             dd = d[b]

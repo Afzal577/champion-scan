@@ -238,6 +238,29 @@
   .pos { color: var(--up); }
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
   .qbar .grow { flex: 1; }
+  .rvbar { max-width: 1400px !important; }
+  .rvbar button.primary { background: var(--blue-d); color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 13px; }
+  .rvbar select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 13px; }
+  .rvtitle { font-size: 15px; color: var(--ink); }
+  .rvcount { font-size: 13px; color: var(--mute); font-weight: 600; }
+  .rvcount .st { color: #B7791F; } .rvcount .xx { color: var(--down, #C9363E); }
+  .rvgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1400px; margin: 0 auto; }
+  @media (min-width: 1700px) { .rvgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .rvcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .rvcard.star { border-color: #E3A008; box-shadow: 0 0 0 2px rgba(227,160,8,.35); }
+  .rvcard.rej { opacity: .55; }
+  .rvhead { display: flex; align-items: center; gap: 8px; padding: 8px 10px 6px 12px; font-size: 13px; min-width: 0; }
+  .rvhead .no { color: var(--mute); font-size: 11px; min-width: 22px; }
+  .rvhead b { color: var(--ink); }
+  .rvhead .nm2 { color: var(--body); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .rvhead .dt { color: var(--mute); font-size: 12px; white-space: nowrap; }
+  .rvhead .grow { flex: 1; }
+  .rvhead .mk { width: 44px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 18px; line-height: 1; color: var(--mute); flex-shrink: 0; }
+  .rvhead .mkstar.on { background: #FFF1C2; border-color: #E3A008; color: #B7791F; }
+  .rvhead .mkx.on { background: #FDE2E4; border-color: #E8A0A6; color: #C9363E; }
+  html.dark .rvhead .mkstar.on { background: #3A2F10; } html.dark .rvhead .mkx.on { background: #3A1A1E; }
+  .rvchart { height: 300px; }
+  .rvchart .empty { padding: 120px 0; text-align: center; color: var(--mute); }
   .qbar .lbl { font-size: 12px; color: var(--mute); font-weight: 600; }
   .qbar select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 13px; }
   .qnote { max-width: 920px; margin: 0 auto 12px; font-size: 12.5px; color: var(--mute); line-height: 1.5; }
@@ -400,6 +423,10 @@
     .tabs .dk { display: none; } .tabs .ph { display: inline; }
     .qbar .seg button { padding: 6px 9px; font-size: 12px; }
     .qbar .note { display: none; }
+    .rvgrid { grid-template-columns: 1fr; gap: 10px; }
+    .rvchart { height: 250px; }
+    .rvhead .nm2 { display: none; }
+    .rvbar .rvtitle { display: none; }
     #st .dk { display: none; } #st .ph { display: inline; }
     /* filters: one slim line that opens the full set */
     .copym { left: 0; right: auto; }
@@ -1033,13 +1060,123 @@
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
         ${copyBtn(rows.length)}
+        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">Review sheet ›</button>` : ""}
       </div>
       <p class="qnote">${esc(L[3])}</p>
       ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">Setups arrive with the next update of this market.</div></div>`}`;
     if (has) wireStockTable(d, rows, () => renderSetups(d));
+    if ($("rvGo")) $("rvGo").addEventListener("click", () => go({ view: "review" }));
     $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs", S.qRs); renderSetups(d); });
     $("qSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (!b) return;
       S.qList = Number(b.dataset.q); store.set("mp.qList", S.qList); renderSetups(d); });
+  }
+
+  // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
+  let rvObserver = null;
+  const rvKey = (d) => `mp.rv.${d.review.id}`;
+  const rvLoad = (d) => { try { return JSON.parse(store.get(rvKey(d)) || "{}"); } catch (e) { return {}; } };
+  const rvSave = (d, m) => store.set(rvKey(d), JSON.stringify(m));
+  S.rvShow = "all";
+  function renderReview(d) {
+    if (rvObserver) { rvObserver.disconnect(); rvObserver = null; }
+    if (!d || !d.review) { $("view").innerHTML = `<div class="card narrow"><div class="empty">The review sheet arrives with the next update of this market.</div></div>`; return; }
+    const marks = rvLoad(d);
+    const items = d.review.items.map(([sym, day], i) => ({ i, sym, day, key: sym + "|" + day }));
+    const nStar = items.filter((x) => marks[x.key] === 1).length, nX = items.filter((x) => marks[x.key] === -1).length;
+    const shown = items.filter((x) => S.rvShow === "all" || (S.rvShow === "open" && !marks[x.key]) || (S.rvShow === "star" && marks[x.key] === 1) || (S.rvShow === "x" && marks[x.key] === -1));
+    const names = new Map(d.stocks.map((s) => [s.s, s.n]));
+    $("view").innerHTML = `
+      <div class="qbar rvbar">
+        <button class="ghost" id="rvBack" type="button">‹ Setups</button>
+        <b class="rvtitle">Review sheet · ${S.market === "in" ? "India" : "US"}</b>
+        <span class="rvcount"><span class="st">★ ${nStar}</span> <span class="xx">✕ ${nX}</span> · ${items.length - nStar - nX} left of ${items.length}</span>
+        <span class="grow"></span>
+        <select id="rvShow">${[["all", "Show all"], ["open", "Unmarked"], ["star", "★ only"], ["x", "✕ only"]].map(([v, l]) => `<option value="${v}" ${S.rvShow === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="primary" id="rvSubmit" type="button">Submit</button>
+      </div>
+      <p class="qnote">Each chart ends on the day the scan flagged (green arrow): nothing after it is shown. Tap <b>★</b> for a great setup and <b>✕</b> for not your setup; leave the rest blank. Marks are saved on this device. <b>Submit</b> downloads a small file to attach in our chat.</p>
+      <div class="rvgrid">${shown.map((x) => `
+        <div class="rvcard ${marks[x.key] === 1 ? "star" : marks[x.key] === -1 ? "rej" : ""}" data-key="${esc(x.key)}" data-sym="${esc(x.sym)}" data-day="${esc(x.day)}">
+          <div class="rvhead"><span class="no">${x.i + 1}</span><b>${esc(x.sym)}</b><span class="nm2">${esc(names.get(x.sym) || "")}</span><span class="dt">${esc(fmtDate(x.day))}</span>
+            <span class="grow"></span>
+            <button type="button" class="mk mkstar ${marks[x.key] === 1 ? "on" : ""}" data-m="1" aria-label="Great setup">★</button>
+            <button type="button" class="mk mkx ${marks[x.key] === -1 ? "on" : ""}" data-m="-1" aria-label="Not my setup">✕</button></div>
+          <div class="rvchart"><div class="empty">…</div></div>
+        </div>`).join("") || `<div class="card narrow"><div class="empty">Nothing here.</div></div>`}</div>`;
+    $("rvBack").addEventListener("click", () => go({ view: "setups" }));
+    $("rvShow").addEventListener("change", (e) => { S.rvShow = e.target.value; renderReview(d); });
+    $("rvSubmit").addEventListener("click", () => rvSubmit(d));
+    $("view").querySelector(".rvgrid").addEventListener("click", (e) => {
+      const b = e.target.closest("button.mk"); if (!b) return;
+      const card = b.closest(".rvcard"), key = card.dataset.key, m = rvLoad(d), v = Number(b.dataset.m);
+      if (m[key] === v) delete m[key]; else m[key] = v;
+      rvSave(d, m);
+      card.classList.toggle("star", m[key] === 1); card.classList.toggle("rej", m[key] === -1);
+      card.querySelector(".mkstar").classList.toggle("on", m[key] === 1); card.querySelector(".mkx").classList.toggle("on", m[key] === -1);
+      const all = d.review.items.map(([a, b2]) => m[a + "|" + b2]);
+      const st = all.filter((x) => x === 1).length, xx = all.filter((x) => x === -1).length;
+      $("view").querySelector(".rvcount").innerHTML = `<span class="st">★ ${st}</span> <span class="xx">✕ ${xx}</span> · ${all.length - st - xx} left of ${all.length}`;
+    });
+    // draw charts as they scroll into view, free them when far away
+    rvObserver = new IntersectionObserver((ents) => {
+      for (const en of ents) {
+        const card = en.target;
+        if (en.isIntersecting && !card._ch) drawMini(card);
+        else if (!en.isIntersecting && card._ch) { card._ch.remove(); card._ch = null; card.querySelector(".rvchart").innerHTML = `<div class="empty">…</div>`; }
+      }
+    }, { rootMargin: "900px 0px" });
+    $("view").querySelectorAll(".rvcard").forEach((c) => rvObserver.observe(c));
+  }
+  async function drawMini(card) {
+    card._ch = { remove() {} };
+    const box = card.querySelector(".rvchart");
+    let k;
+    try { [k] = await Promise.all([loadCandles(S.market, card.dataset.sym), loadLib()]); }
+    catch (e) { box.innerHTML = `<div class="empty">Chart not available</div>`; return; }
+    if (!card.isConnected || !card._ch) return;
+    const lim = Math.round(Date.parse(card.dataset.day + "T00:00:00Z") / 86400000);
+    let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
+    if (i < 0) { box.innerHTML = `<div class="empty">No candles</div>`; return; }
+    const s20 = smaArr(k.c, 20), s30 = smaArr(k.c, SMA_LEN);
+    const a = Math.max(0, i - 179);
+    const LC = window.LightweightCharts;
+    chartCur = (S.data[S.market] || {}).currency || "USD";
+    box.innerHTML = "";
+    const ch = LC.createChart(box, {
+      autoSize: true, handleScroll: false, handleScale: false,
+      layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: 10 },
+      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.08, bottom: 0.24 } },
+      timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 8 },
+      crosshair: { mode: LC.CrosshairMode.Normal },
+      localization: { priceFormatter: (p) => { const x = Math.abs(p), dec = x >= 100 ? 0 : x >= 10 ? 1 : 2;
+        return p.toLocaleString(chartCur === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); } },
+    });
+    const tm = (j) => k.t[j] * 86400, R = [];
+    for (let j = a; j <= i; j++) R.push(j);
+    const cs = ch.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false });
+    cs.setData(R.map((j) => ({ time: tm(j), open: k.o[j], high: k.h[j], low: k.l[j], close: k.c[j] })));
+    const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
+    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    vol.setData(R.map((j) => ({ time: tm(j), value: k.v[j], color: k.c[j] >= k.o[j] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
+    for (const [arr, col] of [[s20, SMA20_COLOR], [s30, SMA_COLOR]]) {
+      const ln = ch.addLineSeries({ color: col, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      ln.setData(R.filter((j) => arr[j] != null).map((j) => ({ time: tm(j), value: arr[j] })));
+    }
+    cs.setMarkers([{ time: tm(i), position: "belowBar", color: "#2E7D32", shape: "arrowUp", size: 1.5 }]);
+    ch.timeScale().setVisibleLogicalRange({ from: -0.5, to: R.length - 1 + 8 });
+    card._ch = ch;
+  }
+  function rvSubmit(d) {
+    const m = rvLoad(d);
+    const marked = d.review.items.filter(([a, b]) => m[a + "|" + b]).map(([a, b]) => ({ s: a, d: b, m: m[a + "|" + b] === 1 ? "star" : "x" }));
+    if (!marked.length) { alert("Mark a few charts with ★ or ✕ first."); return; }
+    const body = JSON.stringify({ market: S.market, sheet: d.review.id, total: d.review.items.length, marked }, null, 1);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+    a.download = `setup-feedback-${S.market}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
@@ -1190,6 +1327,7 @@
     updateWlTab();
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "setups") renderSetups(d);
+    else if (S.view === "review") renderReview(S.data[S.market]);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
@@ -1201,7 +1339,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (m === "us" || m === "in") S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "watch", "setups"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "watch", "setups", "review"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
