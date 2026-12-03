@@ -238,6 +238,7 @@
   .pos { color: var(--up); }
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
   .qbar .grow { flex: 1; }
+  .rvintro + .rvintro { margin-top: 14px; }
   .rvintro h3 { margin: 0 0 8px; font-size: 18px; color: var(--ink); }
   .rvintro p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--body); }
   .rvcount { font-size: 14px; color: var(--mute); font-weight: 600; }
@@ -618,7 +619,7 @@
     <button class="rvmk rvxx" id="rvX" type="button" aria-label="Not my setup">✕</button>
     <button class="rvnav" id="rvNext" type="button" aria-label="Next chart">›</button>
   </div>
-  <div class="rvdone" id="rvDone" hidden><div class="rvdonebox"><b>That was the last chart.</b><p>Submit downloads your marks as a small file to attach in our chat.</p>
+  <div class="rvdone" id="rvDone" hidden><div class="rvdonebox"><b>That was the last chart.</b><p>Submit shows your marks as text to copy into our chat.</p>
     <button class="primary" id="rvDoneSub" type="button">Submit</button> <button class="ghost" type="button">Keep reviewing</button></div></div>
 </div>
 <div id="modal" role="dialog" aria-modal="true">
@@ -1097,7 +1098,7 @@
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
         ${copyBtn(rows.length)}
-        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">Review sheet ›</button>` : ""}
+        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${S.data[S.market].review.kind === "aplus" ? "A+ review" : "Review sheet"} ›</button>` : ""}
       </div>
       <p class="qnote">${esc(L[3])}</p>
       ${has ? stockTable(d, rows, null, null, null, extra) : `<div class="card narrow"><div class="empty">Setups arrive with the next update of this market.</div></div>`}`;
@@ -1114,15 +1115,20 @@
   const rvLoad = (d) => { try { return JSON.parse(store.get(rvKey(d)) || "{}"); } catch (e) { return {}; } };
   const rvSave = (d, m) => store.set(rvKey(d), JSON.stringify(m));
   const RV = { d: null, i: 0, ch: null, seq: 0 };
+  const rvAp = (d) => d.review.kind === "aplus";              // A+ sheet: one mark only, blank = not A+
+  const rvSeen = (d) => Number(store.get(rvKey(d) + ".seen")) || 0;   // charts viewed so far (A+ sheet)
+  const rvAt = (d) => Number(store.get(rvKey(d) + ".at")) || 0;       // where he left off
   const rvItems = (d) => d.review.items.map(([sym, day], i) => ({ i, sym, day, key: sym + "|" + day }));
   function rvCounts(d) {
     const m = rvLoad(d), it = rvItems(d);
     const st = it.filter((x) => m[x.key] === 1).length, xx = it.filter((x) => m[x.key] === -1).length;
+    if (rvAp(d)) { const seen = Math.min(rvSeen(d), it.length); return { st, xx: 0, seen, left: it.length - seen, n: it.length, first: Math.min(rvAt(d), it.length - 1) }; }
     return { st, xx, left: it.length - st - xx, n: it.length, first: Math.max(0, it.findIndex((x) => !m[x.key])) };
   }
   function renderReview(d) {
     if (!d || !d.review) { $("view").innerHTML = `<div class="card narrow"><div class="empty">The review sheet arrives with the next update of this market.</div></div>`; return; }
     const c = rvCounts(d);
+    if (rvAp(d)) { renderReviewAp(d, c); return; }
     $("view").innerHTML = `
       <div class="card narrow rvintro">
         <h3>Review sheet · ${S.market === "in" ? "India" : "US"}</h3>
@@ -1139,9 +1145,38 @@
     $("rvSubmit").addEventListener("click", () => rvSubmit(d));
     $("rvBack").addEventListener("click", () => go({ view: "setups" }));
   }
+  function prevCard(d) {   // the earlier ★/✕ sheet, so marks made there can still be sent
+    const p = d.reviewPrev; if (!p) return "";
+    const c = rvCounts({ review: p }); if (!c.st && !c.xx) return "";
+    return `<div class="card narrow rvintro"><h3>Earlier sheet (★ / ✕)</h3>
+      <p>Your marks from the earlier sheet are still saved on this device: <span class="st">★ ${c.st}</span> &nbsp; <span class="xx">✕ ${c.xx}</span>. Send them if you haven't yet.</p>
+      <div class="rvbtns"><button class="ghost" id="rvPrevSub" type="button">Submit earlier marks</button></div></div>`;
+  }
+  function renderReviewAp(d, c) {
+    $("view").innerHTML = `
+      <div class="card narrow rvintro">
+        <h3>A+ review · ${S.market === "in" ? "India" : "US"}</h3>
+        <p>${c.n} setups the scan found since 2022, picked at random and shown in random order, one at a time and full screen. Each chart ends on the signal day (green arrow), with nothing after it: only the candles and the SMA 20 / 30, no name, price or dates. The last few months are left out so every setup has a known outcome.</p>
+        <p>Tap <b>A+</b> when it's an A+ setup for you, otherwise just <b>›</b> (or swipe) to the next. Marks and your place are saved on this device, so you can stop and continue later. <b>Submit</b> gives you the marks as text to copy into our chat; you can send part-way through too.</p>
+        <p class="rvcount"><span class="st">A+ ${c.st}</span> &nbsp; · seen ${c.seen} of ${c.n}</p>
+        <div class="rvbtns">
+          <button class="primary" id="rvStart" type="button">${c.seen ? `Continue at #${c.first + 1}` : "Start"}</button>
+          <button class="ghost" id="rvSubmit" type="button">Submit</button>
+          <button class="ghost" id="rvBack" type="button">‹ Setups</button>
+        </div>
+      </div>${prevCard(d)}`;
+    $("rvStart").addEventListener("click", () => rvOpen(d, c.first));
+    $("rvSubmit").addEventListener("click", () => rvSubmit(d));
+    $("rvBack").addEventListener("click", () => go({ view: "setups" }));
+    if ($("rvPrevSub")) $("rvPrevSub").addEventListener("click", () => rvSubmit({ review: d.reviewPrev }));
+  }
   function rvOpen(d, i) {
     RV.d = d; RV.i = i;
     $("rv").hidden = false; document.body.style.overflow = "hidden";
+    const ap = rvAp(d);
+    $("rv").classList.toggle("ap", ap);
+    $("rvStar").textContent = ap ? "A+" : "★"; $("rvStar").setAttribute("aria-label", ap ? "A+ setup" : "Great setup");
+    $("rvX").hidden = ap;
     rvShow();
   }
   function rvClose() {
@@ -1152,13 +1187,14 @@
   function rvPaint() {
     const d = RV.d, it = rvItems(d)[RV.i], m = rvLoad(d), c = rvCounts(d);
     $("rvPos").textContent = `${RV.i + 1} / ${c.n}`;
-    $("rvTally").innerHTML = `<span class="st">★ ${c.st}</span> <span class="xx">✕ ${c.xx}</span>`;
+    $("rvTally").innerHTML = rvAp(d) ? `<span class="st">A+ ${c.st}</span>` : `<span class="st">★ ${c.st}</span> <span class="xx">✕ ${c.xx}</span>`;
     $("rvStar").classList.toggle("on", m[it.key] === 1);
     $("rvX").classList.toggle("on", m[it.key] === -1);
     $("rvPrev").disabled = RV.i === 0;
   }
   async function rvShow() {
     const d = RV.d, it = rvItems(d)[RV.i], seq = ++RV.seq;
+    if (rvAp(d)) { store.set(rvKey(d) + ".at", RV.i); if (RV.i + 1 > rvSeen(d)) store.set(rvKey(d) + ".seen", RV.i + 1); }
     rvPaint();
     if (RV.ch) { RV.ch.remove(); RV.ch = null; }
     const box = $("rvChart");
@@ -1217,7 +1253,7 @@
   document.addEventListener("keydown", (e) => {
     if ($("rv").hidden) return;
     if (e.key === "ArrowRight") rvStep(1); else if (e.key === "ArrowLeft") rvStep(-1);
-    else if (e.key === "s" || e.key === "1") rvMark(1); else if (e.key === "x" || e.key === "2") rvMark(-1);
+    else if (e.key === "s" || e.key === "a" || e.key === "1") rvMark(1); else if ((e.key === "x" || e.key === "2") && !rvAp(RV.d)) rvMark(-1);
     else if (e.key === "Escape") rvClose(); else return;
     e.preventDefault(); e.stopPropagation();
   }, true);
@@ -1233,13 +1269,19 @@
   function rvText(d) {
     const m = rvLoad(d), it = rvItems(d);
     const st = it.filter((x) => m[x.key] === 1).length, xx = it.filter((x) => m[x.key] === -1).length;
+    if (rvAp(d)) {
+      const seen = Math.min(rvSeen(d), it.length);
+      const lines = it.filter((x) => m[x.key] === 1).map((x) => `${x.i + 1} A+ ${x.sym} ${x.day}`);
+      return { st, xx: 0, seen, n: it.length, text: `Champion Scan review ${d.review.id} · A+ ${st} · seen ${seen} of ${it.length}\n` + lines.join("\n") };
+    }
     const lines = it.filter((x) => m[x.key]).map((x) => `${x.i + 1} ${m[x.key] === 1 ? "★" : "✕"} ${x.sym} ${x.day}`);
     return { st, xx, n: it.length, text: `Champion Scan review ${d.review.id} · ★ ${st} · ✕ ${xx} · blank ${it.length - st - xx} of ${it.length}\n` + lines.join("\n") };
   }
   function rvSubmit(d) {
     const r = rvText(d);
-    if (!r.st && !r.xx) { alert("Mark a few charts with ★ or ✕ first."); return; }
-    $("rvSendSum").innerHTML = `<span class="st">★ ${r.st}</span> &nbsp; <span class="xx">✕ ${r.xx}</span> &nbsp; · ${r.n - r.st - r.xx} blank`;
+    if (rvAp(d) ? !r.seen : (!r.st && !r.xx)) { alert(rvAp(d) ? "Go through a few charts first." : "Mark a few charts with ★ or ✕ first."); return; }
+    $("rvSendSum").innerHTML = rvAp(d) ? `<span class="st">A+ ${r.st}</span> &nbsp; · seen ${r.seen} of ${r.n}`
+      : `<span class="st">★ ${r.st}</span> &nbsp; <span class="xx">✕ ${r.xx}</span> &nbsp; · ${r.n - r.st - r.xx} blank`;
     $("rvSendTxt").value = r.text;
     $("rvShare").hidden = !navigator.share;
     $("rvSendMsg").textContent = "";

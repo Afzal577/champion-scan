@@ -529,7 +529,19 @@ def load_review(market):
         return None
 
 
-def save_review(market, review):
+def load_prev_review(market):
+    try:
+        with open(os.path.join(STATE_DIR, f"review_{market}_prev.json")) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def save_review(market, review, prev=False):
+    if prev:
+        with open(os.path.join(STATE_DIR, f"review_{market}_prev.json"), "w") as f:
+            json.dump(review, f)
+        return
     with open(os.path.join(STATE_DIR, f"review_{market}.json"), "w") as f:
         json.dump(review, f)
 
@@ -922,26 +934,31 @@ def main():
         import setups
         setup_now, setup_review = setups.run(prices, days, hsyms, snaps) if days else ({}, {})
         review = load_review(args.market) if days else None
+        if review and review.get("kind") != "aplus":      # the ★/✕ sheet becomes the earlier sheet (its marks can still be sent)
+            save_review(args.market, review, prev=True)
+            review = None
         if days and not review:
-            items = setups.review_sample(days)
-            review = {"id": f"{args.market}-{latest}", "made": latest, "items": [list(x) for x in items]}
+            items = setups.edge_sample(days)
+            review = {"id": f"{args.market}-aplus-{latest}", "kind": "aplus", "made": latest, "items": [list(x) for x in items]}
             if items:
                 save_review(args.market, review)
             else:
                 review = None
-        fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id'] if review else ''}.json".replace(f"{args.market}-", f"{args.market}-", 1))
-        if review and os.path.exists(fbp):
-            try:
-                setups.feedback_report(prices, review, json.load(open(fbp)), log)
-            except Exception as e:
-                log(f"Feedback report skipped: {e}")
+        review_prev = load_prev_review(args.market) if days else None
+        for rv in (review_prev, review):
+            fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{rv['id']}.json") if rv else ""
+            if rv and os.path.exists(fbp):
+                try:
+                    setups.feedback_report(prices, rv, json.load(open(fbp)), log)
+                except Exception as e:
+                    log(f"Feedback report skipped: {e}")
         if review:
             log(f"Review sheet {review['id']}: {len(review['items'])} setups "
                 f"({sum(1 for x in review['items'] if x[2] == 'signal')} signals, {sum(1 for x in review['items'] if x[2] != 'signal')} near-misses)")
         cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
         log(f"Setups on {latest}: {cnt[1]} signals, {cnt[2]} within 5 days, {cnt[3]} within 15 days")
     except Exception as e:  # never stop the update for this
-        setup_now, setup_review, review = {}, {}, None
+        setup_now, setup_review, review, review_prev = {}, {}, None, None
         log(f"Setups skipped: {e}")
     for r in rows:
         v = setup_now.get(r["s"])
@@ -1004,7 +1021,8 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
-        "review": {"id": review["id"], "items": [x[:2] for x in review["items"]]} if review else None,
+        "review": {"id": review["id"], "kind": review.get("kind", "mark"), "items": [x[:2] for x in review["items"]]} if review else None,
+        "reviewPrev": {"id": review_prev["id"], "kind": "mark", "items": [x[:2] for x in review_prev["items"]]} if review_prev else None,
         "hist": {"from": days[0], "to": days[-1]} if days else None,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,

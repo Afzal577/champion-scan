@@ -226,6 +226,29 @@ def review_sample(days, n=150, recent_days=21, n_recent=25, n_near=30, seed=2026
     return [out[i] for i in rng.permutation(len(out))]
 
 
+def edge_sample(days, n=300, fwd=60, gap=20, seed=20261203):
+    """Edge test sheet: n signals drawn uniformly at random from every signal the scan found, oldest history day
+    onwards, leaving out the last `fwd` trading days so every chart has a known outcome. Two picks of the same
+    stock are at least `gap` trading days apart, so the sheet holds no near-identical charts."""
+    rng = np.random.default_rng(seed)
+    if len(days) <= fwd:
+        return []
+    last = days[-fwd - 1]
+    pos = {d: i for i, d in enumerate(days)}
+    pool = [c for c in CANDIDATES if c[2] == "signal" and c[1] <= last]
+    out, taken = [], {}
+    for i in rng.permutation(len(pool)):
+        c = pool[i]
+        t = pos.get(c[1])
+        if t is None or any(abs(t - u) < gap for u in taken.get(c[0], ())):
+            continue
+        taken.setdefault(c[0], []).append(t)
+        out.append(c)
+        if len(out) >= n:
+            break
+    return out
+
+
 def run(prices, days, syms, snaps):
     """Classify every stock on every history day. Adds snaps[t]["g"] = [[j, code, days, gap x1000], ...]
     for stocks shown that day, and returns (latest codes by symbol, review stats)."""
