@@ -454,6 +454,7 @@ def run(prices, days, syms, snaps):
     base = []
     feats = {}
     e = [[] for _ in range(T)]                     # setups: entry candle today, setting up in the last 3 days
+    alt = dict(trades={1: [], 2: [], 3: []}, n=np.zeros(T, int), skipped=0)   # test: skip late / early entries, wait for the next
     for j in np.flatnonzero(shown.any(0)):
         pr = prices.get(syms[j])
         if not pr or len(pr["close"]) < MIN_BARS + 5:
@@ -465,13 +466,31 @@ def run(prices, days, syms, snaps):
         kc = np.clip(k, 0, len(d64) - 1)
         ok = (k < len(d64)) & (d64[kc] == day64) & shown[:, j]
         last_set, last_r, busy_until = -99, None, -1
+        a_set, a_r, a_busy = -99, None, -1                   # the test: the same, but late / early entries are skipped
         for t in np.flatnonzero(ok):
             b = kc[t]
             if t % 25 == j % 25 and b >= MIN_BARS:          # baseline: any shown day, same entry and exits
                 tb = trade_close(f, b)
                 if tb:
                     base.append(tb)
-            if 0 < t - last_set <= ENTRY["window"] and entry_ok(f, b):
+            eo = None
+            is_e = 0 < t - last_set <= ENTRY["window"] and (eo := entry_ok(f, b))
+            if 0 < t - a_set <= ENTRY["window"] and (eo if eo is not None else entry_ok(f, b)):
+                if any(entry_flags(f, b)):
+                    alt["skipped"] += 1                     # not an entry: it stays Setting up and waits
+                    a_e = False
+                else:
+                    a_e = True
+                    alt["n"][t] += 1
+                    if b > a_busy:
+                        tr = trade_close(f, b)
+                        if tr:
+                            tr["lb"] = a_r[0]
+                            alt["trades"][a_r[0]].append(tr)
+                            a_busy = b + tr["held"]
+            else:
+                a_e = False
+            if is_e:
                 lb, sc, bits = last_r
                 e[t].append([int(j), lb, sc, bits])
                 if b > busy_until:                          # one open position per stock at a time
@@ -480,21 +499,25 @@ def run(prices, days, syms, snaps):
                         tr["lb"] = lb
                         trades[lb].append(tr)
                         busy_until = b + tr["held"]
-                continue                                     # on its entry day it leaves Setting up
+                if a_e:
+                    continue                                 # on its entry day it leaves Setting up
             if not cand[b]:
                 continue
             r = rate(f, b)
             if r is None:
                 continue
-            g[t].append([int(j)] + list(r))
-            last_set, last_r = t, r
+            if not is_e:
+                g[t].append([int(j)] + list(r))
+                last_set, last_r = t, r
+            if not a_e:
+                a_set, a_r = t, r
         feats[syms[j]] = (f, d64)
     for t in range(T):
         snaps[t]["g"] = g[t]
         snaps[t]["e"] = e[t]
     latest = {syms[j]: (lb, sc, bits) for j, lb, sc, bits in (g[-1] if T else [])}
     latest_e = {syms[j]: (lb, sc, bits) for j, lb, sc, bits in (e[-1] if T else [])}
-    return latest, dict(g=g, e=e, trades=trades, base=base, feats=feats, syms=syms, latest_e=latest_e)
+    return latest, dict(g=g, e=e, trades=trades, base=base, feats=feats, syms=syms, latest_e=latest_e, alt=alt)
 
 
 def _summ(rows):
@@ -873,6 +896,14 @@ def rule_report(stats, days, market, log, invalid=(), good=()):
     log(f"  trades dropped (early)  : {_summ([r['tr'] for r in rows if r['early'] and not r['ext'] and r['tr']])}")
     for lb, nm in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
         log(f"  kept {nm:8s}: {_summ([r['tr'] for r in keep if r['lb'] == lb and r['tr']])}")
+    A = stats.get("alt")
+    if A:
+        at = [x for k in (1, 2, 3) for x in A["trades"][k]]
+        na = A["n"][-750:]
+        log(f"  WAIT FOR THE NEXT ENTRY (skip late / early, stay Setting up): Setups per day median {np.median(na):.0f} mean {na.mean():.1f} | {A['skipped']} skipped")
+        log(f"  trades with waiting     : {_summ(at)}")
+        for lb, nm in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+            log(f"  waiting {nm:8s}: {_summ(A['trades'][lb])}")
     by = {r["key"]: r for r in rows}
     for lbl, keys in (("Invalid", inv), ("Great/good", gd)):
         if not keys:
