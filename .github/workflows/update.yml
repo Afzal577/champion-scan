@@ -1,10 +1,8 @@
 name: Update Champion Scan
 
 on:
-  schedule:
-    - cron: "47 10 * * 1-5"   # India: 16:17 IST / 14:47 Dubai, Mon-Fri, ~45 min after the NSE close (off the hour: :00 runs get delayed or dropped)
-    - cron: "47 11 * * 1-5"   # India backup / final-volume refresh: 17:17 IST / 15:47 Dubai
-    - cron: "47 22 * * 1-5"   # US: after the New York close, 02:47 Dubai, Mon-Fri
+  # No GitHub schedule: it started runs hours late (a late India run could load a half-day candle).
+  # Daily runs are started on time from outside via workflow_dispatch: India 14:47 Dubai Mon-Fri, US 02:47 Dubai Tue-Sat.
   push:
     branches: [main]
     paths: [".github/run-request.json"]   # commit this file to start a run without the Actions page
