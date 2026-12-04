@@ -2,7 +2,8 @@ name: Update Champion Scan
 
 on:
   schedule:
-    - cron: "17 13 * * 1-5"   # India: 18:47 IST / 17:17 Dubai, Mon-Fri (off the hour: :00 runs get delayed or dropped)
+    - cron: "47 10 * * 1-5"   # India: 16:17 IST / 14:47 Dubai, Mon-Fri, ~45 min after the NSE close (off the hour: :00 runs get delayed or dropped)
+    - cron: "47 11 * * 1-5"   # India backup / final-volume refresh: 17:17 IST / 15:47 Dubai
     - cron: "47 22 * * 1-5"   # US: after the New York close, 02:47 Dubai, Mon-Fri
   push:
     branches: [main]
@@ -66,7 +67,7 @@ jobs:
             ed=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('end_date',''))")
             echo "end=$ed" >> "$GITHUB_OUTPUT"
             echo "eval=$ev" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "17 13 * * 1-5" ]; then
+          elif [ "${{ github.event.schedule }}" = "47 10 * * 1-5" ] || [ "${{ github.event.schedule }}" = "47 11 * * 1-5" ]; then
             m=in; pm=60
           else
             m=us; pm=60

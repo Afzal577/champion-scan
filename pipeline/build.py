@@ -370,6 +370,12 @@ def compute(stocks, prices, cfg):
     RATED[0] = ranked
     rows = [r for r in rows if r["v"] >= cfg["group_min_value"]]
     log(f"Rated {ranked} stocks (after price / liquidity filters), {len(rows)} shown at {cfg['group_min_value']}+ a day; latest bar {latest}")
+    # Is the latest day complete? Its volume vs each stock's median of the 20 days before (a partial day reads low)
+    ratios = [float(p["volume"][-1]) / float(np.median(p["volume"][-21:-1]))
+              for p in prices.values() if p["dates"][-1] == latest and len(p["volume"]) > 21 and np.median(p["volume"][-21:-1]) > 0]
+    if ratios:
+        r = np.array(ratios)
+        log(f"Latest day check {latest}: {len(r)} stocks, volume vs 20-day median: median {np.median(r):.2f}, under 0.5x {np.mean(r < 0.5):.0%}")
     return rows, latest
 
 
