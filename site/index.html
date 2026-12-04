@@ -429,6 +429,13 @@
   .wlmenu .wlnew input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
   .wlmenu .wlnew button { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 8px; padding: 0 10px; font-weight: 600; font-size: 13px; }
   .wlact { font-size: 12.5px; padding: 4px 11px; }
+  /* scan memory: seen dot before the symbol, Hide seen / Start new scan on All stocks */
+  #view > .scanbar { max-width: 920px; margin: -2px auto 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .scanbtn { font-size: 12.5px; padding: 4px 12px; }
+  .scanbtn.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .scanbar .note { font-size: 12px; }
+  .seendot, tr.seen .sym::before { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #8AA0B6; vertical-align: 2px; }
+  tr.seen .sym::before { content: ""; margin-right: 5px; }
   /* watchlist toolbar: row 1 the list and its buttons, row 2 grouping; nothing runs past the table */
   #view > .toolbar.wltb { flex-wrap: wrap !important; }
   .wltb .brk { flex-basis: 100%; height: 0; }
@@ -1835,8 +1842,9 @@
     const head = `<tr>
       ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol " + (x.cls || ""))).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
+    const SEEN = seenSet();
     const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
-      <tr data-s="${esc(s.s)}"${(s.v ?? 0) < groupMin(d) ? ` class="illiq" title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
+      <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
         <td class="vcol">${num(s.v, 0)}</td>
@@ -1930,6 +1938,18 @@
   for (const id of ["tfSeg", "tfSeg2"]) $(id).addEventListener("click", (e) => {
     const b = e.target.closest("button[data-tf]"); if (!b) return; $("setMenu").hidden = true; setTf(b.dataset.tf);
   });
+  // Scan memory (his ask, 4 Dec 2026): every chart shown is "seen" until he presses Start new scan. Per market,
+  // in this browser only. All stocks can hide seen stocks; every list marks them with a dot. Review Setups doesn't count.
+  const scanKey = () => `mp.scan.${S.market}`;
+  function scanGet() { try { const x = JSON.parse(store.get(scanKey()) || "null"); if (x && Array.isArray(x.syms)) return x; } catch (e) {} return { start: "", syms: [] }; }
+  const seenSet = () => new Set(scanGet().syms);
+  function seenAdd(sym) {
+    const x = scanGet(); if (x.syms.includes(sym)) return;
+    if (!x.start) x.start = new Date().toISOString().slice(0, 10);
+    x.syms.push(sym); store.set(scanKey(), JSON.stringify(x));
+    document.querySelectorAll(`tr[data-s="${CSS.escape(sym)}"]`).forEach((tr) => tr.classList.add("seen"));
+  }
+  S.hideSeen = store.get("mp.hideSeen") === "1";
   function renderStocks(d) {
     const { groups } = groupsFor(d, S.view);
     const g = groups.find((x) => x.key === S.group);
@@ -1958,7 +1978,8 @@
   function valSteps(d) { return d.currency === "INR" ? [0, 25, 50, 100, 250] : [0, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
-    let rows = d.stocks.filter((s) => (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
+    const SEEN = seenSet();
+    let rows = d.stocks.filter((s) => (!S.hideSeen || !SEEN.has(s.s)) && (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
       (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
         stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
     rows = sortBy(rows, S.sSort);
@@ -1981,6 +2002,11 @@
         ${copyBtn(page.length)}
       </div>
       ${sgBar(d, d.stocks)}
+      <div class="scanbar">
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
+        <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
+        <span class="note">${SEEN.size ? `${SEEN.size} chart${SEEN.size === 1 ? "" : "s"} seen since ${esc(fmtDate(scanGet().start))}` : "No charts seen yet in this scan"} · seen stocks have a <span class="seendot"></span> in every list</span>
+      </div>
       ${stockTable(d, page)}
       ${total > page.length ? `<div class="more"><button class="ghost" id="more">Show ${Math.min(200, total - page.length)} more</button></div>` : ""}`;
     $("q").addEventListener("input", (e) => {
@@ -1994,6 +2020,12 @@
     $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); S.shown = 200; renderAll(d); });
     if ($("more")) $("more").addEventListener("click", () => { S.shown += 200; renderAll(d); });
     wireSg(() => renderAll(d));
+    $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); S.shown = 200; renderAll(d); });
+    $("newScan").addEventListener("click", () => {
+      const n = scanGet().syms.length;
+      if (n && !confirm(`Start a new scan? This forgets the ${n} chart${n === 1 ? "" : "s"} seen so far (${S.market === "in" ? "India" : "US"}).`)) return;
+      store.set(scanKey(), JSON.stringify({ start: "", syms: [] })); S.shown = 200; renderAll(d);
+    });
     wireStockTable(d, page, () => renderAll(d));
   }
 
@@ -2307,6 +2339,7 @@
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
     else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
+    if (!S.rq) seenAdd(s.s);
     vpPaint(d, s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
