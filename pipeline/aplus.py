@@ -961,8 +961,8 @@ SHORT_BASE = 40          # trading days: under 8 weeks is a short base (his call
 # per timeframe (his call, 4 Dec 2026): the timeframe a setup belongs to is set by its base length in candles.
 # Weekly and monthly: no SMA 150 limit (the 35% give-back is the depth guard); monthly: no volume test.
 TF = {
-    "d": dict(min_bars=MIN_BARS, base_look=250, base_min=0, base_max=10**6, below150=None, adv_look=250, peak=60, foot=True),
-    "w": dict(min_bars=60, base_look=130, base_min=20, base_max=130, below150=-1, adv_look=260, peak=26, foot=True),
+    "d": dict(min_bars=MIN_BARS, base_look=250, base_min=0, base_max=10**6, below150=None, adv_look=250, peak=60, foot=False),
+    "w": dict(min_bars=60, base_look=130, base_min=20, base_max=130, below150=-1, adv_look=260, peak=26, foot=False),
     "m": dict(min_bars=30, base_look=120, base_min=20, base_max=120, below150=-1, adv_look=120, peak=12, foot=False),
 }
 
@@ -1011,8 +1011,53 @@ def vol_shift(v, h, b, P=VSHIFT):
     return dict(grade=g, move=move, burst=burst, base=base, step=a + st)
 
 
+def vol_shift_many(v, h, bs, P=VSHIFT):
+    """vol_shift for many end bars of one stock (each b: the days before b), sharing the log volumes and the
+    rolling 20-day medians. Same results as vol_shift. Returns a list of (grade, move) per b (None when too short)."""
+    vv = np.nan_to_num(np.asarray(v, float), nan=0.0)
+    hh = np.asarray(h, float)
+    x = np.log(np.maximum(vv, 1.0))
+    C = np.concatenate([[0.0], np.cumsum(x)])
+    C2 = np.concatenate([[0.0], np.cumsum(x * x)])
+    rm = np.full(len(vv), np.nan)                      # median of the 20 days ending at i
+    if len(vv) >= 20:
+        rm[19:] = np.median(np.lib.stride_tricks.sliding_window_view(vv, 20), axis=1)
+    out = []
+    for b in bs:
+        a = max(0, b - P["look"])
+        n = b - a
+        if n < P["min_old"] + P["min_new"] + 20:
+            out.append(None)
+            continue
+        s = np.arange(P["min_old"], n - P["min_new"] + 1)
+        tot, tot2 = C[b] - C[a], C2[b] - C2[a]
+        c1, c21 = C[a + s] - C[a], C2[a + s] - C2[a]
+        m1 = c1 / s
+        m2 = (tot - c1) / (n - s)
+        v1 = c21 / s - m1 * m1
+        v2 = (tot2 - c21) / (n - s) - m2 * m2
+        sd = np.sqrt(np.maximum((v1 * s + v2 * (n - s)) / n, 0)) + 1e-9
+        st = int(s[int(np.argmax((m2 - m1) / sd * np.sqrt(s * (n - s) / n)))])
+        S0 = a + st
+        om = max(float(np.median(vv[a:S0])), 1.0)
+        seg = hh[S0:b]
+        pk = S0 + int(np.nanargmax(seg)) if np.isfinite(seg).any() else S0
+        move = float(np.median(vv[S0:max(pk + 1, S0 + 20)])) / om
+        burst = float(np.nanmax(rm[S0 + 19:b])) / om if b - S0 >= 20 else 0.0
+        base = float(np.median(vv[max(S0, b - P["base"]):b])) / om
+        g = 0
+        if base >= P["base_min"]:
+            if move >= P["exc_move"]:
+                g = 2
+            elif move >= P["clr_move"] and burst >= P["clr_burst"]:
+                g = 1
+        out.append((g, move))
+    return out
+
+
 def strength(f, b, tf="d"):
-    """Afzal's stock criteria, without timing, on daily, weekly or monthly candles: a big prior advance (25+ of
+    """Big movers (renamed from Strong stocks, 4 Dec 2026; the volume footprint moved out to its own filter,
+    vol_shift, so foot is off on every timeframe). Afzal's stock criteria, without timing, on daily, weekly or monthly candles: a big prior advance (25+ of
     the stock's candle ranges, the calmer of the range at the low and during the advance), at most 35% of it given
     back (log scale), and a volume footprint over the advance + base (not on monthly). In a base: the base found by
     base_start with that timeframe's base length (weekly 20-130 candles, monthly 20-120). Not in a base (still

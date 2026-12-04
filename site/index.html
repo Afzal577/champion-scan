@@ -695,7 +695,7 @@
         <button data-m="in">India</button>
         <button data-m="tw">Taiwan</button>
       </div>
-      <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the strong-stock lists and charts use (keys 1, 2, 3)">
+      <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the Big movers lists and charts use (keys 1, 2, 3)">
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
       </div>
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
@@ -938,7 +938,16 @@
       const j = x.i.indexOf(ix);
       if (j >= 0) Object.assign(stocks[j], { qs: code, qse: dd, qsg: gp });
     }
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true });
+    if (Array.isArray(x.f)) {   // big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm]
+      const pos = new Map(x.i.map((ix, j) => [ix, j]));
+      const bl = (v) => v >= 0 ? v : undefined;
+      for (const [ix, bits, sb, sbw, sbm, vm] of x.f) {
+        const j = pos.get(ix); if (j == null) continue;
+        Object.assign(stocks[j], { sg: bits & 1 ? 1 : 0, sb: bl(sb), sgw: bits & 2 ? 1 : 0, sbw: bl(sbw), sgm: bits & 4 ? 1 : 0, sbm: bl(sbm),
+          vg: (bits >> 3) & 3, vm });
+      }
+    }
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f) });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -1894,17 +1903,18 @@
   }
   document.addEventListener("click", () => { const m = $("copyMenu"); if (m) m.hidden = true; });
 
-  // Strong stocks: his stock criteria (prior advance + volume footprint), all or only those in a base, base length.
-  // Computed by the scan for the latest day (fields sg = strong, sb = base length in trading days).
+  // Big movers (renamed from Strong stocks, 4 Dec 2026): his prior-advance criteria (volume is its own filter now),
+  // all or only those in a base, base length. Fields sg = big mover, sb = base length in candles; computed by the
+  // scan for the latest day and, since 4 Dec 2026, for every history day (hist field f).
   const SHORT_BASE = 40;   // under 8 weeks = short base
   S.sg = ["off", "all", "base"].includes(store.get("mp.sg")) ? store.get("mp.sg") : "off";
-  // Timeframe (his ask, 4 Dec 2026): daily, weekly or monthly candles for the strong-stock lists and the charts.
+  // Timeframe (his ask, 4 Dec 2026): daily, weekly or monthly candles for the Big movers lists and the charts.
   // A setup belongs to the timeframe on which its base is about 20-130 candles (monthly 20-120). RS is unchanged.
   const TFN = { d: "Daily", w: "Weekly", m: "Monthly" };
   S.tf = ["d", "w", "m"].includes(store.get("mp.tf")) ? store.get("mp.tf") : "d";
   const sgF = (s) => S.tf === "d" ? [s.sg, s.sb] : [s["sg" + S.tf], s["sb" + S.tf]];
   S.sbl = ["any", "short", "long"].includes(store.get("mp.sbl")) ? store.get("mp.sbl") : "any";
-  const sgLive = (d) => !(d && d.past);
+  const sgLive = (d) => !(d && d.past) || !!d.hasF;   // past days: once the history carries the flags
   // Volume shift (his ask, 4 Dec 2026): volume moved into a new category and held through the up move.
   // vg = 2 Exceptional, 1 Clear (scan, latest day; daily volume, any timeframe). vm = move, x the old typical day.
   S.vg = ["any", "exc", "clr", "both"].includes(store.get("mp.vg")) ? store.get("mp.vg") : "any";
@@ -1924,17 +1934,17 @@
   }
   function sgBar(d, rows) {
     const live = sgLive(d), on = S.sg !== "off" && live;
-    const nStrong = rows.filter((s) => sgF(s)[0]).length;
+    const nBig = rows.filter((s) => sgF(s)[0]).length;
     const u = S.tf === "d" ? "days" : S.tf === "w" ? "weeks" : "months";
     const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, l, t]) => `<button type="button" data-k="${k}" class="${cur === k ? "on" : ""}" ${live ? "" : "disabled"} title="${esc(t)}">${l}</button>`).join("")}</div>`;
     return `<div class="sgbar">
-      <span class="lbl" title="Big prior advance (25+ candle ranges, at most 35% given back) and a volume footprint (not on monthly), on ${TFN[S.tf].toLowerCase()} candles">Strong stocks</span>
+      <span class="lbl" title="Big prior advance (25+ candle ranges, at most 35% of it given back), on ${TFN[S.tf].toLowerCase()} candles. Volume is the separate Volume shift filter.">Big movers</span>
       ${seg("tfSeg3", [["d", "D", "Daily candles"], ["w", "W", "Weekly candles"], ["m", "M", "Monthly candles"]], S.tf)}
-      ${seg("sgSeg", [["off", "Off", "Every stock"], ["all", "All", "Every strong stock, in a base or still advancing"], ["base", "In a base", "Strong stocks that have started a base"]], S.sg)}
+      ${seg("sgSeg", [["off", "Off", "Every stock"], ["all", "All", "Every big mover, in a base or still advancing"], ["base", "In a base", "Big movers that have started a base"]], S.sg)}
       ${on && S.sg === "base" ? seg("sbSeg", [["any", "Any", "Any base length"], ["short", "Short", `Base under ${SHORT_BASE} ${u}`], ["long", "Long", `Base ${SHORT_BASE} ${u} or longer`]], S.sbl) : ""}
       <span class="vgrp"><span class="lbl" title="Volume moved into a new category and held through the up move (daily volume). Exceptional: a typical day since the step trades 2.4x+ the typical day before it. Clear: 1.5x+ with a 20-day burst of 2.7x+. Either way the last 40 days stay above 1.2x.">Volume shift</span>
       ${seg("vgSeg", [["any", "Any", "Every stock"], ["exc", "Exceptional", "Volume moved into a new category: a typical day since the step is 2.4x+ the old typical day"], ["clr", "Clear", "A clear but smaller shift: 1.5x+, with a 20-day burst of 2.7x+"], ["both", "Both", "Exceptional or Clear"]], S.vg)}</span>
-      <span class="note">${live ? `${nStrong} strong · ${rows.filter((s) => s.vg).length} with a volume shift` : "Latest day only"}</span>
+      <span class="note">${live ? `${nBig} big movers · ${rows.filter((s) => s.vg).length} with a volume shift` : "Not in the history for this date yet"}</span>
     </div>`;
   }
   function wireSg(rerender) {
@@ -2005,7 +2015,7 @@
     S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Strong ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""}${S.vg !== "any" && sgLive(d) ? ` · Volume ${S.vg === "exc" ? "exceptional" : S.vg === "clr" ? "clear" : "exceptional or clear"}` : ""} · ${total.toLocaleString()} stocks`)}">
+      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Big movers ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""}${S.vg !== "any" && sgLive(d) ? ` · Volume ${S.vg === "exc" ? "exceptional" : S.vg === "clr" ? "clear" : "exceptional or clear"}` : ""} · ${total.toLocaleString()} stocks`)}">
         <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q)}">
         <span class="lbl">RS</span>
         <div class="seg" id="fWinSeg">${visWin().map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>

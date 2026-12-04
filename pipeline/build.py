@@ -681,6 +681,112 @@ def tf_series(p, long_entry, tf):
     return out, int(keep.sum())
 
 
+# ---- Big movers + volume shift on every history day (his ask, 4 Dec 2026: the filters on past dates too) ----
+_HF = {}
+
+
+def _hist_flags_one(j):
+    """One stock: [(t, bits, sb, sbw, sbm, vm)] for the history days it was shown on. bits: 1 big mover (daily),
+    2 weekly, 4 monthly, plus the volume grade << 3. Weekly / monthly use the last completed week / month on or
+    before the day (no peeking at the rest of the current week); the latest day uses its partial period, as live."""
+    import aplus
+    sym = _HF["syms"][j]
+    pr = _HF["prices"].get(sym)
+    if not pr or len(pr["close"]) < aplus.MIN_BARS + 5:
+        return j, []
+    fd = _HF["feats"].get(sym)
+    if fd:
+        f, d64 = fd
+    else:
+        f = aplus.arrays(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
+        d64 = np.array(pr["dates"], dtype="datetime64[D]")
+    day64 = _HF["day64"]
+    k = np.searchsorted(d64, day64)
+    kc = np.clip(k, 0, len(d64) - 1)
+    ok = (k < len(d64)) & (d64[kc] == day64) & _HF["shown"][:, j]
+    ts = np.flatnonzero(ok)
+    if not len(ts):
+        return j, []
+    bs = kc[ts]
+    vgs = aplus.vol_shift_many(f["v"], f["h"], [int(b) + 1 for b in bs])
+    tfres = {}
+    for tf in ("w", "m"):
+        try:
+            bars, n_old = tf_series(pr, _HF["longd"].get(sym), tf)
+            if len(bars["dates"]) < 10:
+                continue
+            ft = aplus.arrays(bars["open"], bars["high"], bars["low"], bars["close"], bars["volume"])
+            key = _period_key(pr["dates"], tf)
+            last = np.r_[np.flatnonzero(key[1:] != key[:-1]), len(key) - 1]
+            lastd = np.concatenate([np.array(bars["dates"][:n_old], dtype="datetime64[D]"),
+                                    np.array(pr["dates"], dtype="datetime64[D]")[last]])
+            kk = np.searchsorted(lastd, day64[ts], side="right") - 1
+            memo = {}
+            for i, q in enumerate(kk):
+                q = int(q)
+                if q < 0:
+                    continue
+                if q not in memo:
+                    memo[q] = aplus.strength(ft, q, tf)
+                tfres.setdefault(tf, {})[i] = memo[q]
+        except Exception:
+            continue
+    out = []
+    for i, (t, b) in enumerate(zip(ts, bs)):
+        st = aplus.strength(f, int(b))
+        bits, sb = 0, -1
+        if st["ok"]:
+            bits |= 1
+            sb = int(st["base"]) if st["base"] is not None else -1
+        sx = {"w": -1, "m": -1}
+        for tf, bit in (("w", 2), ("m", 4)):
+            r = tfres.get(tf, {}).get(i)
+            if r and r["ok"]:
+                bits |= bit
+                sx[tf] = int(r["base"]) if r["base"] is not None else -1
+        vm = 0.0
+        if vgs[i] and vgs[i][0]:
+            bits |= vgs[i][0] << 3
+            vm = round(vgs[i][1], 1) if vgs[i][1] < 1000 else 999
+        if bits:
+            out.append((int(t), bits, sb, sx["w"], sx["m"], vm))
+    return j, out
+
+
+def hist_flags(prices, days, syms, snaps, feats, longd):
+    """Adds snaps[t]["f"] = [[stock, bits, sb, sbw, sbm, vm]] for every history day (see _hist_flags_one).
+    Runs on all CPU cores; logs counts and time only."""
+    import concurrent.futures as cf
+    import multiprocessing as mp
+    t0 = time.time()
+    T = len(days)
+    shown = np.zeros((T, len(syms)), bool)
+    for t, x in enumerate(snaps):
+        shown[t, x["i"]] = True
+    _HF.update(syms=syms, prices=prices, feats=feats or {}, longd=longd or {}, shown=shown,
+               day64=np.array(days, dtype="datetime64[D]"))
+    for x in snaps:
+        x["f"] = []
+    js = [int(j) for j in np.flatnonzero(shown.any(0))]
+    workers = max(1, min(os.cpu_count() or 1, 8))
+    try:
+        with cf.ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as ex:
+            results = list(ex.map(_hist_flags_one, js, chunksize=16))
+    except Exception as e:   # no fork / pool trouble: one core
+        log(f"History flags on one core ({type(e).__name__})")
+        results = [_hist_flags_one(j) for j in js]
+    n = 0
+    for j, rows in results:
+        for t, bits, sb, sbw, sbm, vm in rows:
+            snaps[t]["f"].append([j, bits, sb, sbw, sbm, vm])
+            n += 1
+    _HF.clear()
+    last = snaps[-1]["f"] if snaps else []
+    log(f"History flags: {len(js)} stocks x {T} days in {(time.time() - t0) / 60:.1f} min on {workers} cores | "
+        f"latest day: big movers {sum(1 for r in last if r[1] & 1)}, volume exceptional {sum(1 for r in last if (r[1] >> 3) == 2)}, "
+        f"clear {sum(1 for r in last if (r[1] >> 3) == 1)}")
+
+
 def split_check(market, prices):
     """Check line for known splits: are older prices adjusted, and does traded value run on smoothly?
     Prints yes / no only (no prices or values in the public log)."""
@@ -731,6 +837,8 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
             m[day]["g"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["g"]]
         if x.get("e"):   # Setup (entry candle) that day: [stock, label, score, reasons]
             m[day]["e"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["e"]]
+        if "f" in x:     # big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm] (see hist_flags)
+            m[day]["f"] = [[int(remap[j]), bits, sb, sbw, sbm, vm] for j, bits, sb, sbw, sbm, vm in x["f"]]
     for month, body in months.items():
         put(f"{month}.json", body)
     # every Setup of the history in one small file, for Review Setups: {day: [[stock, label, score]]}
@@ -1257,7 +1365,7 @@ def main():
     except Exception as e:  # never stop the update for this
         longd = {}
         log(f"Long history skipped: {type(e).__name__}")
-    try:   # strong-stock filter (his advance + volume criteria, base / no base, base length): latest day
+    try:   # Big movers filter (his advance criteria, base / no base, base length) + volume shift: latest day
         feats = (astats or {}).get("feats") or {}
         d_last = np.datetime64(latest)
         n_ok = n_base = 0
@@ -1306,12 +1414,17 @@ def main():
                     if st["base"] is not None:
                         r["sb" + tf] = int(st["base"])
                         n_tf[tf][1] += 1
-        log(f"Strong stocks {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
+        log(f"Big movers {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
             f" | monthly {n_tf['m'][0]} ({n_tf['m'][1]} in a base)")
         log(f"Volume shift {args.market}: exceptional {n_vg[2]}, clear {n_vg[1]} of {len(rows)} shown | "
-            f"among daily strong: exceptional {n_vgs[2]}, clear {n_vgs[1]} of {n_ok}")
+            f"among daily big movers: exceptional {n_vgs[2]}, clear {n_vgs[1]} of {n_ok}")
     except Exception as e:  # never stop the update for this
-        log(f"Strong-stock filter skipped: {e}")
+        log(f"Big-movers filter skipped: {e}")
+    try:
+        if snaps:
+            hist_flags(prices, days, hsyms, snaps, (astats or {}).get("feats"), longd)
+    except Exception as e:  # never stop the update for this
+        log(f"History flags skipped: {type(e).__name__}: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update
