@@ -800,3 +800,83 @@ def vp_report(stats, days, market, marks, log, valid=(), aplus_marks=()):
                 f"other Setups median {np.median(o):7.2f} (p10 {np.percentile(o, 10):7.2f} p90 {np.percentile(o, 90):7.2f})")
     for lb, name in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
         log(f"  VP label {name:8s}: {sum(1 for r in V if r['label'] == lb)} of the very poor | {sum(1 for r in R if r['label'] == lb)} of the rest")
+
+
+# ---------------------------------------------------------------- candidate rules from his Invalid comments (4 Dec 2026)
+CAND = dict(up=5, up_hh=4, hh=3, low_age=6, low_ext=3.5, from_low=10)
+
+
+def entry_flags(f, b):
+    """Two candidate hard rules for the entry candle at b, from Afzal's Invalid comments (4 Dec 2026).
+    ext  - late in an upswing: "we do not enter at the top of an upswing, we enter from a reversal of a downswing":
+           the 5th+ up close in a row, or the 4th with 3+ higher highs and higher lows, or 3.5+ daily ranges above a
+           swing low made in the last 6 days.
+    early- the base has not turned around yet ("at least one completed round"): the base low is under 10 days old.
+    Both measured on his 16 US marks and his 21 good entry days: ext catches 8 Invalid, early 6, no good day."""
+    P = CAND
+    c, h, l, rp = f["c"], f["h"], f["l"], f["rp"]
+    up = 0
+    while b - up - 1 > 0 and c[b - up] > c[b - up - 1]:
+        up += 1
+    hh = 0
+    while b - hh - 1 > 0 and h[b - hh] > h[b - hh - 1] and l[b - hh] > l[b - hh - 1]:
+        hh += 1
+    w = 10
+    j = b - w + 1 + int(np.argmin(l[b - w + 1:b + 1]))
+    ext = up >= P["up"] or (up >= P["up_hh"] and hh >= P["hh"]) or (b - j <= P["low_age"] and rp[b] > 0 and (c[b] / l[j] - 1) / rp[b] >= P["low_ext"])
+    p0 = base_start(f, b)
+    if p0 is None:
+        p0 = base_start(f, b - 1)
+    early = False
+    if p0 is not None:
+        iL = p0 + int(np.argmin(l[p0:b + 1]))
+        early = b - iL < P["from_low"]
+    return bool(ext), bool(early)
+
+
+def rule_report(stats, days, market, log, invalid=(), good=()):
+    """What the two candidate rules would do to the Setup list since 2023: Setups per day, trades kept vs dropped,
+    and which of his marks they catch. Report only; nothing is filtered."""
+    E, syms = stats.get("e") or [], stats["syms"]
+    inv, gd = {tuple(x[:2]) for x in invalid}, {tuple(x[:2]) for x in good}
+    rows, per = [], []
+    for t, x in enumerate(E):
+        n0 = n1 = 0
+        for j, lb, sc, bits in x:
+            fd = stats["feats"].get(syms[j])
+            if not fd:
+                continue
+            f, sd = fd
+            b = int(np.searchsorted(sd, np.datetime64(days[t]), side="right")) - 1
+            if b < 20:
+                continue
+            ex, ea = entry_flags(f, b)
+            rows.append(dict(key=(days[t], syms[j]), lb=lb, ext=ex, early=ea, tr=trade_close(f, b)))
+            n0 += 1; n1 += not (ex or ea)
+        if t >= len(E) - 750:
+            per.append((n0, n1))
+    if not rows:
+        return
+    n = len(rows)
+    cnt = lambda k: sum(r[k] for r in rows)
+    both = sum(r["ext"] or r["early"] for r in rows)
+    log(f"Candidate rules {market}: {n} Setups | late upswing {cnt('ext')} ({cnt('ext') / n * 100:.0f}%) | "
+        f"base not turned {cnt('early')} ({cnt('early') / n * 100:.0f}%) | either {both} ({both / n * 100:.0f}%)")
+    p = np.array(per)
+    if len(p):
+        log(f"  Setups per day (last 3 years): median {np.median(p[:, 0]):.0f} -> {np.median(p[:, 1]):.0f} | "
+            f"mean {p[:, 0].mean():.1f} -> {p[:, 1].mean():.1f}")
+    keep = [r for r in rows if not (r["ext"] or r["early"])]
+    log(f"  trades all Setups       : {_summ([r['tr'] for r in rows if r['tr']])}")
+    log(f"  trades kept             : {_summ([r['tr'] for r in keep if r['tr']])}")
+    log(f"  trades dropped (late)   : {_summ([r['tr'] for r in rows if r['ext'] and r['tr']])}")
+    log(f"  trades dropped (early)  : {_summ([r['tr'] for r in rows if r['early'] and not r['ext'] and r['tr']])}")
+    for lb, nm in ((1, "A+"), (2, "Possible"), (3, "Not A+")):
+        log(f"  kept {nm:8s}: {_summ([r['tr'] for r in keep if r['lb'] == lb and r['tr']])}")
+    by = {r["key"]: r for r in rows}
+    for lbl, keys in (("Invalid", inv), ("Great/good", gd)):
+        if not keys:
+            continue
+        hit = [k for k in sorted(keys) if k in by]
+        tag = lambda r: ("late" if r["ext"] else "") + ("+" if r["ext"] and r["early"] else "") + ("early" if r["early"] else "") or "kept"
+        log(f"  his {lbl} marks: " + ", ".join(f"{k[1]} {k[0][5:]} {tag(by[k])}" for k in hit) + (f" | not found {len(keys) - len(hit)}" if len(hit) < len(keys) else ""))

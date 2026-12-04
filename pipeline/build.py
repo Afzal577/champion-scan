@@ -1033,6 +1033,8 @@ def main():
             try:
                 aplus.rs_report(astats, days, args.market, HIST_RS, log)
                 aplus.adv_report(astats, days, args.market, log)
+                mk0 = load_marks(args.market) or {}
+                aplus.rule_report(astats, days, args.market, log, mk0.get("invalid") or [], (mk0.get("great") or []) + (mk0.get("good") or []))
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
                 mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
                 if mkj:
