@@ -781,15 +781,15 @@ def vp_report(stats, days, market, marks, log, valid=(), aplus_marks=()):
             rows.append(r)
     OK = [r for r in rows if r["ok"]]
     if ok:
-        log(f"A+ / good marks {market}: {len(ok)} marked ({len(ap)} A+), {len(OK)} found among {len(rows)} Setups")
-        log(f"  trades his A+ and good  : {_summ([r['tr'] for r in OK if r['tr']])}")
-        log(f"  trades his A+ only      : {_summ([r['tr'] for r in OK if r['tr'] and r['key'] in ap])}")
+        log(f"Great / good marks {market}: {len(ok)} marked ({len(ap)} great), {len(OK)} found among {len(rows)} Setups")
+        log(f"  trades his great + good : {_summ([r['tr'] for r in OK if r['tr']])}")
+        log(f"  trades his great only   : {_summ([r['tr'] for r in OK if r['tr'] and r['key'] in ap])}")
         log(f"  trades the other Setups : {_summ([r['tr'] for r in rows if not r['ok'] and not r['vp'] and r['tr']])}")
     V = [r for r in rows if r["vp"]]
     R = [r for r in rows if not r["vp"]]
     if mk:
-        log(f"Very-poor marks {market}: {len(mk)} marked, {len(V)} found among {len(rows)} Setups")
-        log(f"  trades his very poor    : {_summ([r['tr'] for r in V if r['tr']])}")
+        log(f"Invalid marks {market}: {len(mk)} marked, {len(V)} found among {len(rows)} Setups")
+        log(f"  trades his invalid      : {_summ([r['tr'] for r in V if r['tr']])}")
     if not V or not R:
         return
     for k in ("score", "adv", "giveback", "base_bars", "gain", "closepos", "vol", "prev_d20", "d20", "foot_mf", "foot_acc", "foot_big", "rp"):

@@ -735,14 +735,12 @@ def load_theme_defs(market):
 
 
 def load_marks(market):
-    """His filed Setup marks: {"aplus": [[day, symbol]], "good": [...], "poor": [...], "seen": {day: [symbols]}}."""
+    """His filed Setup marks (made in Review Setups): {"great": [[day, symbol]], "good": [...], "invalid": [...]}."""
     p = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
     try:
         with open(p) as fh:
             j = json.load(fh)
-        out = {k: j.get(k) or ({} if k == "seen" else []) for k in ("aplus", "good", "poor", "seen")}
-        out["good"] += j.get("valid") or []      # first version called them "valid"
-        return out
+        return {k: j.get(k) or [] for k in ("great", "good", "invalid")}
     except (OSError, ValueError):
         return None
 
@@ -1027,9 +1025,9 @@ def main():
                 aplus.rs_report(astats, days, args.market, HIST_RS, log)
                 aplus.adv_report(astats, days, args.market, log)
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
-                mkj = load_marks(args.market)   # his Setup marks: A+, good, poor
+                mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
                 if mkj:
-                    aplus.vp_report(astats, days, args.market, mkj["poor"], log, mkj["aplus"] + mkj["good"], mkj["aplus"])
+                    aplus.vp_report(astats, days, args.market, mkj["invalid"], log, mkj["great"] + mkj["good"], mkj["great"])
             except Exception as e:
                 log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
