@@ -176,7 +176,7 @@ def _tops(f):
     return out
 
 
-def base_start(f, b):
+def base_start(f, b, look=None, below150=None):
     """The candle that made the high after the prior advance (Afzal: "the candle that made the high after the
     prior advance, and then the stock pulls back in the base building"). Matches 16 of his 17 dates
     (INOXWIND one day early: 8 vs 9 Aug 2023, the two highs 57.08 / 57.05).
@@ -184,11 +184,13 @@ def base_start(f, b):
     (at most 10%) under the running high; the base start is the highest high of that top. Later the base
     may rise up to 3 daily ranges above it, and closes at most 5 times under the SMA 150."""
     P = BASE
+    look = P["look"] if look is None else look
+    lim150 = P["below150"] if below150 is None else below150
     h = f["h"]
     tops = _tops(f)
     below = f["_below"]
     for k, top, end, r in tops:
-        if k < max(20, b - P["look"]):
+        if k < max(20, b - look):
             continue
         if k >= b - 4:
             break
@@ -196,7 +198,7 @@ def base_start(f, b):
             continue
         if h[top + 1:b + 1].max() > h[top] * (1 + P["tol"] * r):
             continue
-        if below[b + 1] - below[top] > P["below150"]:
+        if lim150 >= 0 and below[b + 1] - below[top] > lim150:
             continue
         return top
     return None
@@ -917,21 +919,34 @@ def rule_report(stats, days, market, log, invalid=(), good=()):
 SHORT_BASE = 40          # trading days: under 8 weeks is a short base (his call)
 
 
-def strength(f, b):
-    """Afzal's stock criteria, without timing: a big prior advance (25+ daily ranges, the calmer of the range at
-    the low and during the advance), at most 35% of it given back (log scale), and a volume footprint over the
-    advance + base. In a base: the base found by base_start, base length in trading days. Not in a base (still
-    advancing, or past its base): the advance up to the highest high of the last 60 days.
-    Returns dict(ok, base) where base is the base length in days or None."""
-    if b < MIN_BARS:
+# per timeframe (his call, 4 Dec 2026): the timeframe a setup belongs to is set by its base length in candles.
+# Weekly and monthly: no SMA 150 limit (the 35% give-back is the depth guard); monthly: no volume test.
+TF = {
+    "d": dict(min_bars=MIN_BARS, base_look=250, base_min=0, base_max=10**6, below150=None, adv_look=250, peak=60, foot=True),
+    "w": dict(min_bars=60, base_look=130, base_min=20, base_max=130, below150=-1, adv_look=260, peak=26, foot=True),
+    "m": dict(min_bars=30, base_look=120, base_min=20, base_max=120, below150=-1, adv_look=120, peak=12, foot=False),
+}
+
+
+def strength(f, b, tf="d"):
+    """Afzal's stock criteria, without timing, on daily, weekly or monthly candles: a big prior advance (25+ of
+    the stock's candle ranges, the calmer of the range at the low and during the advance), at most 35% of it given
+    back (log scale), and a volume footprint over the advance + base (not on monthly). In a base: the base found by
+    base_start with that timeframe's base length (weekly 20-130 candles, monthly 20-120). Not in a base (still
+    advancing, or past its base): the advance up to the highest high of the recent candles.
+    Returns dict(ok, base) where base is the base length in candles or None."""
+    P = TF[tf]
+    if b < P["min_bars"]:
         return dict(ok=False, base=None)
-    p0 = base_start(f, b)
+    p0 = base_start(f, b, look=P["base_look"], below150=P["below150"])
+    if p0 is not None and not (P["base_min"] <= b - p0 + 1 <= P["base_max"]):
+        p0 = None                      # a base of another timeframe's length
     pk = p0
     if pk is None:
-        s = max(0, b - 59)
+        s = max(0, b - P["peak"] + 1)
         pk = s + int(np.argmax(f["h"][s:b + 1]))
-    a = advance_stats(f, b, pk)
-    g = giveback(f, b, pk)
+    a = advance_stats(f, b, pk, look=P["adv_look"])
+    g = giveback(f, b, pk, look=P["adv_look"])
     adv = bool(a and a["units"] >= ADV["min_units"] and np.isfinite(g) and g <= ADV["max_giveback"])
-    ok = adv and bool(_foot_run(f, b, pk)[3])
+    ok = adv and (not P["foot"] or bool(_foot_run(f, b, pk)[3]))
     return dict(ok=ok, base=(b - p0) if p0 is not None else None)

@@ -510,6 +510,110 @@ def fetch_prices_weekly(market, cfg, stocks):
     return prices
 
 
+# ---------------------------------------------------------------- weekly / monthly timeframes (4 Dec 2026)
+# Daily prices start 2021; monthly bases (20-120 candles) and their advances need years more. Weekly and monthly
+# candles from before then are downloaded once per stock (two credits) and kept in the private cache; later
+# candles are built from the daily prices. The old part is rescaled to the daily prices where they overlap
+# (splits since the download).
+LONG_START = {"w": "2012-01-01", "m": "2001-01-01"}
+LONG_END = "2021-03-31"
+LONG_PER_RUN = int(os.environ.get("LONG_PER_RUN", "1500"))   # stocks per run until every shown stock has it
+
+
+def _parse_bars(values):
+    try:
+        dates = [v["datetime"][:10] for v in values]
+        a = {k: np.array([float(v.get(k) or v["close"]) for v in values]) for k in ("open", "high", "low", "close")}
+        a["volume"] = np.nan_to_num(np.array([float(v.get("volume") or 0) for v in values]))
+    except (KeyError, ValueError, TypeError):
+        return None
+    good = np.isfinite(a["close"]) & (a["close"] > 0)
+    if good.sum() < 3:
+        return None
+    return {"dates": [d for d, g in zip(dates, good) if g], **{k: x[good] for k, x in a.items()}}
+
+
+def fetch_long(market, syms, stocks):
+    """{symbol: {"w": bars or None, "m": bars or None}} for the given stocks, from the cache; up to LONG_PER_RUN
+    missing ones are downloaded this run. Logs counts only."""
+    import pickle
+    path = os.path.join(STATE_DIR, f"long_{market}.pkl")
+    try:
+        with open(path, "rb") as f:
+            cache = pickle.load(f)
+    except (OSError, ValueError, EOFError, pickle.UnpicklingError):
+        cache = {}
+    todo = [s for s in syms if s not in cache and s in stocks][:LONG_PER_RUN]
+
+    def one(sym):
+        out = {}
+        for tf, interval in (("w", "1week"), ("m", "1month")):
+            data = td_get("/time_series", {"symbol": sym, "mic_code": stocks[sym]["mic"], "interval": interval,
+                                            "start_date": LONG_START[tf], "end_date": LONG_END, "outputsize": HISTORY_BARS, "order": "asc"})
+            vals = (data or {}).get("values") or []
+            out[tf] = _parse_bars(vals) if vals else None
+            if data is None or data.get("_forbidden"):
+                return sym, None            # try again next run
+        return sym, out
+
+    got = 0
+    if todo:
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            for f in as_completed([pool.submit(one, s) for s in todo]):
+                sym, out = f.result()
+                if out is not None:
+                    cache[sym] = {tf: ({k: (np.asarray(v, np.float32) if k != "dates" else v) for k, v in b.items()} if b else None)
+                                  for tf, b in out.items()}
+                    got += 1
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(path + ".tmp", "wb") as f:
+            pickle.dump(cache, f)
+        os.replace(path + ".tmp", path)
+    have = sum(1 for s in syms if s in cache)
+    log(f"Long history {market}: {got} downloaded this run; {have} of {len(syms)} shown stocks have it")
+    return cache
+
+
+def _period_key(dates, tf):
+    d = np.array(dates, dtype="datetime64[D]")
+    if tf == "w":
+        return (d.astype(np.int64) + 3) // 7           # Monday-based weeks
+    return d.astype("datetime64[M]").astype(np.int64)
+
+
+def tf_series(p, long_entry, tf):
+    """Weekly or monthly candles for one stock: the cached old candles (before the daily prices start, rescaled
+    to them) followed by candles built from the daily prices. Returns (bars dict, number of old candles)."""
+    key = _period_key(p["dates"], tf)
+    n = len(key)
+    idx = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+    last = np.r_[idx[1:] - 1, n - 1]
+    bars = {"dates": [p["dates"][i] for i in idx], "open": np.asarray(p["open"], float)[idx],
+            "high": np.maximum.reduceat(np.asarray(p["high"], float), idx), "low": np.minimum.reduceat(np.asarray(p["low"], float), idx),
+            "close": np.asarray(p["close"], float)[last], "volume": np.add.reduceat(np.asarray(p["volume"], float), idx)}
+    L = (long_entry or {}).get(tf)
+    if not L or not len(L["dates"]):
+        return bars, 0
+    lk = _period_key(L["dates"], tf)
+    dk = key[idx]
+    first = dk[0]
+    common, li, di = np.intersect1d(lk, dk[1:], return_indices=True)   # skip a possibly partial first period
+    lc = np.asarray(L["close"], float)
+    factor = float(np.median(bars["close"][1:][di] / lc[li])) if len(common) else 1.0
+    if not np.isfinite(factor) or factor <= 0:
+        factor = 1.0
+    keep = lk < first
+    if not keep.any():
+        return bars, 0
+    old = {k: np.asarray(L[k], float)[keep] * factor for k in ("open", "high", "low", "close")}
+    vol = np.asarray(L["volume"], float)[keep]
+    old["volume"] = vol / factor if not 0.8 < factor < 1.25 else vol
+    out = {"dates": [d for d, k in zip(L["dates"], keep) if k] + bars["dates"]}
+    for k in ("open", "high", "low", "close", "volume"):
+        out[k] = np.concatenate([old[k], bars[k]])
+    return out, int(keep.sum())
+
+
 def split_check(market, prices):
     """Check line for known splits: are older prices adjusted, and does traded value run on smoothly?
     Prints yes / no only (no prices or values in the public log)."""
@@ -935,8 +1039,9 @@ def audit_groups(market, rows, prices, themes):
     log(f"Name check: {len(same)} company names used by more than one symbol (SAMENAME lines)")
 
 
-def write_charts(market, rows, prices, password, encrypted=True):
-    """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date)."""
+def write_charts(market, rows, prices, password, encrypted=True, longd=None):
+    """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
+    the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
     import shutil
     final_dir = os.path.join(STATE_DIR, f"charts_{market}")
     tmp_dir = final_dir + "_new"
@@ -958,6 +1063,12 @@ def write_charts(market, rows, prices, password, encrypted=True):
             "c": [round(float(x), 2) for x in p["close"][sl]],
             "v": [int(x) for x in p["volume"][sl]],
         }
+        for tf in ("w", "m"):
+            bars, n_old = tf_series(p, (longd or {}).get(r["s"]), tf)
+            if n_old:
+                payload["p" + tf] = {"t": [(dt.date.fromisoformat(d) - epoch).days for d in bars["dates"][:n_old]],
+                                     **{k[0]: [round(float(x), 2) for x in bars[k][:n_old]] for k in ("open", "high", "low", "close")},
+                                     "v": [int(x) for x in bars["volume"][:n_old]]}
         body = json.dumps(payload, separators=(",", ":")).encode()
         if encrypted:
             iv, ct = seal(key, body)
@@ -1063,10 +1174,16 @@ def main():
         v = setup_e.get(r["s"])
         if v:
             r["qs"], r["qse"], r["qsg"] = v
+    try:
+        longd = fetch_long(args.market, [r["s"] for r in rows], stocks)
+    except Exception as e:  # never stop the update for this
+        longd = {}
+        log(f"Long history skipped: {type(e).__name__}")
     try:   # strong-stock filter (his advance + volume criteria, base / no base, base length): latest day
         feats = (astats or {}).get("feats") or {}
         d_last = np.datetime64(latest)
         n_ok = n_base = 0
+        n_tf = {"w": [0, 0], "m": [0, 0]}
         for r in rows:
             fd = feats.get(r["s"])
             if fd:
@@ -1087,7 +1204,24 @@ def main():
                 if st["base"] is not None:
                     r["sb"] = int(st["base"])
                     n_base += 1
-        log(f"Strong stocks {args.market}: {n_ok} of {len(rows)} ({n_base} in a base)")
+            pr = prices.get(r["s"])
+            if not pr:
+                continue
+            pcut = {k: (v[:int(np.searchsorted(np.array(pr["dates"], dtype="datetime64[D]"), d_last, side="right"))]) for k, v in pr.items()}
+            for tf in ("w", "m"):
+                bars, _ = tf_series(pcut, longd.get(r["s"]), tf)
+                if len(bars["dates"]) < 10:
+                    continue
+                ft = aplus.arrays(bars["open"], bars["high"], bars["low"], bars["close"], bars["volume"])
+                st = aplus.strength(ft, len(bars["dates"]) - 1, tf)
+                if st["ok"]:
+                    r["sg" + tf] = 1
+                    n_tf[tf][0] += 1
+                    if st["base"] is not None:
+                        r["sb" + tf] = int(st["base"])
+                        n_tf[tf][1] += 1
+        log(f"Strong stocks {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
+            f" | monthly {n_tf['m'][0]} ({n_tf['m'][1]} in a base)")
     except Exception as e:  # never stop the update for this
         log(f"Strong-stock filter skipped: {e}")
     try:
@@ -1160,7 +1294,7 @@ def main():
     info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
     if days:
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
-    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt)
+    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd)
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")

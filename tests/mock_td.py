@@ -80,6 +80,21 @@ class H(BaseHTTPRequestHandler):
                 n = 90 if sym.endswith("7") else int(q.get("outputsize", 30))   # some short histories
                 start = dt.date.fromisoformat(q["start_date"][:10]) if q.get("start_date") and not sym.endswith("7") else None
                 vals = series(sym, n, start)[-int(q.get("outputsize", 30)):]
+                if q.get("interval") in ("1week", "1month"):   # long history: aggregate the daily walk
+                    end = q.get("end_date", "9999")[:10]
+                    vals = [v for v in vals if v["datetime"] <= end]
+                    key = (lambda d: d[:7]) if q["interval"] == "1month" else \
+                        (lambda d: (dt.date.fromisoformat(d) - dt.timedelta(days=dt.date.fromisoformat(d).weekday())).isoformat())
+                    agg = {}
+                    for v in vals:
+                        k = key(v["datetime"])
+                        if k not in agg:
+                            agg[k] = dict(v, datetime=(k + "-01") if len(k) == 7 else k)
+                        else:
+                            a = agg[k]
+                            a["high"] = str(max(float(a["high"]), float(v["high"]))); a["low"] = str(min(float(a["low"]), float(v["low"])))
+                            a["close"] = v["close"]; a["volume"] = str(float(a["volume"]) + float(v["volume"]))
+                    vals = list(agg.values())
                 if q.get("order") != "asc":
                     vals.reverse()
                 body = {"meta": {"symbol": sym}, "values": vals, "status": "ok"}
