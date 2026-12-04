@@ -757,13 +757,14 @@ def _setup_feats(f, b, lb, sc):
     return out
 
 
-def vp_report(stats, days, market, marks, log, valid=()):
+def vp_report(stats, days, market, marks, log, valid=(), aplus_marks=()):
     """Afzal's marks on Setup charts. Very poor vs all other Setups: which measures set them apart (candidate
     hard rules). Valid setups: their trade outcomes (buy at the entry close, stop at its low, exit below SMA 30)
     vs the other Setups. marks / valid: [[day, symbol], ...]."""
     E, syms = stats.get("e") or [], stats["syms"]
     mk = {(d, s) for d, s in marks}
     ok = {(d, s) for d, s in valid}
+    ap = {(d, s) for d, s in aplus_marks}
     rows = []
     for t, x in enumerate(E):
         for j, lb, sc, bits in x:
@@ -775,12 +776,14 @@ def vp_report(stats, days, market, marks, log, valid=()):
             r = _setup_feats(f, b, lb, sc)
             r["vp"] = (days[t], syms[j]) in mk
             r["ok"] = (days[t], syms[j]) in ok
+            r["key"] = (days[t], syms[j])
             r["tr"] = trade_close(f, b)
             rows.append(r)
     OK = [r for r in rows if r["ok"]]
     if ok:
-        log(f"Valid-setup marks {market}: {len(ok)} marked, {len(OK)} found among {len(rows)} Setups")
-        log(f"  trades his valid setups : {_summ([r['tr'] for r in OK if r['tr']])}")
+        log(f"A+ / good marks {market}: {len(ok)} marked ({len(ap)} A+), {len(OK)} found among {len(rows)} Setups")
+        log(f"  trades his A+ and good  : {_summ([r['tr'] for r in OK if r['tr']])}")
+        log(f"  trades his A+ only      : {_summ([r['tr'] for r in OK if r['tr'] and r['key'] in ap])}")
         log(f"  trades the other Setups : {_summ([r['tr'] for r in rows if not r['ok'] and not r['vp'] and r['tr']])}")
     V = [r for r in rows if r["vp"]]
     R = [r for r in rows if not r["vp"]]

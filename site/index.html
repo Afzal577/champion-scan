@@ -253,6 +253,8 @@
   .mmark { align-items: center; gap: 8px; }
   .mkbtn { font-size: 13px; padding: 5px 12px; }
   .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
+  .mkbtn.ap.on { background: #B8860B; border-color: #B8860B; color: #fff; }
+  .qva { color: #B8860B; font-weight: 700; margin-right: 4px; }
   .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
   .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
   .qvp { color: #C9363E; font-weight: 700; margin-right: 4px; }
@@ -715,8 +717,9 @@
     <div class="mrow mmark" id="mmark" hidden>
       <span class="lab">Your mark</span>
       <span class="rqinfo" id="rqInfo" hidden></span>
-      <button class="ghost mkbtn ok" id="mkValid" type="button" title="A valid setup: it goes on your list of good setups and their outcomes are tracked">✓ Valid setup</button>
-      <button class="ghost mkbtn bad" id="mkPoor" type="button" title="A very poor setup: it teaches the scan what to drop">✕ Very poor</button>
+      <button class="ghost mkbtn ap" id="mkAplus" type="button" title="An A+ setup">★ A+</button>
+      <button class="ghost mkbtn ok" id="mkGood" type="button" title="A good setup, not quite A+">✓ Good</button>
+      <button class="ghost mkbtn bad" id="mkPoor" type="button" title="A poor setup: it teaches the scan what to drop">✕ Poor</button>
       <span class="mknote" id="mkNote"></span>
     </div>
     <div class="mfoot">
@@ -1202,7 +1205,8 @@
     const d = S.data[S.market] || {};
     if (!d._mk) {
       const f = d.marks || {}, mk = new Map(), seen = new Set();
-      for (const [day, sym] of f.valid || []) mk.set(day + " " + sym, 1);
+      for (const [day, sym] of [...(f.good || []), ...(f.valid || [])]) mk.set(day + " " + sym, 1);
+      for (const [day, sym] of f.aplus || []) mk.set(day + " " + sym, 2);
       for (const [day, sym] of f.poor || []) mk.set(day + " " + sym, -1);
       for (const [day, syms] of Object.entries(f.seen || {})) for (const sym of syms) seen.add(day + " " + sym);
       d._mk = { mk, seen };
@@ -1234,21 +1238,22 @@
     if (!a.includes(sym)) { a.push(sym); m[day] = a; store.set(skKey(), JSON.stringify(m)); }
   }
   function mkSend() {
-    const all = mkAll(), nv = all.filter((x) => x[2] === 1).length, np = all.length - nv;
+    const all = mkAll(), na = all.filter((x) => x[2] === 2).length, nv = all.filter((x) => x[2] === 1).length, np = all.filter((x) => x[2] === -1).length;
+    const TAG = { 2: "A+", 1: "good", "-1": "poor" };
     const seen = {};
     for (const k of mkFiled().seen) { const [day, sym] = k.split(" "); (seen[day] = seen[day] || new Set()).add(sym); }
     for (const [day, a] of Object.entries(skLoad())) for (const sym of a) (seen[day] = seen[day] || new Set()).add(sym);
     const ns = Object.values(seen).reduce((n, x) => n + x.size, 0);
-    const lines = [`Champion Scan Setup marks · ${S.market === "in" ? "India" : "US"} · ${nv} valid, ${np} very poor, ${ns} seen`];
-    for (const [day, sym, v] of all) lines.push(`${day} ${sym} ${v === 1 ? "valid" : "very poor"}`);
+    const lines = [`Champion Scan Setup marks · ${S.market === "in" ? "India" : "US"} · ${na} A+, ${nv} good, ${np} poor, ${ns} seen`];
+    for (const [day, sym, v] of all) lines.push(`${day} ${sym} ${TAG[v]}`);
     for (const day of Object.keys(seen).sort()) lines.push(`seen ${day} ${[...seen[day]].join(" ")}`);
-    $("rvSendSum").textContent = `${nv} valid setup${nv === 1 ? "" : "s"}, ${np} very poor · ${ns} Setup charts seen in review`;
+    $("rvSendSum").textContent = `${na} A+, ${nv} good, ${np} poor · ${ns} Setup charts seen`;
     $("rvSendTxt").value = lines.join("\n");
     $("rvSendMsg").textContent = "";
     $("rvSend").hidden = false;
   }
   // Setups tab: a Setup | Setting up toggle, one list at a time, each split A+ / Possible / Not A+.
-  S.rqDays = Number(store.get("mp.rqDays")) || 20;
+  S.rqLv = [1, 2, 3].includes(Number(store.get("mp.rqLv"))) ? Number(store.get("mp.rqLv")) : 3;   // 1 A+ only, 2 A+ and Possible, 3 all
   S.qMode = store.get("mp.qMode") === "su" ? "su" : "se";
   function renderSetups(d) {
     const rsOk = (s) => (s.r12 ?? 0) >= S.qRs;
@@ -1276,11 +1281,11 @@
         tip: (s) => s._se ? "Rating of the setup it came from (out of 100 against your A+ examples)" : "My rating out of 100 against your A+ examples" },
       { label: "Why", key: "_g", cls: "qwhy", fmt: (s) => { const w = qWhy(s._g || 0);
           const mk = s._se ? mkGet(d.asOf, s.s) : 0;
-          const vp = mk === 1 ? `<span class="qvv">✓ valid</span>` : mk === -1 ? `<span class="qvp">✕ very poor</span>` : "";
+          const vp = mk === 2 ? `<span class="qva">★ A+</span>` : mk === 1 ? `<span class="qvv">✓ good</span>` : mk === -1 ? `<span class="qvp">✕ poor</span>` : "";
           return `${vp}<span class="qpos">${esc(w.pos.slice(0, 3).join(" · "))}</span>${w.neg.length ? ` <span class="qneg">${esc(w.neg.slice(0, 2).join(" · "))}</span>` : ""}`; },
         tip: (s) => { const w = qWhy(s._g || 0); return [...w.pos.map((x) => "+ " + x), ...w.neg.map((x) => "− " + x)].join("\n"); } },
     ];
-    const nMk = mkCount(1) + mkCount(-1);
+    const nMk = mkAll().length;
     $("view").innerHTML = `
       <div class="qbar">
         <div class="seg" id="qMode"><button data-m="se" class="${S.qMode === "se" ? "on" : ""}">Setup <span class="qc">${nSe}</span></button><button data-m="su" class="${S.qMode === "su" ? "on" : ""}">Setting up <span class="qc">${nSu}</span></button></div>
@@ -1288,11 +1293,11 @@
         <select id="qRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.qRs ? "selected" : ""}>${n || "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         ${copyBtn(rows.length)}
-        <span class="rqw"><button class="ghost" id="rqGo" type="button" title="Go through every Setup chart of the last days and mark them">Review Setups ›</button><select id="rqDays" title="How many trading days back">${[5, 10, 20, 40, 60].map((n) => `<option value="${n}" ${n === S.rqDays ? "selected" : ""}>${n} days</option>`).join("")}</select></span>
-        <button class="ghost" id="vpSend" type="button" ${nMk ? "" : "disabled"}>Send marks (${mkCount(1)} valid · ${mkCount(-1)} poor)</button>
+        <span class="rqw"><button class="ghost" id="rqGo" type="button" title="Go through every Setup since 2023 that you haven't reviewed yet, newest first">Review Setups ›</button><select id="rqLv" title="Which Setups to review">${[[1, "A+ only"], [2, "A+ & Possible"], [3, "All"]].map(([v, l]) => `<option value="${v}" ${v === S.rqLv ? "selected" : ""}>${l}</option>`).join("")}</select></span>
+        <button class="ghost" id="vpSend" type="button" ${nMk ? "" : "disabled"}>Send marks (${mkCount(2)} A+ · ${mkCount(1)} good · ${mkCount(-1)} poor)</button>
         ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${["aplus", "aplist"].includes(S.data[S.market].review.kind) ? "A+ review" : "Review sheet"} ›</button>` : ""}
       </div>
-      <p class="qnote">${S.qMode === "se" ? "Entry candle today (a decent positive close: above the last 3 closes, up at least a third of a normal day's range) on a stock that was setting up in the last 3 days. Buy at the close; the rating is its setup's. Open a chart to mark it valid or very poor." : "In a base on the SMA 20, waiting for the entry candle. Rated against your A+ examples."}</p>
+      <p class="qnote">${S.qMode === "se" ? "Entry candle today (a decent positive close: above the last 3 closes, up at least a third of a normal day's range) on a stock that was setting up in the last 3 days. Buy at the close; the rating is its setup's. Open a chart to mark it A+, good or poor." : "In a base on the SMA 20, waiting for the entry candle. Rated against your A+ examples."}</p>
       ${has ? (S.qMode === "se" ? stockTable(d, bSe.rows, null, null, bSe.at, extra) : stockTable(d, bSu.rows, null, null, bSu.at, extra))
         : `<div class="card narrow"><div class="empty">The A+ list arrives with the next update of this market.</div></div>`}`;
     if (has) { const b = S.qMode === "se" ? bSe : bSu; wireStockTable(d, b.rows, () => renderSetups(d)); }
@@ -1300,37 +1305,45 @@
       S.qMode = b.dataset.m; store.set("mp.qMode", S.qMode); renderSetups(d); });
     if ($("rvGo")) $("rvGo").addEventListener("click", () => go({ view: "review" }));
     $("vpSend").addEventListener("click", mkSend);
-    $("rqDays").addEventListener("change", (e) => { S.rqDays = Number(e.target.value); store.set("mp.rqDays", S.rqDays); });
-    $("rqGo").addEventListener("click", () => rqStart(d));
+    $("rqLv").addEventListener("change", (e) => { S.rqLv = Number(e.target.value); store.set("mp.rqLv", S.rqLv); rqProgress(); });
+    $("rqGo").addEventListener("click", () => rqStart());
+    rqProgress();
     $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs2", S.qRs); renderSetups(d); });
   }
 
   // ---------------------------------------------------------------- Setup review across days
   // Every Setup of the last N trading days, newest day first, A+ first; one chart after another, as of its day.
-  async function rqStart(d) {
+  // all Setups of the history (e.json), filtered by the rating choice: [{day, sym, lb, sc}], newest day first
+  async function rqAll(m) {
+    const h = await histBase(m);
+    if (!h.e) h.e = histFile(h, m, "e.json").catch((e) => { delete h.e; throw e; });
+    const e = await h.e, out = [];
+    for (const day of Object.keys(e).sort().reverse())
+      for (const [ix, lb, sc] of e[day].slice().sort((a, b) => a[1] - b[1] || b[2] - a[2]))
+        if (lb <= S.rqLv) out.push({ day, sym: h.u.stocks[ix].s, lb, sc });
+    return out;
+  }
+  async function rqProgress() {
+    const b = $("rqGo"); if (!b) return;
+    try {
+      const all = await rqAll(S.market), done = all.filter((x) => seenGet(x.day, x.sym)).length;
+      if ($("rqGo") === b) b.textContent = `Review Setups · ${done.toLocaleString()} of ${all.length.toLocaleString()} done ›`;
+    } catch (e) {}
+  }
+  async function rqStart() {
     const m = S.market, btn = $("rqGo");
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
     try {
-      const h = await histBase(m);
-      const end = d.asOf || h.u.days[h.u.days.length - 1];
-      const days = h.u.days.filter((x) => x <= end).slice(-S.rqDays).reverse();
-      const items = [];
-      let total = 0;
-      for (const day of days) {
-        const month = day.slice(0, 7);
-        if (!h.months[month]) h.months[month] = histFile(h, m, month + ".json").catch((e) => { delete h.months[month]; throw e; });
-        const x = (await h.months[month])[day];
-        const es = ((x && x.e) || []).slice().sort((a, b) => a[1] - b[1] || b[2] - a[2]);
-        for (const [ix, lb, sc] of es) { const sym = h.u.stocks[ix].s; total++; if (!seenGet(day, sym)) items.push({ day, sym, lb, sc }); }
-      }
-      if (!total) { alert("No Setups in that period."); return; }
-      if (!items.length) { alert(`All ${total} Setups of the last ${days.length} trading days are already reviewed.`); return; }
-      S.rq = { items, i: 0, prevAsOf: S.asOf, m, total, nd: days.length };
+      const all = await rqAll(m), items = all.filter((x) => !seenGet(x.day, x.sym));
+      if (!all.length) { alert("No Setups in the history yet."); return; }
+      if (!items.length) { alert(`All ${all.length.toLocaleString()} Setups are reviewed.`); return; }
+      S.rq = { items, i: 0, prevAsOf: S.asOf, m, total: all.length, nd: 0 };
       await rqOpen(0);
     } catch (e) {
-      alert(e.message === "nohist" ? "Past dates for this market arrive with the next nightly update." : "Couldn't load the Setups.");
+      alert(e.message === "nohist" ? "The Setups history arrives with the next update of this market." : "Couldn't load the Setups.");
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Review Setups ›"; }
+      if (btn) btn.disabled = false;
+      rqProgress();
     }
   }
   async function rqOpen(i) {
@@ -1344,11 +1357,11 @@
     if (!s) { $("fpos").textContent = "missing"; return; }
     openChart(d, s, [s]);
     const n = q.items.length, NAMES = { 1: "A+", 2: "Possible", 3: "Not A+" };
-    $("fpos").textContent = $("mhead").querySelector(".pos").textContent = `${q.i + 1} / ${n} new`;
+    $("fpos").textContent = $("mhead").querySelector(".pos").textContent = `${q.i + 1} / ${n}`;
     for (const id of ["fprev", "fnext", "mprev", "mnext"]) if ($(id)) $(id).disabled = n < 2;
     $("rqInfo").hidden = false;
     $("rqInfo").textContent = `${fmtDate(it.day)} · ${NAMES[it.lb]} ${it.sc}`;
-    $("rqInfo").title = `${n} new of ${q.total} Setups in the last ${q.nd} trading days`;
+    $("rqInfo").title = `${n} not yet reviewed of ${q.total} Setups since the history starts`;
     seenAdd(it.day, it.sym);
   }
   // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
@@ -1540,11 +1553,12 @@
     row.hidden = !(s && s.qs != null && day);
     if (row.hidden) return;
     const v = mkGet(day, s.s);
-    $("mkValid").classList.toggle("on", v === 1);
+    $("mkAplus").classList.toggle("on", v === 2);
+    $("mkGood").classList.toggle("on", v === 1);
     $("mkPoor").classList.toggle("on", v === -1);
     $("mkNote").textContent = `Setup on ${fmtDate(day)} · tap again to clear`;
   }
-  for (const [id, v] of [["mkValid", 1], ["mkPoor", -1]]) $(id).addEventListener("click", () => {
+  for (const [id, v] of [["mkAplus", 2], ["mkGood", 1], ["mkPoor", -1]]) $(id).addEventListener("click", () => {
     const s = S.chartStock, d = curData(); if (!s || !d) return;
     mkSet(d.asOf, s.s, v); vpPaint(d, s);
     if (S.view === "setups") renderSetups(d);
@@ -2036,6 +2050,7 @@
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
     else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
+    if (s.qs != null && d && d.asOf) seenAdd(d.asOf, s.s);   // a Setup chart he has looked at counts as reviewed
     vpPaint(d, s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;

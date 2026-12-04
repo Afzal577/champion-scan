@@ -562,6 +562,8 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
             m[day]["e"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["e"]]
     for month, body in months.items():
         put(f"{month}.json", body)
+    # every Setup of the history in one small file, for Review Setups: {day: [[stock, label, score]]}
+    put("e.json", {day: [[int(remap[j]), lb, sc] for j, lb, sc, _ in x["e"]] for day, x in zip(days, snaps) if x.get("e")})
     shutil.rmtree(final_dir, ignore_errors=True)
     os.rename(tmp_dir, final_dir)
     log(f"Wrote history: {len(used)} stocks, {len(days)} days in {len(months)} month files")
@@ -733,12 +735,14 @@ def load_theme_defs(market):
 
 
 def load_marks(market):
-    """His filed Setup marks: {"valid": [[day, symbol]], "poor": [[day, symbol]], "seen": {day: [symbols]}}."""
+    """His filed Setup marks: {"aplus": [[day, symbol]], "good": [...], "poor": [...], "seen": {day: [symbols]}}."""
     p = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
     try:
         with open(p) as fh:
             j = json.load(fh)
-        return {k: j.get(k) or ({} if k == "seen" else []) for k in ("valid", "poor", "seen")}
+        out = {k: j.get(k) or ({} if k == "seen" else []) for k in ("aplus", "good", "poor", "seen")}
+        out["good"] += j.get("valid") or []      # first version called them "valid"
+        return out
     except (OSError, ValueError):
         return None
 
@@ -1023,9 +1027,9 @@ def main():
                 aplus.rs_report(astats, days, args.market, HIST_RS, log)
                 aplus.adv_report(astats, days, args.market, log)
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
-                if os.path.exists(mkp):   # his Setup marks: {"valid": [[day, symbol]], "poor": [[day, symbol]]}
-                    mkj = json.load(open(mkp))
-                    aplus.vp_report(astats, days, args.market, mkj.get("poor", []), log, mkj.get("valid", []))
+                mkj = load_marks(args.market)   # his Setup marks: A+, good, poor
+                if mkj:
+                    aplus.vp_report(astats, days, args.market, mkj["poor"], log, mkj["aplus"] + mkj["good"], mkj["aplus"])
             except Exception as e:
                 log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""

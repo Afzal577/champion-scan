@@ -18,7 +18,7 @@ if pw:
         if mk:
             with open(os.path.join(os.path.dirname(out), f"marks_{m}.enc.json"), "w") as f:
                 json.dump(build.encrypt(json.dumps(mk, separators=(",", ":")).encode(), pw), f)
-            print(f"Setup marks {m}: {len(mk['valid'])} valid, {len(mk['poor'])} very poor, {sum(len(v) for v in mk['seen'].values())} seen")
+            print(f"Setup marks {m}: {len(mk['aplus'])} A+, {len(mk['good'])} good, {len(mk['poor'])} poor, {sum(len(v) for v in mk['seen'].values())} seen")
 if not ex:
     print("A+ examples: none")
     sys.exit(0)
