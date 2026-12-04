@@ -682,7 +682,7 @@
         <button data-m="us">US</button>
         <button data-m="in">India</button>
       </div>
-      <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the strong-stock lists and charts use (keys D, W, M)">
+      <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the strong-stock lists and charts use (keys 1, 2, 3)">
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
       </div>
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
@@ -782,7 +782,7 @@
       </div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · D W M timeframe</span>
+      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
@@ -2470,9 +2470,9 @@
       wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`);
       return;
     }
-    // D / W / M: daily, weekly or monthly candles, on any page and on a chart (his ask, 4 Dec 2026)
-    const tfk = { d: "d", w: "w", m: "m" }[e.key.toLowerCase()];
-    if (tfk && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) { e.preventDefault(); setTf(tfk); return; }
+    // 1 / 2 / 3: daily, weekly or monthly candles, on any page and on a chart (his ask, 4 Dec 2026)
+    const tfk = { 1: "d", 2: "w", 3: "m" }[e.key];
+    if (tfk && $("rv").hidden && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) { e.preventDefault(); setTf(tfk); return; }
     if (!open && e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("gsearch").focus(); }
   });
 
