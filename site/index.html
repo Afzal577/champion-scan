@@ -64,6 +64,7 @@
   .sgbar .seg button { padding: 4px 12px; font-size: 12.5px; }
   .sgbar .seg button:disabled { opacity: .45; cursor: default; }
   .sgbar .note { font-size: 12px; }
+  .sgbar .vgrp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   header.top .tfseg button { padding: 5px 11px; }
   @media (max-width: 699px) { header.top #tfSeg { display: none; } }
   .meta { color: var(--mute); font-size: 13px; margin-left: auto; text-align: right; }
@@ -273,7 +274,7 @@
   .mid .unblind { margin-right: 8px; vertical-align: 2px; }
   #modal.blind .mbar { padding: 4px !important; grid-template-columns: auto !important; }
   #modal.blind .mhead > div:not(.mnav) { visibility: hidden; }
-  #modal.blind #mtags, #modal.blind #mrel, #modal.blind #rqInfo, #modal.blind #mkNote, #modal.blind #tvlink { display: none !important; }
+  #modal.blind #mtags, #modal.blind #mrel, #modal.blind .mid .vsb, #modal.blind #rqInfo, #modal.blind #mkNote, #modal.blind #tvlink { display: none !important; }
   .mkbtn.mkc { color: #9B2C33; border-style: dashed; }
   .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
   .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
@@ -381,6 +382,10 @@
   tr.illiq td { opacity: .55; }
   tr.sect td { background: var(--tint); color: var(--blue-d); font-weight: 700; font-size: 12px; padding-top: 7px; padding-bottom: 7px; text-align: left; }
   .cnt.thin { color: var(--mute); }
+  .vsb { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; border-radius: 6px; padding: 0 5px; vertical-align: 1px; white-space: nowrap; color: #2747B8; background: rgba(39,71,184,.11); }
+  .vsb.v2 { color: #fff; background: #2747B8; }
+  html.dark .vsb { color: #9DB4FF; background: rgba(120,150,255,.16); }
+  html.dark .vsb.v2 { color: #0B1220; background: #9DB4FF; }
   .role { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #0A6E51; background: rgba(12,143,105,.12); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
 
   /* global stock search */
@@ -1845,7 +1850,7 @@
     const SEEN = seenSet();
     const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
-        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
+        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
         <td class="vcol">${num(s.v, 0)}</td>
         ${visWin().map(([k]) => rsTd(s[k])).join("")}
@@ -1900,8 +1905,17 @@
   const sgF = (s) => S.tf === "d" ? [s.sg, s.sb] : [s["sg" + S.tf], s["sb" + S.tf]];
   S.sbl = ["any", "short", "long"].includes(store.get("mp.sbl")) ? store.get("mp.sbl") : "any";
   const sgLive = (d) => !(d && d.past);
+  // Volume shift (his ask, 4 Dec 2026): volume moved into a new category and held through the up move.
+  // vg = 2 Exceptional, 1 Clear (scan, latest day; daily volume, any timeframe). vm = move, x the old typical day.
+  S.vg = ["any", "exc", "clr", "both"].includes(store.get("mp.vg")) ? store.get("mp.vg") : "any";
+  const VGN = { 2: "Exceptional", 1: "Clear" };
+  const vgOk = (s) => S.vg === "any" || (S.vg === "exc" ? s.vg === 2 : S.vg === "clr" ? s.vg === 1 : s.vg >= 1);
+  const vsTip = (s) => `Volume shift: ${VGN[s.vg]}. Since its volume step, a typical day has traded ${s.vm >= 999 ? "over 100" : s.vm}x the typical day before it`;
+  const vsBadge = (s) => s.vg ? `<span class="vsb v${s.vg}" title="${esc(vsTip(s))}">${s.vg === 2 ? "Vol ▲▲" : "Vol ▲"}</span>` : "";
   function sgOk(d, s) {
-    if (S.sg === "off" || !sgLive(d)) return true;
+    if (!sgLive(d)) return true;
+    if (!vgOk(s)) return false;
+    if (S.sg === "off") return true;
     const [g, b] = sgF(s);
     if (!g) return false;
     if (S.sg === "all") return true;
@@ -1918,14 +1932,16 @@
       ${seg("tfSeg3", [["d", "D", "Daily candles"], ["w", "W", "Weekly candles"], ["m", "M", "Monthly candles"]], S.tf)}
       ${seg("sgSeg", [["off", "Off", "Every stock"], ["all", "All", "Every strong stock, in a base or still advancing"], ["base", "In a base", "Strong stocks that have started a base"]], S.sg)}
       ${on && S.sg === "base" ? seg("sbSeg", [["any", "Any", "Any base length"], ["short", "Short", `Base under ${SHORT_BASE} ${u}`], ["long", "Long", `Base ${SHORT_BASE} ${u} or longer`]], S.sbl) : ""}
-      <span class="note">${live ? `${nStrong} strong here` : "Latest day only"}</span>
+      <span class="vgrp"><span class="lbl" title="Volume moved into a new category and held through the up move (daily volume). Exceptional: a typical day since the step trades 2.4x+ the typical day before it. Clear: 1.5x+ with a 20-day burst of 2.7x+. Either way the last 40 days stay above 1.2x.">Volume shift</span>
+      ${seg("vgSeg", [["any", "Any", "Every stock"], ["exc", "Exceptional", "Volume moved into a new category: a typical day since the step is 2.4x+ the old typical day"], ["clr", "Clear", "A clear but smaller shift: 1.5x+, with a 20-day burst of 2.7x+"], ["both", "Both", "Exceptional or Clear"]], S.vg)}</span>
+      <span class="note">${live ? `${nStrong} strong · ${rows.filter((s) => s.vg).length} with a volume shift` : "Latest day only"}</span>
     </div>`;
   }
   function wireSg(rerender) {
     const w = (id, key, sk) => { const el = $(id); if (el) el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
       S[key] = b.dataset.k; store.set(sk, S[key]); S.shown = 200; rerender(); }); };
-    w("sgSeg", "sg", "mp.sg"); w("sbSeg", "sbl", "mp.sbl");
+    w("sgSeg", "sg", "mp.sg"); w("sbSeg", "sbl", "mp.sbl"); w("vgSeg", "vg", "mp.vg");
     const t3 = $("tfSeg3"); if (t3) t3.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (b && !b.disabled) setTf(b.dataset.k); });
   }
   function setTf(tf) {
@@ -1989,7 +2005,7 @@
     S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Strong ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""} · ${total.toLocaleString()} stocks`)}">
+      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Strong ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""}${S.vg !== "any" && sgLive(d) ? ` · Volume ${S.vg === "exc" ? "exceptional" : S.vg === "clr" ? "clear" : "exceptional or clear"}` : ""} · ${total.toLocaleString()} stocks`)}">
         <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q)}">
         <span class="lbl">RS</span>
         <div class="seg" id="fWinSeg">${visWin().map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -2353,7 +2369,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>

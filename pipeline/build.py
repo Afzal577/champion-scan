@@ -1223,6 +1223,7 @@ def main():
                 aplus.adv_report(astats, days, args.market, log)
                 mk0 = load_marks(args.market) or {}
                 aplus.rule_report(astats, days, args.market, log, mk0.get("invalid") or [], (mk0.get("great") or []) + (mk0.get("good") or []))
+                aplus.vshift_report(astats, days, args.market, log)
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
                 mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
                 if mkj:
@@ -1261,6 +1262,7 @@ def main():
         d_last = np.datetime64(latest)
         n_ok = n_base = 0
         n_tf = {"w": [0, 0], "m": [0, 0]}
+        n_vg, n_vgs = [0, 0, 0], [0, 0, 0]
         for r in rows:
             fd = feats.get(r["s"])
             if fd:
@@ -1274,10 +1276,17 @@ def main():
             b = int(np.searchsorted(d64, d_last, side="right")) - 1
             if b < 0:
                 continue
+            vs = aplus.vol_shift(f["v"], f["h"], b + 1)        # volume transition up to and including today
+            if vs and vs["grade"]:
+                r["vg"] = int(vs["grade"])                     # 2 Exceptional, 1 Clear
+                r["vm"] = round(vs["move"], 1) if vs["move"] < 1000 else 999
+                n_vg[vs["grade"]] += 1
             st = aplus.strength(f, b)
             if st["ok"]:
                 r["sg"] = 1
                 n_ok += 1
+                if vs and vs["grade"]:
+                    n_vgs[vs["grade"]] += 1
                 if st["base"] is not None:
                     r["sb"] = int(st["base"])
                     n_base += 1
@@ -1299,6 +1308,8 @@ def main():
                         n_tf[tf][1] += 1
         log(f"Strong stocks {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
             f" | monthly {n_tf['m'][0]} ({n_tf['m'][1]} in a base)")
+        log(f"Volume shift {args.market}: exceptional {n_vg[2]}, clear {n_vg[1]} of {len(rows)} shown | "
+            f"among daily strong: exceptional {n_vgs[2]}, clear {n_vgs[1]} of {n_ok}")
     except Exception as e:  # never stop the update for this
         log(f"Strong-stock filter skipped: {e}")
     try:

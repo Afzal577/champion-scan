@@ -915,6 +915,45 @@ def rule_report(stats, days, market, log, invalid=(), good=()):
         log(f"  his {lbl} marks: " + ", ".join(f"{k[1]} {k[0][5:]} {tag(by[k])}" for k in hit) + (f" | not found {len(keys) - len(hit)}" if len(hit) < len(keys) else ""))
 
 
+def vshift_report(stats, days, market, log):
+    """Every Setup in the history, split by its volume grade on the entry day: how many, and how they traded.
+    Report only; nothing is filtered."""
+    E, syms = stats.get("e") or [], stats["syms"]
+    rows, per = [], []
+    for t, x in enumerate(E):
+        c = [0, 0, 0]
+        for j, lb, sc, bits in x:
+            fd = stats["feats"].get(syms[j])
+            if not fd:
+                continue
+            f, sd = fd
+            b = int(np.searchsorted(sd, np.datetime64(days[t]), side="right")) - 1
+            if b < 20:
+                continue
+            vs = vol_shift(f["v"], f["h"], b + 1)
+            g = vs["grade"] if vs else 0
+            c[g] += 1
+            rows.append(dict(g=g, lb=lb, tr=trade_close(f, b)))
+        if t >= len(E) - 750:
+            per.append(c)
+    if not rows:
+        return
+    n = len(rows)
+    k = [sum(r["g"] == q for r in rows) for q in (2, 1, 0)]
+    log(f"Volume shift Setups {market}: {n} | exceptional {k[0]} ({k[0] / n * 100:.0f}%) | clear {k[1]} ({k[1] / n * 100:.0f}%) | "
+        f"none {k[2]} ({k[2] / n * 100:.0f}%)")
+    p = np.array(per)
+    if len(p):
+        log(f"  Setups per day (last 3 years), mean: all {p.sum(1).mean():.1f} | exceptional {p[:, 2].mean():.1f} | "
+            f"clear {p[:, 1].mean():.1f} | both {(p[:, 1] + p[:, 2]).mean():.1f}")
+    for nm, ok in (("all Setups ", lambda r: True), ("exceptional", lambda r: r["g"] == 2), ("clear      ", lambda r: r["g"] == 1),
+                   ("both       ", lambda r: r["g"] > 0), ("none       ", lambda r: r["g"] == 0)):
+        log(f"  trades {nm}: {_summ([r['tr'] for r in rows if ok(r) and r['tr']])}")
+    for lb, nm in ((1, "A+"), (2, "Possible")):
+        for gn, gq in (("exceptional", 2), ("clear", 1), ("none", 0)):
+            log(f"  {nm:8s} {gn:11s}: {_summ([r['tr'] for r in rows if r['lb'] == lb and r['g'] == gq and r['tr']])}")
+
+
 # ---------------------------------------------------------------- strong-stock filter for the list pages (4 Dec 2026)
 SHORT_BASE = 40          # trading days: under 8 weeks is a short base (his call)
 
@@ -926,6 +965,50 @@ TF = {
     "w": dict(min_bars=60, base_look=130, base_min=20, base_max=130, below150=-1, adv_look=260, peak=26, foot=True),
     "m": dict(min_bars=30, base_look=120, base_min=20, base_max=120, below150=-1, adv_look=120, peak=12, foot=False),
 }
+
+
+VSHIFT = dict(look=500, min_old=60, min_new=30, base=40, base_min=1.2, exc_move=2.4, clr_move=1.5, clr_burst=2.7)
+
+
+def vol_shift(v, h, b, P=VSHIFT):
+    """Volume transition (his eye: volume moves into a new category and stays there for the up move).
+    The step: in the up-to-500 days before bar b, the split day where typical daily volume (mean of log share
+    volume) steps up most clearly (largest t-score, at least 60 days before and 30 after). Against the typical
+    (median) day before the step:
+      move  = typical day from the step to the top of the advance (at least 20 days)
+      burst = busiest 20-day stretch (median) after the step
+      base  = typical day over the last 40 days, which only has to stay above 1.2x
+    Grade 2 Exceptional: move >= 2.4. Grade 1 Clear: move >= 1.5 and burst >= 2.7. Else 0.
+    Share volume, not traded value (value rises with price on its own). Returns dict or None."""
+    a = max(0, b - P["look"])
+    vv = np.nan_to_num(np.asarray(v[a:b], float), nan=0.0)
+    n = len(vv)
+    if n < P["min_old"] + P["min_new"] + 20:
+        return None
+    x = np.log(np.maximum(vv, 1.0))
+    cs, cs2 = np.cumsum(x), np.cumsum(x * x)
+    s = np.arange(P["min_old"], n - P["min_new"] + 1)
+    m1 = cs[s - 1] / s
+    m2 = (cs[-1] - cs[s - 1]) / (n - s)
+    v1 = cs2[s - 1] / s - m1 * m1
+    v2 = (cs2[-1] - cs2[s - 1]) / (n - s) - m2 * m2
+    sd = np.sqrt(np.maximum((v1 * s + v2 * (n - s)) / n, 0)) + 1e-9
+    k = int(np.argmax((m2 - m1) / sd * np.sqrt(s * (n - s) / n)))
+    st = int(s[k])
+    om = max(float(np.median(vv[:st])), 1.0)
+    new = vv[st:]
+    hh = np.asarray(h[a + st:b], float)
+    pk = st + int(np.nanargmax(hh)) if np.isfinite(hh).any() else st
+    move = float(np.median(vv[st:max(pk + 1, st + 20)])) / om
+    burst = float(np.median(np.lib.stride_tricks.sliding_window_view(new, 20), axis=1).max()) / om if len(new) >= 20 else 0.0
+    base = float(np.median(vv[max(st, n - P["base"]):])) / om
+    g = 0
+    if base >= P["base_min"]:
+        if move >= P["exc_move"]:
+            g = 2
+        elif move >= P["clr_move"] and burst >= P["clr_burst"]:
+            g = 1
+    return dict(grade=g, move=move, burst=burst, base=base, step=a + st)
 
 
 def strength(f, b, tf="d"):
