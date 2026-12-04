@@ -1063,6 +1063,33 @@ def main():
         v = setup_e.get(r["s"])
         if v:
             r["qs"], r["qse"], r["qsg"] = v
+    try:   # strong-stock filter (his advance + volume criteria, base / no base, base length): latest day
+        feats = (astats or {}).get("feats") or {}
+        d_last = np.datetime64(latest)
+        n_ok = n_base = 0
+        for r in rows:
+            fd = feats.get(r["s"])
+            if fd:
+                f, d64 = fd
+            else:
+                pr = prices.get(r["s"])
+                if not pr or len(pr["close"]) < aplus.MIN_BARS + 5:
+                    continue
+                f = aplus.arrays(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
+                d64 = np.array(pr["dates"], dtype="datetime64[D]")
+            b = int(np.searchsorted(d64, d_last, side="right")) - 1
+            if b < 0:
+                continue
+            st = aplus.strength(f, b)
+            if st["ok"]:
+                r["sg"] = 1
+                n_ok += 1
+                if st["base"] is not None:
+                    r["sb"] = int(st["base"])
+                    n_base += 1
+        log(f"Strong stocks {args.market}: {n_ok} of {len(rows)} ({n_base} in a base)")
+    except Exception as e:  # never stop the update for this
+        log(f"Strong-stock filter skipped: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update

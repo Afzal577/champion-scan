@@ -911,3 +911,27 @@ def rule_report(stats, days, market, log, invalid=(), good=()):
         hit = [k for k in sorted(keys) if k in by]
         tag = lambda r: ("late" if r["ext"] else "") + ("+" if r["ext"] and r["early"] else "") + ("early" if r["early"] else "") or "kept"
         log(f"  his {lbl} marks: " + ", ".join(f"{k[1]} {k[0][5:]} {tag(by[k])}" for k in hit) + (f" | not found {len(keys) - len(hit)}" if len(hit) < len(keys) else ""))
+
+
+# ---------------------------------------------------------------- strong-stock filter for the list pages (4 Dec 2026)
+SHORT_BASE = 40          # trading days: under 8 weeks is a short base (his call)
+
+
+def strength(f, b):
+    """Afzal's stock criteria, without timing: a big prior advance (25+ daily ranges, the calmer of the range at
+    the low and during the advance), at most 35% of it given back (log scale), and a volume footprint over the
+    advance + base. In a base: the base found by base_start, base length in trading days. Not in a base (still
+    advancing, or past its base): the advance up to the highest high of the last 60 days.
+    Returns dict(ok, base) where base is the base length in days or None."""
+    if b < MIN_BARS:
+        return dict(ok=False, base=None)
+    p0 = base_start(f, b)
+    pk = p0
+    if pk is None:
+        s = max(0, b - 59)
+        pk = s + int(np.argmax(f["h"][s:b + 1]))
+    a = advance_stats(f, b, pk)
+    g = giveback(f, b, pk)
+    adv = bool(a and a["units"] >= ADV["min_units"] and np.isfinite(g) and g <= ADV["max_giveback"])
+    ok = adv and bool(_foot_run(f, b, pk)[3])
+    return dict(ok=ok, base=(b - p0) if p0 is not None else None)

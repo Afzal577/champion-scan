@@ -59,6 +59,11 @@
   .seg { display: inline-flex; background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
   .seg button { border: 0; background: transparent; padding: 5px 14px; border-radius: 999px; color: var(--body); font-weight: 600; font-size: 13px; }
   .seg button.on { background: var(--blue); color: #fff; }
+  .sgbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -2px 0 10px; }
+  .sgbar .lbl { font-size: 12px; font-weight: 700; color: var(--mute); }
+  .sgbar .seg button { padding: 4px 12px; font-size: 12.5px; }
+  .sgbar .seg button:disabled { opacity: .45; cursor: default; }
+  .sgbar .note { font-size: 12px; }
   .meta { color: var(--mute); font-size: 13px; margin-left: auto; text-align: right; }
   .meta b { color: var(--ink); font-weight: 600; }
   .sub { color: var(--mute); margin: 0 0 14px; font-size: 13px; max-width: 900px; }
@@ -77,7 +82,7 @@
 
   .card.narrow { max-width: 920px; }
   /* tables and their controls sit in one centred column */
-  #view > .toolbar, #view > .crumb, #view > .card, #view > .more { max-width: 920px; margin-left: auto; margin-right: auto; }
+  #view > .toolbar, #view > .crumb, #view > .card, #view > .more, #view > .sgbar { max-width: 920px; margin-left: auto; margin-right: auto; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; }
@@ -1758,12 +1763,42 @@
   }
   document.addEventListener("click", () => { const m = $("copyMenu"); if (m) m.hidden = true; });
 
+  // Strong stocks: his stock criteria (prior advance + volume footprint), all or only those in a base, base length.
+  // Computed by the scan for the latest day (fields sg = strong, sb = base length in trading days).
+  const SHORT_BASE = 40;   // under 8 weeks = short base
+  S.sg = ["off", "all", "base"].includes(store.get("mp.sg")) ? store.get("mp.sg") : "off";
+  S.sbl = ["any", "short", "long"].includes(store.get("mp.sbl")) ? store.get("mp.sbl") : "any";
+  const sgLive = (d) => !(d && d.past);
+  function sgOk(d, s) {
+    if (S.sg === "off" || !sgLive(d)) return true;
+    if (!s.sg) return false;
+    if (S.sg === "all") return true;
+    if (s.sb == null) return false;
+    return S.sbl === "short" ? s.sb < SHORT_BASE : S.sbl === "long" ? s.sb >= SHORT_BASE : true;
+  }
+  function sgBar(d, rows) {
+    const live = sgLive(d), on = S.sg !== "off" && live;
+    const nStrong = rows.filter((s) => s.sg).length;
+    const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, l, t]) => `<button type="button" data-k="${k}" class="${cur === k ? "on" : ""}" ${live ? "" : "disabled"} title="${esc(t)}">${l}</button>`).join("")}</div>`;
+    return `<div class="sgbar">
+      <span class="lbl" title="Big prior advance (25+ daily ranges, at most 35% given back) and a volume footprint">Strong stocks</span>
+      ${seg("sgSeg", [["off", "Off", "Every stock"], ["all", "All", "Every strong stock, in a base or still advancing"], ["base", "In a base", "Strong stocks that have started a base"]], S.sg)}
+      ${on && S.sg === "base" ? seg("sbSeg", [["any", "Any", "Any base length"], ["short", "Short", "Base under 8 weeks"], ["long", "Long", "Base 8 weeks or longer"]], S.sbl) : ""}
+      <span class="note">${live ? `${nStrong} strong here` : "Latest day only"}</span>
+    </div>`;
+  }
+  function wireSg(rerender) {
+    const w = (id, key, sk) => { const el = $(id); if (el) el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
+      S[key] = b.dataset.k; store.set(sk, S[key]); S.shown = 200; rerender(); }); };
+    w("sgSeg", "sg", "mp.sg"); w("sbSeg", "sbl", "mp.sbl");
+  }
   function renderStocks(d) {
     const { groups } = groupsFor(d, S.view);
     const g = groups.find((x) => x.key === S.group);
     if (!g) { S.group = null; return renderGroups(d); }
     const isTh = S.view === "themes";
-    let rows = sortBy(g.stocks, S.sSort);
+    let rows = sortBy(g.stocks.filter((s) => sgOk(d, s)), S.sSort);
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
@@ -1775,7 +1810,9 @@
         </div>
       </div>
       <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${copyBtn(rows.length)}</div>
+      ${sgBar(d, g.stocks)}
       ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
+    wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
     wireStockTable(d, rows, () => renderStocks(d));
   }
@@ -1784,7 +1821,7 @@
   function valSteps(d) { return d.currency === "INR" ? [0, 25, 50, 100, 250] : [0, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
-    let rows = d.stocks.filter((s) => (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal &&
+    let rows = d.stocks.filter((s) => (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
       (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
         stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
     rows = sortBy(rows, S.sSort);
@@ -1794,7 +1831,7 @@
     S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"} · ${total.toLocaleString()} stocks`)}">
+      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Strong ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""} · ${total.toLocaleString()} stocks`)}">
         <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q)}">
         <span class="lbl">RS</span>
         <div class="seg" id="fWinSeg">${visWin().map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -1806,6 +1843,7 @@
         <span class="note" title="${total > page.length ? `First ${page.length} shown; scroll down for more` : ""}">${total.toLocaleString()} stocks</span>
         ${copyBtn(page.length)}
       </div>
+      ${sgBar(d, d.stocks)}
       ${stockTable(d, page)}
       ${total > page.length ? `<div class="more"><button class="ghost" id="more">Show ${Math.min(200, total - page.length)} more</button></div>` : ""}`;
     $("q").addEventListener("input", (e) => {
@@ -1818,6 +1856,7 @@
     $("fRs").addEventListener("change", (e) => { S.fRs = Number(e.target.value); store.set("mp.fRs", S.fRs); S.shown = 200; renderAll(d); });
     $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); S.shown = 200; renderAll(d); });
     if ($("more")) $("more").addEventListener("click", () => { S.shown += 200; renderAll(d); });
+    wireSg(() => renderAll(d));
     wireStockTable(d, page, () => renderAll(d));
   }
 
