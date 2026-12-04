@@ -265,7 +265,11 @@
   /* Review Setups: blind charts until he opens the details */
   .unblind { display: none; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 8px; width: 30px; height: 28px; padding: 0; font-size: 15px; font-weight: 700; line-height: 1; }
   #modal.rq .unblind { display: inline-block; }
-  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind) { display: none !important; }
+  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind):not(.ctf) { display: none !important; }
+  .mbar .ctf { margin-left: 8px; padding: 2px; vertical-align: 1px; }
+  .mbar .ctf button { padding: 1px 8px; font-size: 11.5px; }
+  .wltoast { position: absolute; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: #122B45; color: #fff; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .wltoast.show { opacity: .95; }
   .mid .unblind { margin-right: 8px; vertical-align: 2px; }
   #modal.blind .mbar { padding: 4px !important; grid-template-columns: auto !important; }
   #modal.blind .mhead > div:not(.mnav) { visibility: hidden; }
@@ -757,7 +761,7 @@
       </div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
+      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
@@ -1812,6 +1816,7 @@
   function setTf(tf) {
     if (tf === S.tf) return;
     S.tf = tf; store.set("mp.tf", tf); S.shown = 200;
+    document.querySelectorAll("#ctfSeg button").forEach((b) => b.classList.toggle("on", b.dataset.tf === tf));
     render();
     if ($("modal").classList.contains("open") && S.chartStock) drawChart(S.market, S.chartStock);
   }
@@ -2021,10 +2026,8 @@
   // default view: from the 1st of the month 13 months back (on 3 Dec 2026: from 1 Nov 2025) to the last candle
   const PHONE_BARS = 193;   // phone default: as many candles as from 1 Mar 2026 to 3 Dec 2026 (his choice, 4 Dec 2026)
   const zoomBars = (k) => {
-    const phone = innerWidth < 700 || matchMedia("(pointer: coarse)").matches;
-    if (k.tf === "w") return phone ? 104 : 160;     // about 2 / 3 years
-    if (k.tf === "m") return phone ? 72 : 120;      // about 6 / 10 years
-    if (phone) return PHONE_BARS;
+    if (k.zoom) return k.zoom;
+    if (innerWidth < 700 || matchMedia("(pointer: coarse)").matches) return PHONE_BARS;
     const e = k.asIdx ?? k.t.length - 1;
     if (e < 0) return 0;
     const d = new Date(k.t[e] * 86400000), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 13, 1) / 86400000;
@@ -2172,8 +2175,10 @@
       if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
       for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = k[f].slice(0, i + 1);
     }
+    const zd = zoomBars(k);   // weekly / monthly open with as many candles as the daily chart (his ask, 4 Dec 2026)
     if (S.tf !== "d") k = tfCandles(k, S.tf);
     k.tf = S.tf;
+    k.zoom = S.tf === "d" ? null : zd;
     k.sma = smaArr(k.c, SMA_LEN);
     k.sma20 = smaArr(k.c, 20);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
@@ -2208,7 +2213,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button></div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
@@ -2221,6 +2226,7 @@
       e.stopPropagation(); S.rqShow = !S.rqShow;
       $("modal").classList.toggle("blind", !S.rqShow); $("unblind").textContent = S.rqShow ? "▴" : "▾";
     });
+    $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
@@ -2352,6 +2358,16 @@
     const open = $("modal").classList.contains("open");
     if (e.key === "Escape") { if (open) closeChart(); else hideResults(); return; }
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
+    if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
+      e.preventDefault();
+      const sym = S.chartStock.s; toggleStar(sym);
+      const on = wlGet().includes(sym);
+      let t = $("wlToast");
+      if (!t) { t = document.createElement("div"); t.id = "wlToast"; t.className = "wltoast"; document.querySelector(".mcharts").appendChild(t); }
+      t.textContent = on ? "★ Added to watchlist" : "Removed from watchlist";
+      t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1300);
+      return;
+    }
     if (!open && e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("gsearch").focus(); }
   });
 
