@@ -255,6 +255,14 @@
   .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
   .mkbtn.ap.on { background: #B8860B; border-color: #B8860B; color: #fff; }
 
+  /* Review Setups: blind charts until he opens the details */
+  .unblind { display: none; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 8px; width: 30px; height: 28px; padding: 0; font-size: 15px; font-weight: 700; line-height: 1; }
+  #modal.rq .unblind { display: inline-block; }
+  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind) { display: none !important; }
+  .mid .unblind { margin-right: 8px; vertical-align: 2px; }
+  #modal.blind .mbar { padding: 4px !important; grid-template-columns: auto !important; }
+  #modal.blind .mhead > div:not(.mnav) { visibility: hidden; }
+  #modal.blind #mtags, #modal.blind #mrel, #modal.blind #rqInfo, #modal.blind #mkNote, #modal.blind #tvlink { display: none !important; }
   .mkbtn.mkc { color: #9B2C33; border-style: dashed; }
   .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
   .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
@@ -1371,7 +1379,7 @@
     const it = q.items[q.i];
     const d = await loadAsOf(q.m, it.day, S.data[q.m]);
     if (S.rq !== q) return;
-    S.asOf = it.day; S.cur = d; S.showNext = false;
+    S.asOf = it.day; S.cur = d; S.showNext = false; S.rqShow = false;   // every chart starts blind
     const s = d.stocks.find((x) => x.s === it.sym);
     if (!s) { $("fpos").textContent = "missing"; return; }
     openChart(d, s, [s]);
@@ -2114,12 +2122,19 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button></div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span><button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
+    // Review Setups: the chart is shown blind (no name, theme, date or rating) until he taps ▾ (his ask, 4 Dec 2026)
+    $("modal").classList.toggle("rq", !!S.rq);
+    $("modal").classList.toggle("blind", !!S.rq && !S.rqShow);
+    $("unblind").addEventListener("click", (e) => {
+      e.stopPropagation(); S.rqShow = !S.rqShow;
+      $("modal").classList.toggle("blind", !S.rqShow); $("unblind").textContent = S.rqShow ? "▴" : "▾";
+    });
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
