@@ -681,6 +681,7 @@
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
         <button data-m="in">India</button>
+        <button data-m="tw">Taiwan</button>
       </div>
       <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the strong-stock lists and charts use (keys 1, 2, 3)">
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
@@ -692,7 +693,7 @@
       <button class="iconbtn" id="srchBtn" type="button" aria-label="Search">⌕</button>
       <button class="iconbtn" id="setBtn" type="button" aria-label="Settings">⚙</button>
       <div class="setmenu" id="setMenu" hidden>
-        <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button></div></div>
+        <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button><button data-m="tw">Taiwan</button></div></div>
         <div class="srow"><span class="slab">Timeframe</span><div class="seg tfseg" id="tfSeg2"><button data-tf="d">Daily</button><button data-tf="w">Weekly</button><button data-tf="m">Monthly</button></div></div>
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
         <div class="srow"><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
@@ -700,7 +701,7 @@
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
     </header>
-    <p class="sub">RS ranks each stock's 5-day, 21-day, 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
+    <p class="sub">RS ranks each stock's 5-day, 21-day, 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US, $5M+ in Taiwan), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -801,6 +802,8 @@
   const rsHead = (l) => `<span class="dk2">RS </span>${l}`;
   const STRONG = 70;
   const ATTR_THEMES = new Set(["PSU", "Data and AI beneficiaries"]);   // label themes, not a line of business
+  const MKN = { us: "US", in: "India", tw: "Taiwan" };   // markets on the page (Taiwan added 4 Dec 2026)
+  const mkName = (m) => MKN[m] || m;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -1070,7 +1073,7 @@
     $("meta").innerHTML = d
       ? `End of day <b>${esc(fmtDate(d.asOf))}</b> · ${d.stocks.length.toLocaleString()} rated stocks`
       : "";
-    $("mLabel").textContent = S.market === "in" ? "India" : "US";
+    $("mLabel").textContent = mkName(S.market);
     document.querySelectorAll("#mktSeg2 button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
     document.querySelectorAll(".tfseg button").forEach((b) => b.classList.toggle("on", b.dataset.tf === S.tf));
     $("metaM").textContent = d ? `End of day ${fmtDate(d.asOf)}` : "";
@@ -1343,7 +1346,7 @@
   // Local: {day: {sym: 2 | 1 | -1 | 0}} (0 = cleared). A chart counts as reviewed only once it is marked.
   const MKV = "3";   // marks format; older local marks / "seen" lists are dropped (his reset, 4 Dec 2026)
   if (store.get("mp.mkv") !== MKV) {
-    for (const m of ["us", "in"]) { store.set(`mp.mk.${m}`, ""); store.set(`mp.seen.${m}`, ""); }
+    for (const m of Object.keys(MKN)) { store.set(`mp.mk.${m}`, ""); store.set(`mp.seen.${m}`, ""); }
     store.set("mp.mkv", MKV);
   }
   const mkKey = () => `mp.mk.${S.market}`;
@@ -1391,7 +1394,7 @@
   const reviewed = (day, sym) => mkGet(day, sym) !== 0;
   function mkSend() {
     const all = mkAll(), n = (v) => all.filter((x) => x[2] === v).length;
-    const lines = [`Champion Scan Setup marks · ${S.market === "in" ? "India" : "US"} · ${n(2)} great, ${n(1)} good, ${n(-1)} invalid`];
+    const lines = [`Champion Scan Setup marks · ${mkName(S.market)} · ${n(2)} great, ${n(1)} good, ${n(-1)} invalid`];
     for (const [day, sym, v] of all) {
       const note = v === -1 ? mcGet(day, sym).replace(/\s*\|\s*/g, " / ") : "";
       lines.push(`${day} ${sym} ${MK[v]}${note ? " | " + note : ""}`);
@@ -1534,7 +1537,7 @@
     if (rvAp(d)) { renderReviewAp(d, c); return; }
     $("view").innerHTML = `
       <div class="card narrow rvintro">
-        <h3>Review sheet · ${S.market === "in" ? "India" : "US"}</h3>
+        <h3>Review sheet · ${mkName(S.market)}</h3>
         <p>${c.n} charts in random order, one at a time and full screen. Each ends on the day the scan flagged (green arrow), with nothing after it. Only the candles and the SMA 20 / 30 are shown: no name, price or dates.</p>
         <p>Tap <b>★</b> for a great setup, <b>✕</b> for not your setup, or <b>›</b> to leave it blank. Marks are saved on this device. When you're done, <b>Submit</b> downloads a small file to attach in our chat.</p>
         <p class="rvcount"><span class="st">★ ${c.st}</span> &nbsp; <span class="xx">✕ ${c.xx}</span> &nbsp; · ${c.left} left of ${c.n}</p>
@@ -1558,7 +1561,7 @@
   function renderReviewAp(d, c) {
     $("view").innerHTML = `
       <div class="card narrow rvintro">
-        <h3>A+ review · ${S.market === "in" ? "India" : "US"}</h3>
+        <h3>A+ review · ${mkName(S.market)}</h3>
         <p>${d.review.kind === "aplist"
           ? `${c.n} past entries from the A+ list, a mix of everything it finds, in random order, one at a time and full screen. Each chart ends on the day the stock was on the list (green arrow), with nothing after it: candles and the SMA 20 (yellow), 30 (orange), 50 (blue) and 150 (purple), no name, price, dates or my rating. The last few months are left out so every setup has a known outcome.`
           : `${c.n} setups the scan found since 2022, picked at random and shown in random order, one at a time and full screen. Each chart ends on the signal day (green arrow), with nothing after it: only the candles and the SMA 20 / 30, no name, price or dates. The last few months are left out so every setup has a known outcome.`}</p>
@@ -2006,7 +2009,7 @@
     } catch (e) {
       if (seq !== renderSeq) return;
       if (e.message === "nodata") {
-        $("view").innerHTML = `<div class="card empty">No ${S.market === "us" ? "US" : "India"} data yet. It appears after the first nightly run for this market.</div>`;
+        $("view").innerHTML = `<div class="card empty">No ${mkName(S.market)} data yet. It appears after the first nightly run for this market.</div>`;
         return;
       }
       throw e;
@@ -2037,7 +2040,7 @@
   }
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
-    if (m === "us" || m === "in") S.market = m;
+    if (MKN[m]) S.market = m;
     if (["sectors", "industries", "themes", "stocks", "watch", "setups", "review"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
@@ -2152,7 +2155,7 @@
   // TradingView spells some NSE symbols differently (BAJAJ.AUTO -> BAJAJ_AUTO, M&M -> M_M; no .SM / .IV / .RR suffix)
   const nseBase = (sym) => sym.replace(/\.(SM|IV|RR)$/, "").replace(/[.&-]/g, "_");
   const tvSymbol = (s) => s.x === "NSE" ? `NSE:${nseBase(s.s)}` : `${s.x}:${s.s.replace(" ", ".")}`;
-  const mioSymbol = (s) => s.x === "NSE" ? `${nseBase(s.s)}.NS` : s.s.replace(" ", ".");
+  const mioSymbol = (s) => s.x === "NSE" ? `${nseBase(s.s)}.NS` : s.x === "TWSE" ? `${s.s}.TW` : s.x === "TPEX" ? `${s.s}.TWO` : s.s.replace(" ", ".");
   const chartFile = (sym) => sym.replace(/[^A-Za-z0-9_-]/g, (c) => "~" + c.charCodeAt(0).toString(16).padStart(2, "0")) + ".json";
 
   const chartKeys = {};
@@ -2497,7 +2500,7 @@
   }
   function showResults() {
     const box = $("gres");
-    if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${S.market === "us" ? "US" : "India"} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
+    if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
     box.innerHTML = gResults.map((s, i) => s.theme
       ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.theme.name)}</span><span class="note">${esc(s.theme.group)}</span></button>`
       : `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
@@ -2528,8 +2531,9 @@
       await loadMarket(S.market);
     } catch (e) {
       if (e.message === "nodata") {
-        const other = S.market === "us" ? "in" : "us";
-        try { await loadMarket(other); } catch (e2) { if (e2.message !== "nodata") throw e2; }
+        for (const other of Object.keys(MKN).filter((m) => m !== S.market)) {
+          try { await loadMarket(other); break; } catch (e2) { if (e2.message !== "nodata") throw e2; }
+        }
       } else throw e;
     }
     if (remember) store.set("mp.pw", pw); else store.del("mp.pw");

@@ -17,16 +17,16 @@ SECTORS = {
 IND = [(s, i) for s, inds in SECTORS.items() for i in inds]
 
 rnd = random.Random(7)
-UNIVERSE = {"XNAS": [], "XNYS": [], "XASE": [], "XNSE": []}
+UNIVERSE = {"XNAS": [], "XNYS": [], "XASE": [], "XNSE": [], "XTAI": []}
 META = {}
-for mic, n in (("XNAS", 180), ("XNYS", 140), ("XASE", 10), ("XNSE", 150)):
+for mic, n in (("XNAS", 180), ("XNYS", 140), ("XASE", 10), ("XNSE", 150), ("XTAI", 120)):
     for k in range(n):
         sym = f"{mic[1:3]}{k:03d}"
         sec, ind = IND[rnd.randrange(len(IND))]
         typ = rnd.choice(["Common Stock"] * 8 + ["REIT", "Warrant"])
         UNIVERSE[mic].append({"symbol": sym, "name": f"{sym} Holdings Ltd", "type": typ, "mic_code": mic})
         drift = rnd.gauss(0.0006, 0.0012) + (0.0008 if sec == "Real Estate" else 0)
-        META[sym] = dict(sec=sec, ind=ind, drift=drift, px=rnd.uniform(3, 400) * (80 if mic == "XNSE" else 1),
+        META[sym] = dict(sec=sec, ind=ind, drift=drift, px=rnd.uniform(3, 400) * (80 if mic == "XNSE" else 30 if mic == "XTAI" else 1),
                          vol=rnd.uniform(5e4, 5e6), seed=rnd.randrange(10**9), labelled=rnd.random() > 0.05)
 
 
@@ -98,6 +98,8 @@ class H(BaseHTTPRequestHandler):
                 if q.get("order") != "asc":
                     vals.reverse()
                 body = {"meta": {"symbol": sym}, "values": vals, "status": "ok"}
+        elif u.path == "/exchange_rate":
+            body = {"symbol": q.get("symbol"), "rate": "32.0"}
         elif u.path == "/profile":
             m = META.get(q["symbol"], {})
             body = {"symbol": q["symbol"], "sector": m.get("sec", "") if m.get("labelled") else "",

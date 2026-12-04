@@ -63,6 +63,19 @@ MARKETS = {
         "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (50-day avg)
         "group_min_value": 10,  # only stocks trading ₹10 Cr+ a day count toward group RS, breadth and trend
     },
+    "tw": {   # added 4 Dec 2026 (Afzal: "Try Taiwan"); first Asian market
+        "label": "Taiwan",
+        # Twelve Data files Taipei Exchange (TPEx) stocks under XTAI too; taiwan_boards() sets TWSE / TPEX per stock
+        "mics": {"XTAI": "TWSE"},
+        "currency": "USD",      # traded value converted from NT$ to US$ at today's rate (see "fx")
+        "fx": "TWD",
+        "value_divisor": 1e6,   # replaced at run time by 1e6 x (NT$ per US$), so values are in $ millions
+        "value_unit": "$M",
+        "min_price": 10.0,      # ignore stocks below NT$10
+        "min_value": 0.3,       # ignore stocks trading under $0.3M a day (50-day avg)
+        "group_min_value": 5,   # only stocks trading $5M+ a day show and count toward groups (~400 stocks, Dec 2026)
+        "boards": True,         # keep only TWSE / TPEx listed stocks (drops the emerging board)
+    },
 }
 
 # Instrument types included in the universe
@@ -210,6 +223,54 @@ def fetch_universe(cfg):
     return stocks
 
 
+TW_BOARD_URLS = {   # the exchanges' own open-data lists of listed stocks (codes only are used)
+    "TWSE": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
+    "TPEX": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes",
+}
+
+
+def taiwan_boards(stocks):
+    """Tag each Taiwan stock TWSE or TPEX (TradingView prefixes) and drop the rest (emerging board,
+    which IBKR doesn't trade). Lists are cached in state/ so a failed download reuses the last good one."""
+    path = os.path.join(STATE_DIR, "tw_boards.json")
+    try:
+        cached = json.load(open(path))
+    except (OSError, ValueError):
+        cached = {}
+    boards = {}
+    for board, url in TW_BOARD_URLS.items():
+        codes = []
+        try:
+            r = requests.get(url, timeout=60, headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+            for row in r.json():
+                c = (row.get("Code") or row.get("SecuritiesCompanyCode") or "").strip()
+                if c:
+                    codes.append(c)
+        except Exception as e:  # noqa: BLE001  (never stop the update for this)
+            log(f"  {board} list download failed: {type(e).__name__}")
+        if len(codes) < 300 and cached.get(board):
+            log(f"  {board} list: using the saved copy ({len(cached[board])} codes)")
+            codes = cached[board]
+        boards[board] = codes
+    if all(len(v) >= 300 for v in boards.values()):
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(boards, open(path, "w"))
+    if not all(boards.values()):
+        log("  Taiwan board lists unavailable: keeping every stock, all tagged TWSE")
+        return
+    where = {c: b for b, cs in boards.items() for c in cs}
+    n = {"TWSE": 0, "TPEX": 0, "dropped": 0}
+    for sym in list(stocks):
+        b = where.get(sym)
+        if b:
+            stocks[sym]["x"] = b
+            n[b] += 1
+        else:
+            del stocks[sym]
+            n["dropped"] += 1
+    log(f"Taiwan boards: {n['TWSE']} TWSE, {n['TPEX']} TPEx, {n['dropped']} not listed on either (emerging board etc.) dropped")
+
+
 BAD_BARS = [0]
 
 
@@ -336,7 +397,7 @@ def compute(stocks, prices, cfg):
         row = {
             "s": sym,
             "n": stocks[sym]["name"],
-            "x": cfg["mics"][stocks[sym]["mic"]],
+            "x": stocks[sym].get("x") or cfg["mics"][stocks[sym]["mic"]],
             "c": round(c, 2),
             "d1": round((c / float(close[-2]) - 1) * 100, 2) if len(close) > 1 and close[-2] else None,
             "v": round(value, 2),
@@ -1106,6 +1167,16 @@ def main():
     log(f"Market Pulse build: {cfg['label']} (pacing {CREDITS_PER_MIN:.0f} credits/min)")
 
     stocks = fetch_universe(cfg)
+    if cfg.get("boards"):
+        taiwan_boards(stocks)
+    if cfg.get("fx"):   # traded value in US$: divide local value by 1e6 x (local per US$)
+        fx = td_get("/exchange_rate", {"symbol": f"USD/{cfg['fx']}"})
+        try:
+            rate = float(fx["rate"])
+        except (TypeError, KeyError, ValueError):
+            raise SystemExit(f"Could not get the USD/{cfg['fx']} rate; stopping without changing the page.")
+        cfg["value_divisor"] = 1e6 * rate
+        log(f"Traded value in US$ at USD/{cfg['fx']} {rate:.2f}")
     prices = fetch_prices_weekly(args.market, cfg, stocks)
     end = os.environ.get("END_DATE", "").strip()
     if end:   # ignore bars after this date (e.g. a run during market hours: today's bar is incomplete)
@@ -1241,7 +1312,7 @@ def main():
     today_set = {r["s"] for r in rows}
     past = sorted(hsyms[j] for j in np.flatnonzero(peak_v > 0) if hsyms[j] not in today_set)
     peak = {hsyms[j]: float(peak_v[j]) for j in np.flatnonzero(peak_v > 0)}
-    extra = [{"s": s, "n": stocks[s]["name"], "x": cfg["mics"][stocks[s]["mic"]], "v": 0} for s in past]
+    extra = [{"s": s, "n": stocks[s]["name"], "x": stocks[s].get("x") or cfg["mics"][stocks[s]["mic"]], "v": 0} for s in past]
     if days and days[-1] == latest:   # check line: the latest day must match today's numbers
         x = snaps[-1]
         last = {hsyms[j]: tuple(int(q) for q in t) for j, *t in zip(x["i"], x["w"], x["m"], x["a"], x["b"], x["c"])}
