@@ -732,6 +732,17 @@ def load_theme_defs(market):
              "members": [(m[0], m[1], m[2], int(m[3])) for m in t["members"]]} for t in data["themes"]]
 
 
+def load_marks(market):
+    """His filed Setup marks: {"valid": [[day, symbol]], "poor": [[day, symbol]], "seen": {day: [symbols]}}."""
+    p = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
+    try:
+        with open(p) as fh:
+            j = json.load(fh)
+        return {k: j.get(k) or ({} if k == "seen" else []) for k in ("valid", "poor", "seen")}
+    except (OSError, ValueError):
+        return None
+
+
 def load_aplus_examples():
     """Afzal's A+ example charts (bars up to his marked day, prices rescaled) for the page's Compare view.
     Source: data/aplus_examples.sealed.json (encrypted) or a plain local copy for testing."""
