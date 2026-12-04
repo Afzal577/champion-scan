@@ -1942,8 +1942,8 @@
       ${seg("tfSeg3", [["d", "D", "Daily candles"], ["w", "W", "Weekly candles"], ["m", "M", "Monthly candles"]], S.tf)}
       ${seg("sgSeg", [["off", "Off", "Every stock"], ["all", "All", "Every big mover, in a base or still advancing"], ["base", "In a base", "Big movers that have started a base"]], S.sg)}
       ${on && S.sg === "base" ? seg("sbSeg", [["any", "Any", "Any base length"], ["short", "Short", `Base under ${SHORT_BASE} ${u}`], ["long", "Long", `Base ${SHORT_BASE} ${u} or longer`]], S.sbl) : ""}
-      <span class="vgrp"><span class="lbl" title="Volume moved into a new category and held through the up move (daily volume). Exceptional: a typical day since the step trades 2.4x+ the typical day before it. Clear: 1.5x+ with a 20-day burst of 2.7x+. Either way the last 40 days stay above 1.2x.">Volume shift</span>
-      ${seg("vgSeg", [["any", "Any", "Every stock"], ["exc", "Exceptional", "Volume moved into a new category: a typical day since the step is 2.4x+ the old typical day"], ["clr", "Clear", "A clear but smaller shift: 1.5x+, with a 20-day burst of 2.7x+"], ["both", "Both", "Exceptional or Clear"]], S.vg)}</span>
+      <span class="vgrp"><span class="lbl" title="Volume moved into a new category and held through the up move (daily volume). Exceptional: a typical day since the step trades 2.4x+ the typical day before it. Clear: 1.5x+ with a 10-day burst of 2.2x+. Either way the last 40 days stay above 1.2x.">Volume shift</span>
+      ${seg("vgSeg", [["any", "Any", "Every stock"], ["exc", "Exceptional", "Volume moved into a new category: a typical day since the step is 2.4x+ the old typical day"], ["clr", "Clear", "A clear but smaller shift: 1.5x+, with a 10-day burst of 2.2x+"], ["both", "Both", "Exceptional or Clear"]], S.vg)}</span>
       <span class="note">${live ? `${nBig} big movers · ${rows.filter((s) => s.vg).length} with a volume shift` : "Not in the history for this date yet"}</span>
     </div>`;
   }

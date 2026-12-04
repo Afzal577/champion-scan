@@ -967,7 +967,9 @@ TF = {
 }
 
 
-VSHIFT = dict(look=500, min_old=60, min_new=30, base=40, base_min=1.2, exc_move=2.4, clr_move=1.5, clr_burst=2.7)
+VSHIFT = dict(look=500, min_old=60, min_new=30, base=40, base_min=1.2, exc_move=2.4, clr_move=1.5, clr_burst=2.2, burst_win=10)
+# 4 Dec 2026, his calls: burst over 10 days (a 2-week expansion like PNB 9-20 Nov 2026 was diluted over 20),
+# Clear burst 2.2x (was 2.7x; INDHOTEL Nov 2026 in, and he accepted 002463 Apr 2026 coming in as Clear)
 
 
 def vol_shift(v, h, b, P=VSHIFT):
@@ -976,9 +978,9 @@ def vol_shift(v, h, b, P=VSHIFT):
     volume) steps up most clearly (largest t-score, at least 60 days before and 30 after). Against the typical
     (median) day before the step:
       move  = typical day from the step to the top of the advance (at least 20 days)
-      burst = busiest 20-day stretch (median) after the step
+      burst = busiest 10-day stretch (median) after the step
       base  = typical day over the last 40 days, which only has to stay above 1.2x
-    Grade 2 Exceptional: move >= 2.4. Grade 1 Clear: move >= 1.5 and burst >= 2.7. Else 0.
+    Grade 2 Exceptional: move >= 2.4. Grade 1 Clear: move >= 1.5 and burst >= 2.2. Else 0.
     Share volume, not traded value (value rises with price on its own). Returns dict or None."""
     a = max(0, b - P["look"])
     vv = np.nan_to_num(np.asarray(v[a:b], float), nan=0.0)
@@ -1000,7 +1002,8 @@ def vol_shift(v, h, b, P=VSHIFT):
     hh = np.asarray(h[a + st:b], float)
     pk = st + int(np.nanargmax(hh)) if np.isfinite(hh).any() else st
     move = float(np.median(vv[st:max(pk + 1, st + 20)])) / om
-    burst = float(np.median(np.lib.stride_tricks.sliding_window_view(new, 20), axis=1).max()) / om if len(new) >= 20 else 0.0
+    bw = P["burst_win"]
+    burst = float(np.median(np.lib.stride_tricks.sliding_window_view(new, bw), axis=1).max()) / om if len(new) >= bw else 0.0
     base = float(np.median(vv[max(st, n - P["base"]):])) / om
     g = 0
     if base >= P["base_min"]:
@@ -1019,9 +1022,10 @@ def vol_shift_many(v, h, bs, P=VSHIFT):
     x = np.log(np.maximum(vv, 1.0))
     C = np.concatenate([[0.0], np.cumsum(x)])
     C2 = np.concatenate([[0.0], np.cumsum(x * x)])
-    rm = np.full(len(vv), np.nan)                      # median of the 20 days ending at i
-    if len(vv) >= 20:
-        rm[19:] = np.median(np.lib.stride_tricks.sliding_window_view(vv, 20), axis=1)
+    bw = P["burst_win"]
+    rm = np.full(len(vv), np.nan)                      # median of the bw days ending at i
+    if len(vv) >= bw:
+        rm[bw - 1:] = np.median(np.lib.stride_tricks.sliding_window_view(vv, bw), axis=1)
     out = []
     for b in bs:
         a = max(0, b - P["look"])
@@ -1043,7 +1047,7 @@ def vol_shift_many(v, h, bs, P=VSHIFT):
         seg = hh[S0:b]
         pk = S0 + int(np.nanargmax(seg)) if np.isfinite(seg).any() else S0
         move = float(np.median(vv[S0:max(pk + 1, S0 + 20)])) / om
-        burst = float(np.nanmax(rm[S0 + 19:b])) / om if b - S0 >= 20 else 0.0
+        burst = float(np.nanmax(rm[S0 + bw - 1:b])) / om if b - S0 >= bw else 0.0
         base = float(np.median(vv[max(S0, b - P["base"]):b])) / om
         g = 0
         if base >= P["base_min"]:
