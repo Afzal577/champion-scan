@@ -735,13 +735,22 @@ def load_theme_defs(market):
 
 
 def load_marks(market):
-    """His filed Setup marks (made in Review Setups): {"great": [[day, symbol]], "good": [...], "invalid": [...]}."""
-    p = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
+    """His filed Setup marks (made in Review Setups): {"great": [[day, symbol]], "good": [...],
+    "invalid": [[day, symbol] or [day, symbol, comment]]}. Plain local copy, else the sealed one in the repo."""
+    plain = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
+    sealed = os.path.join(ROOT, "data", "feedback", f"marks_{market}.sealed.json")
     try:
-        with open(p) as fh:
-            j = json.load(fh)
+        if os.path.exists(plain):
+            j = json.load(open(plain))
+        elif os.path.exists(sealed):
+            j = unseal(sealed, ensure_theme_key())
+        else:
+            return None
+        if not isinstance(j, dict):
+            return None
         return {k: j.get(k) or [] for k in ("great", "good", "invalid")}
-    except (OSError, ValueError):
+    except Exception as e:
+        log(f"Could not open the Setup marks ({market}): {type(e).__name__}")
         return None
 
 
@@ -1027,7 +1036,8 @@ def main():
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
                 mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
                 if mkj:
-                    aplus.vp_report(astats, days, args.market, mkj["invalid"], log, mkj["great"] + mkj["good"], mkj["great"])
+                    aplus.vp_report(astats, days, args.market, [r[:2] for r in mkj["invalid"]], log,
+                        [r[:2] for r in mkj["great"] + mkj["good"]], [r[:2] for r in mkj["great"]])
             except Exception as e:
                 log(f"A+ RS report skipped: {e}")
             fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""

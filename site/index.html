@@ -255,8 +255,16 @@
   .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
   .mkbtn.ap.on { background: #B8860B; border-color: #B8860B; color: #fff; }
 
+  .mkbtn.mkc { color: #9B2C33; border-style: dashed; }
   .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
   .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
+  .mrow.mmark { flex-wrap: wrap; overflow: visible; white-space: normal; row-gap: 6px; }
+  .mkcom { flex: 1 0 100%; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+  .mkwhy { display: flex; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .mrow .mkwhy button { flex: 0 0 auto; white-space: nowrap; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #E7B9BC; background: #FDF3F3; color: #9B2C33; cursor: pointer; }
+  .mrow .mkwhy button.on { background: #C9363E; border-color: #C9363E; color: #fff; }
+  #mkComTxt { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; min-height: 34px; }
+  @media (pointer: coarse) { #mkComTxt { font-size: 16px; } }
   .qvp { color: #C9363E; font-weight: 700; margin-right: 4px; }
   .qvv { color: #0C8F69; font-weight: 700; margin-right: 4px; }
   .rqinfo { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
@@ -580,7 +588,9 @@
     #cmp .rvpos { white-space: nowrap; }
     #cmp #cmpReveal { padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
     .mfoot .cmpbtn { order: 2; margin-left: 0; font-size: 12px; padding: 5px 10px; white-space: nowrap; }
-    .mmark .mkbtn { font-size: 12px; padding: 4px 10px; }
+    .mmark .mkbtn { font-size: 12px; padding: 4px 9px; }
+    .mrow.mmark { gap: 6px; padding-left: 10px !important; padding-right: 10px !important; }
+    .mmark .rqinfo { font-size: 13px; }
     /* phone chart: small box (RS on request), no themes / related rows, compact marks row -> bigger chart */
     .mbar .mleg { font-size: 10.5px !important; }
     .mfoot .cmpw { display: none; }
@@ -720,7 +730,12 @@
       <button class="ghost mkbtn ap" id="mkAplus" type="button" title="A great setup">★ Great</button>
       <button class="ghost mkbtn ok" id="mkGood" type="button" title="A good setup">✓ Good</button>
       <button class="ghost mkbtn bad" id="mkPoor" type="button" title="Not a setup: it teaches the scan what to drop">✕ Invalid</button>
+      <button class="ghost mkbtn mkc" id="mkComBtn" type="button" title="Optional: say why it is invalid" hidden>✎ Comment</button>
       <span class="mknote" id="mkNote"></span>
+      <div class="mkcom" id="mkCom" hidden>
+        <div class="mkwhy" id="mkWhy"></div>
+        <textarea id="mkComTxt" rows="1" maxlength="400" placeholder="Why is it invalid? (optional, helps the scan learn what to drop)"></textarea>
+      </div>
     </div>
     <div class="mfoot">
       <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock</span>
@@ -1213,8 +1228,9 @@
       const f = d.marks || {}, mk = new Map();
       for (const [day, sym] of f.good || []) mk.set(day + " " + sym, 1);
       for (const [day, sym] of f.great || []) mk.set(day + " " + sym, 2);
-      for (const [day, sym] of f.invalid || []) mk.set(day + " " + sym, -1);
-      d._mk = { mk };
+      const cm = new Map();
+      for (const [day, sym, note] of f.invalid || []) { mk.set(day + " " + sym, -1); if (note) cm.set(day + " " + sym, note); }
+      d._mk = { mk, cm };
     }
     return d._mk;
   }
@@ -1235,12 +1251,23 @@
     for (const [day, a] of Object.entries(mkLoad())) for (const [sym, v] of Object.entries(a)) out.set(day + " " + sym, v);
     return [...out].filter(([, v]) => v).map(([k, v]) => [...k.split(" "), v]).sort();
   }
+  // his comment on an Invalid mark: this device's text, else the filed one. Local: {"day sym": text}
+  const mcKey = () => `mp.mkc.${S.market}`;
+  const mcGet = (day, sym) => { const l = jget(mcKey()), k = day + " " + sym; return k in l ? l[k] : (mkFiled().cm.get(k) || ""); };
+  function mcSet(day, sym, txt) {
+    const l = jget(mcKey()), k = day + " " + sym, t = txt.replace(/\s+/g, " ").trim();
+    if (t === (mkFiled().cm.get(k) || "")) delete l[k]; else l[k] = t;
+    store.set(mcKey(), JSON.stringify(l));
+  }
   const mkCount = (v) => mkAll().filter((x) => x[2] === v).length;
   const reviewed = (day, sym) => mkGet(day, sym) !== 0;
   function mkSend() {
     const all = mkAll(), n = (v) => all.filter((x) => x[2] === v).length;
     const lines = [`Champion Scan Setup marks · ${S.market === "in" ? "India" : "US"} · ${n(2)} great, ${n(1)} good, ${n(-1)} invalid`];
-    for (const [day, sym, v] of all) lines.push(`${day} ${sym} ${MK[v]}`);
+    for (const [day, sym, v] of all) {
+      const note = v === -1 ? mcGet(day, sym).replace(/\s*\|\s*/g, " / ") : "";
+      lines.push(`${day} ${sym} ${MK[v]}${note ? " | " + note : ""}`);
+    }
     $("rvSendSum").textContent = `${n(2)} great, ${n(1)} good, ${n(-1)} invalid`;
     $("rvSendTxt").value = lines.join("\n");
     $("rvSendMsg").textContent = "";
@@ -1352,7 +1379,9 @@
     $("fpos").textContent = $("mhead").querySelector(".pos").textContent = `${q.i + 1} / ${n}`;
     for (const id of ["fprev", "fnext", "mprev", "mnext"]) if ($(id)) $(id).disabled = n < 2;
     $("rqInfo").hidden = false;
-    $("rqInfo").textContent = `${fmtDate(it.day)} · ${NAMES[it.lb]} ${it.sc}`;
+    const dd = innerWidth < 700 ? new Date(it.day + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + " " + it.day.slice(2, 4) : fmtDate(it.day);
+    const nm = innerWidth < 700 ? { 1: "A+", 2: "Poss.", 3: "Not A+" }[it.lb] : NAMES[it.lb];
+    $("rqInfo").textContent = `${dd} · ${nm} ${it.sc}`;   // short date on phones keeps the three marks on one line
     $("rqInfo").title = `${n} not yet marked of ${q.total} Setups since the history starts`;
   }
   // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
@@ -1547,12 +1576,43 @@
     $("mkAplus").classList.toggle("on", v === 2);
     $("mkGood").classList.toggle("on", v === 1);
     $("mkPoor").classList.toggle("on", v === -1);
+    const key = day + " " + s.s;
+    if (S.mcFor !== key) { S.mcFor = key; S.mcOpen = false; }   // the box stays shut unless he asks for it
+    const note = v === -1 ? mcGet(day, s.s) : "";
+    $("mkCom").hidden = !(v === -1 && (S.mcOpen || note));
+    $("mkComBtn").hidden = !(v === -1 && $("mkCom").hidden);
+    if (!$("mkCom").hidden) {
+      const t = mcGet(day, s.s);
+      if (document.activeElement !== $("mkComTxt")) $("mkComTxt").value = t;
+      for (const b of $("mkWhy").children) b.classList.toggle("on", t.toLowerCase().includes(b.textContent.toLowerCase()));
+    }
     $("mkNote").textContent = `Setup on ${fmtDate(day)} · tap again to clear`;
   }
   for (const [id, v] of [["mkAplus", 2], ["mkGood", 1], ["mkPoor", -1]]) $(id).addEventListener("click", () => {
     const s = S.chartStock, d = curData(); if (!s || !d) return;
     mkSet(d.asOf, s.s, v); vpPaint(d, s);
     if (S.view === "setups") renderSetups(d);
+  });
+  // quick reasons for an Invalid mark (tap to add / remove; free text for anything else)
+  const WHY = ["Advance too small", "Base too deep", "Base too loose", "No volume footprint", "Heavy selling in base",
+    "Too extended", "Below SMA 50", "Weak entry candle", "Wide entry candle", "Overhead supply", "Choppy / no trend"];
+  $("mkWhy").innerHTML = WHY.map((w) => `<button type="button">${w}</button>`).join("");
+  $("mkComBtn").addEventListener("click", () => {
+    const s = S.chartStock, d = curData(); if (!s || !d) return;
+    S.mcOpen = true; vpPaint(d, s);
+    if (!matchMedia("(pointer: coarse)").matches) $("mkComTxt").focus();
+  });
+  const mcSave = () => { const s = S.chartStock, d = curData(); if (s && d) mcSet(d.asOf, s.s, $("mkComTxt").value); };
+  $("mkComTxt").addEventListener("input", mcSave);
+  $("mkComTxt").addEventListener("keydown", (e) => e.stopPropagation());   // arrows / Esc edit the text, not the chart
+  $("mkWhy").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const w = b.textContent, ta = $("mkComTxt");
+    let parts = ta.value.split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean);
+    const i = parts.findIndex((x) => x.toLowerCase() === w.toLowerCase());
+    if (i >= 0) parts.splice(i, 1); else parts.push(w);
+    ta.value = parts.join("; "); mcSave();
+    b.classList.toggle("on", i < 0);
   });
   document.addEventListener("keydown", (e) => {
     if ($("cmp").hidden) return;

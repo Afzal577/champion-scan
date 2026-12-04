@@ -10,3 +10,6 @@ data/themes_*.json
 data/aplus_examples.json
 tools/*raw*
 .private/
+# his Setup marks and comments: sealed only
+data/feedback/marks_*.json
+!data/feedback/marks_*.sealed.json
