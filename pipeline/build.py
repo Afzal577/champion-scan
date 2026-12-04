@@ -556,10 +556,10 @@ def fetch_long(market, syms, stocks):
         for tf, interval in (("w", "1week"), ("m", "1month")):
             data = td_get("/time_series", {"symbol": sym, "mic_code": stocks[sym]["mic"], "interval": interval,
                                             "start_date": LONG_START[tf], "end_date": LONG_END, "outputsize": HISTORY_BARS, "order": "asc"})
-            vals = (data or {}).get("values") or []
-            out[tf] = _parse_bars(vals) if vals else None
-            if data is None or data.get("_forbidden"):
+            if data and data.get("_forbidden"):
                 return sym, None            # try again next run
+            vals = (data or {}).get("values") or []
+            out[tf] = _parse_bars(vals) if vals else None   # none: listed after the window (Twelve Data says 400)
         return sym, out
 
     got = 0
