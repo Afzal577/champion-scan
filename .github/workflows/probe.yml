@@ -1,0 +1,40 @@
+name: Probe Asian markets
+
+# One-off data check before adding Japan / Korea / China / HK / Taiwan (Dec 2026).
+# Start it by committing .github/probe-request.json, e.g. {"markets": "jp", "n": 1}
+on:
+  push:
+    branches: [main]
+    paths: [".github/probe-request.json"]
+  workflow_dispatch:
+    inputs:
+      markets:
+        description: Comma list of jp, kr, cn, hk, tw
+        default: "jp"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-pulse          # same queue as the nightly runs, so they never share the credit budget
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Probe
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          TD_CREDITS_PER_MIN: "580"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="${{ inputs.markets }}"
+          else m=$(python3 -c "import json;print(json.load(open('.github/probe-request.json')).get('markets','jp'))"); fi
+          PROBE_MARKETS="$m" python tools/probe_asia.py
