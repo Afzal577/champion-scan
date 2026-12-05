@@ -843,10 +843,8 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
-        if x.get("g"):   # Setting up that day: [stock, label, score, reasons]
-            m[day]["g"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["g"]]
-        if x.get("e"):   # Setup (entry candle) that day: [stock, label, score, reasons]
-            m[day]["e"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["e"]]
+        if "k" in x:   # Breakout scan that day (stock indices; [] = scanned, none)
+            m[day]["k"] = remap[np.asarray(x["k"])].tolist()
         if "f" in x:     # big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm] (see hist_flags)
             m[day]["f"] = [[int(remap[j]), bits, sb, sbw, sbm, vm] for j, bits, sb, sbw, sbm, vm in x["f"]]
         if "ri" in x and len(x["ri"]):   # rated, under the list floor: RS for replayed charts only
@@ -854,37 +852,10 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     for month, body in months.items():
         put(f"{month}.json", body)
     # every Setup of the history in one small file, for Review Setups: {day: [[stock, label, score]]}
-    put("e.json", {day: [[int(remap[j]), lb, sc] for j, lb, sc, _ in x["e"]] for day, x in zip(days, snaps) if x.get("e")})
     shutil.rmtree(final_dir, ignore_errors=True)
     os.rename(tmp_dir, final_dir)
     log(f"Wrote history: {len(used)} stocks, {len(rused)} rated-only (chart RS), {len(days)} days in {len(months)} month files")
     return [syms[j] for j in used]
-
-
-def load_review(market):
-    """The review sheet stays fixed (same 150 setups) until its file is deleted from the state cache."""
-    try:
-        with open(os.path.join(STATE_DIR, f"review_{market}.json")) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
-
-
-def load_prev_review(market):
-    try:
-        with open(os.path.join(STATE_DIR, f"review_{market}_prev.json")) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
-
-
-def save_review(market, review, prev=False):
-    if prev:
-        with open(os.path.join(STATE_DIR, f"review_{market}_prev.json"), "w") as f:
-            json.dump(review, f)
-        return
-    with open(os.path.join(STATE_DIR, f"review_{market}.json"), "w") as f:
-        json.dump(review, f)
 
 
 def load_profiles(market):
@@ -1023,41 +994,6 @@ def load_theme_defs(market):
         return []
     return [{"id": t["id"], "name": t["name"], "group": t["group"],
              "members": [(m[0], m[1], m[2], int(m[3])) for m in t["members"]]} for t in data["themes"]]
-
-
-def load_marks(market):
-    """His filed Setup marks (made in Review Setups): {"great": [[day, symbol]], "good": [...],
-    "invalid": [[day, symbol] or [day, symbol, comment]]}. Plain local copy, else the sealed one in the repo."""
-    plain = os.path.join(ROOT, "data", "feedback", f"marks_{market}.json")
-    sealed = os.path.join(ROOT, "data", "feedback", f"marks_{market}.sealed.json")
-    try:
-        if os.path.exists(plain):
-            j = json.load(open(plain))
-        elif os.path.exists(sealed):
-            j = unseal(sealed, ensure_theme_key())
-        else:
-            return None
-        if not isinstance(j, dict):
-            return None
-        return {k: j.get(k) or [] for k in ("great", "good", "invalid")}
-    except Exception as e:
-        log(f"Could not open the Setup marks ({market}): {type(e).__name__}")
-        return None
-
-
-def load_aplus_examples():
-    """Afzal's A+ example charts (bars up to his marked day, prices rescaled) for the page's Compare view.
-    Source: data/aplus_examples.sealed.json (encrypted) or a plain local copy for testing."""
-    plain = os.path.join(ROOT, "data", "aplus_examples.json")
-    sealed = os.path.join(ROOT, "data", "aplus_examples.sealed.json")
-    try:
-        if os.path.exists(plain):
-            return json.load(open(plain))
-        if os.path.exists(sealed):
-            return unseal(sealed, ensure_theme_key()) or []
-    except Exception as e:
-        log(f"Could not open the A+ examples: {e}")
-    return []
 
 
 def match_themes(market, rows, stocks):
@@ -1328,56 +1264,13 @@ def main():
         fresh.report(args.market, prices, rows, days, hsyms, snaps, log)
     except Exception as e:  # never stop the update for this
         log(f"Fresh list report skipped: {type(e).__name__}")
-    astats = None
-    try:   # Afzal's A+ setup: broad list, each stock rated A+ / Possible / Not A+ (pipeline/aplus.py)
-        import aplus
-        setup_now, astats = aplus.run(prices, days, hsyms, snaps) if days else ({}, None)
-        review = load_review(args.market) if days else None
-        if review and review.get("kind") != "aplist":     # earlier sheets belong to the retired setup
-            review = None
-        if astats and not review:
-            items = aplus.review_sample(astats, days)
-            if items:
-                review = {"id": f"{args.market}-list-{latest}", "kind": "aplist", "made": latest, "items": items}
-                save_review(args.market, review)
-        review_prev = None
-        if astats:
-            aplus.report(astats, days, args.market, log, setup_now)
-            try:
-                aplus.rs_report(astats, days, args.market, HIST_RS, log)
-                aplus.adv_report(astats, days, args.market, log)
-                mk0 = load_marks(args.market) or {}
-                aplus.rule_report(astats, days, args.market, log, mk0.get("invalid") or [], (mk0.get("great") or []) + (mk0.get("good") or []))
-                if SCAN_FLAGS:
-                    aplus.vshift_report(astats, days, args.market, log)
-                mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
-                mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
-                if mkj:
-                    aplus.vp_report(astats, days, args.market, [r[:2] for r in mkj["invalid"]], log,
-                        [r[:2] for r in mkj["great"] + mkj["good"]], [r[:2] for r in mkj["great"]])
-            except Exception as e:
-                log(f"A+ RS report skipped: {e}")
-            fbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"{review['id']}.json") if review else ""
-            if review and os.path.exists(fbp):
-                aplus.feedback_report(astats, review, json.load(open(fbp)), log)
-            if review:
-                mix = {k: sum(1 for x in review["items"] if x[2].startswith(f"{k}:")) for k in (1, 2, 3)}
-                log(f"Review sheet {review['id']}: {len(review['items'])} charts (my A+ {mix[1]}, Possible {mix[2]}, Not A+ {mix[3]})")
-        cnt = {c: sum(1 for v in setup_now.values() if v[0] == c) for c in (1, 2, 3)}
-        le = (astats or {}).get("latest_e") or {}
-        ce = {c: sum(1 for v in le.values() if v[0] == c) for c in (1, 2, 3)}
-        log(f"A+ scan on {latest}: Setting up {cnt[1]} A+, {cnt[2]} Possible, {cnt[3]} Not A+ | Setup {ce[1]} A+, {ce[2]} Possible, {ce[3]} Not A+")
+    astats = None   # the A+ setup and Review Setups were removed (his call, 5 Dec 2026)
+    try:   # Scans tab: Breakout (pipeline/scans.py), today and every history day
+        import scans
+        n_bo, n_bod = scans.apply(prices, rows, days, hsyms, snaps, latest)
+        log(f"Breakout scan {args.market} on {latest}: {n_bo} stocks; {n_bod} of {len(days)} history days have at least one")
     except Exception as e:  # never stop the update for this
-        setup_now, review, review_prev = {}, None, None
-        log(f"A+ scan skipped: {e}")
-    setup_e = (astats or {}).get("latest_e") or {}
-    for r in rows:
-        v = setup_now.get(r["s"])
-        if v:
-            r["q"], r["qe"], r["qg"] = v
-        v = setup_e.get(r["s"])
-        if v:
-            r["qs"], r["qse"], r["qsg"] = v
+        log(f"Breakout scan skipped: {type(e).__name__}")
     try:
         longd = fetch_long(args.market, [r["s"] for r in rows], stocks)
     except Exception as e:  # never stop the update for this
@@ -1493,8 +1386,6 @@ def main():
         "valueUnit": cfg["value_unit"],
         "groupMin": cfg["group_min_value"],
         "asOf": latest,
-        "review": {"id": review["id"], "kind": review.get("kind", "mark"), "items": [x[:2] for x in review["items"]]} if review else None,
-        "reviewPrev": {"id": review_prev["id"], "kind": "mark", "items": [x[:2] for x in review_prev["items"]]} if review_prev else None,
         "hist": {"from": days[0], "to": days[-1]} if days else None,
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,

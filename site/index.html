@@ -252,8 +252,6 @@
   .pos { color: var(--up); }
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
   .qbar .grow { flex: 1; }
-  .rvintro + .rvintro { margin-top: 14px; }
-  .cmpbtn { margin-left: auto; font-size: 13px; padding: 5px 12px; }
   /* chart box: only the stock by default; "Details" opens RS, theme, date and volume (his ask, 4 Dec 2026) */
   .rstog { display: inline-block; white-space: nowrap; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; margin-left: 8px; align-self: center; }
   .mbar:not(.rson) .mrs, .mbar:not(.rson) .mth, .mbar:not(.rson) .crsw, .mbar:not(.rson) .mleg { display: none !important; }
@@ -261,18 +259,8 @@
   /* phones and touch screens (Fold, tablets): no themes / related rows, compact marks row -> bigger chart */
   @media (max-width: 699px), (pointer: coarse) {
     #mtags, #mrel { display: none !important; }
-    .mmark { padding: 4px 12px !important; min-height: 0; }
-    .mmark .lab, .mmark .mknote { display: none; }
   }
-  .mmark { align-items: center; gap: 8px; }
-  .mkbtn { font-size: 13px; padding: 5px 12px; }
-  .mkbtn.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
-  .mkbtn.ap.on { background: #B8860B; border-color: #B8860B; color: #fff; }
 
-  /* Review Setups: blind charts until he opens the details */
-  .unblind { display: none; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 8px; width: 30px; height: 28px; padding: 0; font-size: 15px; font-weight: 700; line-height: 1; }
-  #modal.rq .unblind { display: inline-block; }
-  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind):not(.ctf):not(.rpbtn) { display: none !important; }
   .mbar .ctf { margin-left: 8px; padding: 2px; vertical-align: 1px; }
   /* Replay (his ask, 5 Dec 2026): pick a candle, every chart shows as of then; step one or more candles */
   .mbar .rpbtn { margin-left: 6px; font: 600 11.5px Montserrat, system-ui, sans-serif; padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line, #D5E0EA); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; vertical-align: 1px; }
@@ -300,70 +288,7 @@
   .mbar .ctf button { padding: 1px 8px; font-size: 11.5px; }
   .wltoast { position: absolute; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: #122B45; color: #fff; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .2s; }
   .wltoast.show { opacity: .95; }
-  .mid .unblind { margin-right: 8px; vertical-align: 2px; }
-  #modal.blind .mbar { padding: 4px !important; grid-template-columns: auto !important; }
-  #modal.blind .mhead > div:not(.mnav) { visibility: hidden; }
-  #modal.blind #mtags, #modal.blind #mrel, #modal.blind .mid .vsb, #modal.blind #rqInfo, #modal.blind #mkNote, #modal.blind #tvlink { display: none !important; }
-  .mkbtn.mkc { color: #9B2C33; border-style: dashed; }
-  .mkbtn.bad.on { background: #C9363E; border-color: #C9363E; color: #fff; }
-  .mknote { font-size: 12px; color: var(--muted, #6B7A90); }
-  .mrow.mmark { flex-wrap: wrap; overflow: visible; white-space: normal; row-gap: 6px; }
-  .mkcom { flex: 1 0 100%; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
-  .mkwhy { display: flex; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .mrow .mkwhy button { flex: 0 0 auto; white-space: nowrap; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #E7B9BC; background: #FDF3F3; color: #9B2C33; cursor: pointer; }
-  .mrow .mkwhy button.on { background: #C9363E; border-color: #C9363E; color: #fff; }
-  #mkComTxt { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; min-height: 34px; }
-  @media (pointer: coarse) { #mkComTxt { font-size: 16px; } }
-  .qvp { color: #C9363E; font-weight: 700; margin-right: 4px; }
-  .qvv { color: #0C8F69; font-weight: 700; margin-right: 4px; }
-  .rqinfo { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
-  .rqw { display: inline-flex; align-items: center; gap: 4px; }
-  .qhead { max-width: 920px; margin: 18px auto 8px; padding: 0 2px; font-size: 17px; color: var(--ink); }
-  .qhead span { font-size: 12.5px; font-weight: 500; color: var(--mute); margin-left: 8px; }
-  .rqw select { padding: 4px 6px; }
-  .cmpbtn + a { margin-left: 12px !important; }
-  .cmplabel { position: absolute; top: 10px; left: 12px; max-width: calc(100% - 90px); font-size: 14px; z-index: 3; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-weight: 700; color: var(--blue-d); }
-  #cmpChart { position: relative; }
-  .qscore { display: inline-block; min-width: 30px; padding: 1px 7px; border-radius: 7px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-  .qscore.q1 { background: #E3F4E8; color: #1E7A3C; } .qscore.q2 { background: #FFF4D6; color: #8A6100; } .qscore.q3 { background: var(--tint); color: var(--mute); }
-  html.dark .qscore.q1 { background: #133A22; color: #7FD69A; } html.dark .qscore.q2 { background: #3A2F10; color: #F0C75E; }
   :is(#st,#st2).x2 td:first-child { min-width: 160px; }
-  :is(#st,#st2) td.qwhy, :is(#st,#st2) th.qwhy { width: 250px; min-width: 250px; white-space: normal !important; text-align: left !important; font-size: 11.5px; line-height: 1.35; }
-  td.qwhy .qpos { color: var(--body); } td.qwhy .qneg { color: #C9363E; }
-  td.qwhy .qneg::before { content: "· "; color: var(--mute); }
-  .rvintro h3 { margin: 0 0 8px; font-size: 18px; color: var(--ink); }
-  .rvintro p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--body); }
-  .rvcount { font-size: 14px; color: var(--mute); font-weight: 600; }
-  .rvcount .st, .rvtally .st { color: #B7791F; } .rvcount .xx, .rvtally .xx { color: #C9363E; }
-  .rvbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-  .rv button.primary, .rvintro button.primary, .rvdone button.primary { background: var(--blue-d); color: #fff; border: 0; border-radius: 999px; padding: 10px 22px; font-weight: 700; font-size: 14px; }
-  .rv { position: fixed; inset: 0; z-index: 60; background: var(--card); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-  .rv[hidden] { display: none; }
-  .rvtop { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-  .rvtop .grow { flex: 1; }
-  .rvx { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 20px; color: var(--mute); }
-  .rvpos { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .rvtally { font-size: 14px; font-weight: 700; }
-  .rvchartfull { flex: 1; min-height: 0; position: relative; touch-action: pan-y; }
-  .rvchartfull .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); }
-  .rvbot { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); flex-shrink: 0; }
-  .rvnav { width: 58px; height: 50px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); font-size: 26px; line-height: 1; }
-  .rvnav:disabled { opacity: .35; }
-  .rvmk { width: 96px; height: 56px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 26px; line-height: 1; color: var(--mute); }
-  .rvstar.on { background: #FFF1C2; border-color: #E3A008; color: #B7791F; }
-  .rvxx.on { background: #FDE2E4; border-color: #E8A0A6; color: #C9363E; }
-  html.dark .rvstar.on { background: #3A2F10; } html.dark .rvxx.on { background: #3A1A1E; }
-  .rvsend { position: fixed; inset: 0; z-index: 70; background: rgba(10,25,40,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .rvsend[hidden] { display: none; }
-  .rvsendbox { background: var(--card); border-radius: 16px; padding: 20px; width: 100%; max-width: 460px; }
-  .rvsendbox > b { font-size: 17px; color: var(--ink); }
-  .rvsendbox p { font-size: 14px; color: var(--body); margin: 8px 0; }
-  .rvsendbox textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--bg, #F6F9FC); color: var(--ink); }
-  .rvsendmsg { color: var(--up) !important; font-weight: 600; min-height: 1em; }
-  .rvdone { position: absolute; inset: 0; background: rgba(10,25,40,.35); display: flex; align-items: center; justify-content: center; }
-  .rvdone[hidden] { display: none; }
-  .rvdonebox { background: var(--card); border-radius: 16px; padding: 22px 24px; max-width: 360px; text-align: center; }
-  .rvdonebox p { color: var(--body); font-size: 14px; }
   .qbar .lbl { font-size: 12px; color: var(--mute); font-weight: 600; }
   .qbar select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 13px; }
   .qnote { max-width: 920px; margin: 0 auto 12px; font-size: 12.5px; color: var(--mute); line-height: 1.5; }
@@ -467,9 +392,10 @@
   .cvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 12px; margin-top: 10px; }
   .cvgrid.n1 { grid-template-columns: 1fr; } .cvgrid.n2 { grid-template-columns: repeat(2, 1fr); }
   .cvgrid.n3 { grid-template-columns: repeat(3, 1fr); } .cvgrid.n4 { grid-template-columns: repeat(4, 1fr); }
-  .cvgrid.n1 .cvc { height: 460px; } .cvgrid.n2 .cvc { height: 360px; } .cvgrid.n4 .cvc { height: 260px; }
   body.cvwide .wrap { max-width: none; }
   body.cvwide .card.narrow, body.cvwide #view > .toolbar { max-width: none; }
+  .scanrule { max-width: 920px; margin: 10px auto 0; font-size: 13px; color: var(--body); line-height: 1.5; }
+  body.cvwide .scanrule { max-width: none; }
   .cvopt { display: inline-flex; align-items: center; gap: 6px; }
   .cvopt .lbl { font-size: 12px; color: var(--mute); }
   .cvcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); }
@@ -481,12 +407,12 @@
   .cvrs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .cvrs .ml { font-size: 10.5px; color: var(--mute); margin-left: 4px; }
   .cvrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
-  .cvc { height: 300px; position: relative; }
+  .cvc { aspect-ratio: 16 / 9; position: relative; }   /* same shape at every "per row" (his ask, 5 Dec 2026) */
   .cvmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 13px; }
   .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
   .cvtail { text-align: center; color: var(--mute); font-size: 12.5px; padding: 14px 0 6px; }
   .cvcard.seen .cvh .sym::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); margin-left: 5px; vertical-align: middle; opacity: .6; }
-  @media (max-width: 699px) { .cvgrid, .cvgrid.n2, .cvgrid.n3, .cvgrid.n4 { grid-template-columns: 1fr; gap: 10px; } .cvc, .cvgrid .cvc { height: 250px; } .cvh .nm { display: none; } .cvcols { display: none; } }
+  @media (max-width: 699px) { .cvgrid, .cvgrid.n2, .cvgrid.n3, .cvgrid.n4 { grid-template-columns: 1fr; gap: 10px; } .cvc { aspect-ratio: 4 / 3; } .cvh .nm { display: none; } .cvcols { display: none; } }
   .wlsync.bad { color: #B42318; border-color: #F3B8B2; }
   .wsdlg { position: fixed; inset: 0; z-index: 60; background: rgba(10,20,35,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .wsdlg[hidden] { display: none; }
@@ -572,7 +498,6 @@
     header.top .title { padding-left: 6px !important; }
   }
   @media (max-width: 699px) {
-    .qwhy { display: none; }
     /* header: one short row, settings behind the gear */
     header.top { flex-wrap: nowrap; gap: 8px; padding-bottom: 10px; margin-bottom: 8px; }
     header.top .logo { height: 17px !important; flex: 0 0 auto; }
@@ -580,7 +505,6 @@
     header.top .title b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
     .mlabel { flex: 0 0 auto; }
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
-    #mktSeg, .meta, .themebtn, .asof, #rsPick { display: none !important; }
     .rspick button { padding: 4px 9px; }
     :is(#st,#st2).w4 td.hc .rs, #gt.w4 td.hc .rs { min-width: 40px; font-size: 12.5px; }
     :is(#st,#st2).w5 td.hc .rs, #gt.w5 td.hc .rs { min-width: 36px; font-size: 12px; }
@@ -603,9 +527,6 @@
     .tabs .dk { display: none; } .tabs .ph { display: inline; }
     .qbar .seg button { padding: 6px 9px; font-size: 12px; }
     .qbar .note { display: none; }
-    .rvbot { gap: 10px; }
-    .rvmk { width: 82px; }
-    .rvnav { width: 54px; }
     :is(#st,#st2) .dk { display: none; } :is(#st,#st2) .ph { display: inline; }
     /* filters: one slim line that opens the full set */
     .copym { left: 0; right: auto; }
@@ -711,16 +632,8 @@
     .mfoot .mfnav { order: 3; margin-left: auto; }
     .mfoot .tvo { display: none; }
     .mfoot a { white-space: nowrap; }
-    #cmp .rvpos { white-space: nowrap; }
-    #cmp #cmpReveal { padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
-    .mfoot .cmpbtn { order: 2; margin-left: 0; font-size: 12px; padding: 5px 10px; white-space: nowrap; }
-    .mmark .mkbtn { font-size: 12px; padding: 4px 9px; }
-    .mrow.mmark { gap: 6px; padding-left: 10px !important; padding-right: 10px !important; }
-    .mmark .rqinfo { font-size: 13px; }
     /* phone chart: small box (RS on request), no themes / related rows, compact marks row -> bigger chart */
     .mbar .mleg { font-size: 10.5px !important; }
-    .mfoot .cmpw { display: none; }
-    .mmark .mknote { display: none; }
     .nextarrow { right: 58px; width: 36px; height: 36px; }
     .wrap { padding: 12px 12px 40px; }
     header.top .logo { height: 26px; }
@@ -795,8 +708,8 @@
       <button data-v="industries">Industries</button>
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
+      <button data-v="scans">Scans</button>
       <button data-v="watch">★ Watchlist</button>
-      <button data-v="setups">Setups</button>
     </div>
     <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
@@ -805,47 +718,6 @@
   </div>
 </div>
 
-<div id="rvSend" class="rvsend" role="dialog" aria-modal="true" hidden>
-  <div class="rvsendbox">
-    <b>Send your marks</b>
-    <p class="rvcount" id="rvSendSum"></p>
-    <p>Tap <b>Copy</b> and paste it into our chat (or use Share). Your marks stay saved on this device either way.</p>
-    <textarea id="rvSendTxt" readonly rows="6"></textarea>
-    <div class="rvbtns"><button class="primary" id="rvCopy" type="button">Copy</button><button class="ghost" id="rvShare" type="button">Share…</button><button class="ghost" id="rvFile" type="button">Download</button><button class="ghost" id="rvSendClose" type="button">Close</button></div>
-    <p class="rvsendmsg" id="rvSendMsg"></p>
-  </div>
-</div>
-<div id="rv" class="rv" role="dialog" aria-modal="true" hidden>
-  <div class="rvtop">
-    <button class="rvx" id="rvClose" type="button" aria-label="Close">×</button>
-    <span class="rvpos" id="rvPos"></span>
-    <span class="rvtally" id="rvTally"></span>
-    <span class="grow"></span>
-    <button class="ghost" id="rvSub" type="button">Submit</button>
-  </div>
-  <div class="rvchartfull" id="rvChart"></div>
-  <div class="rvbot">
-    <button class="rvnav" id="rvPrev" type="button" aria-label="Previous chart">‹</button>
-    <button class="rvmk rvstar" id="rvStar" type="button" aria-label="Great setup">★</button>
-    <button class="rvmk rvxx" id="rvX" type="button" aria-label="Not my setup">✕</button>
-    <button class="rvnav" id="rvNext" type="button" aria-label="Next chart">›</button>
-  </div>
-  <div class="rvdone" id="rvDone" hidden><div class="rvdonebox"><b>That was the last chart.</b><p>Submit shows your marks as text to copy into our chat.</p>
-    <button class="primary" id="rvDoneSub" type="button">Submit</button> <button class="ghost" type="button">Keep reviewing</button></div></div>
-</div>
-<div id="cmp" class="rv" role="dialog" aria-modal="true" hidden>
-  <div class="rvtop">
-    <button class="rvx" id="cmpClose" type="button" aria-label="Close">×</button>
-    <span class="rvpos" id="cmpPos"></span>
-    <span class="grow"></span>
-    <button class="ghost" id="cmpReveal" type="button">Reveal</button>
-  </div>
-  <div class="rvchartfull" id="cmpChart"></div>
-  <div class="rvbot">
-    <button class="rvnav" id="cmpPrev" type="button" aria-label="Previous chart">‹</button>
-    <button class="rvnav" id="cmpNext" type="button" aria-label="Next chart">›</button>
-  </div>
-</div>
 <div id="modal" role="dialog" aria-modal="true">
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
@@ -868,24 +740,10 @@
     </div>
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
-    <div class="mrow mmark" id="mmark" hidden>
-      <span class="lab">Your mark</span>
-      <span class="rqinfo" id="rqInfo" hidden></span>
-      <button class="ghost mkbtn ap" id="mkAplus" type="button" title="A great setup">★ Great</button>
-      <button class="ghost mkbtn ok" id="mkGood" type="button" title="A good setup">✓ Good</button>
-      <button class="ghost mkbtn bad" id="mkPoor" type="button" title="Not a setup: it teaches the scan what to drop">✕ Invalid</button>
-      <button class="ghost mkbtn mkc" id="mkComBtn" type="button" title="Optional: say why it is invalid" hidden>✎ Comment</button>
-      <span class="mknote" id="mkNote"></span>
-      <div class="mkcom" id="mkCom" hidden>
-        <div class="mkwhy" id="mkWhy"></div>
-        <textarea id="mkComTxt" rows="1" maxlength="400" placeholder="Why is it invalid? (optional, helps the scan learn what to drop)"></textarea>
-      </div>
-    </div>
     <div class="mfoot">
       <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · , search</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
-      <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
     </div>
   </div>
@@ -961,12 +819,6 @@
       if (!res.ok) throw new Error("nodata");
       S.data[m] = await res.json();
     }
-    try {   // his filed Setup marks (same on every device)
-      const b2 = "?t=" + Math.floor(Date.now() / 600000);
-      let r2 = await fetch(`data/marks_${m}.enc.json${b2}`, { cache: "no-store" });
-      if (r2.ok) S.data[m].marks = await decrypt(await r2.json(), S.password);
-      else { r2 = await fetch(`data/marks_${m}.json${b2}`, { cache: "no-store" }); if (r2.ok) S.data[m].marks = await r2.json(); }
-    } catch (e) {}
     return S.data[m];
   }
 
@@ -1017,13 +869,9 @@
       const u = h.u.stocks[ix];
       return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j] };
     });
-    for (const [ix, code, dd, gp] of x.g || []) {
-      const j = x.i.indexOf(ix);
-      if (j >= 0) Object.assign(stocks[j], { q: code, qe: dd, qg: gp });
-    }
-    for (const [ix, code, dd, gp] of x.e || []) {
-      const j = x.i.indexOf(ix);
-      if (j >= 0) Object.assign(stocks[j], { qs: code, qse: dd, qsg: gp });
+    if (Array.isArray(x.k)) {   // Breakout scan that day
+      const pos = new Map(x.i.map((ix, j) => [ix, j]));
+      for (const ix of x.k) { const j = pos.get(ix); if (j != null) stocks[j].bo = 1; }
     }
     if (Array.isArray(x.f)) {   // big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm]
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
@@ -1036,7 +884,7 @@
     }
     // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
     const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), rsx });
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -1592,513 +1440,30 @@
     });
   }
 
-  // Afzal's A+ setup (pipeline/aplus.py): a broad list, each stock rated 1 A+ candidate, 2 Possible, 3 Not A+
-  const SETUP_LISTS = [
-    [1, "A+", "A+ candidates", "Rated closest to your A+ examples: a big advance for the stock (at least 12 daily ranges), a base that gives back at most 35% of it, a volume footprint (money flow up, accumulation days or a big volume day), back on the SMA 20 with a quiet last candle. Entry: a move above the last candle's high; stop: the low of the candle before the entry."],
-    [2, "Possible", "Possible", "All hard rules met, volume footprint included, but some traits are missing. Worth a look; not A+ by my rating."],
-    [3, "Not A+", "Not A+", "A base on the SMA 20, but no volume footprint or a low rating. Shown so nothing good is hidden from you."],
-  ];
-  const Q_REASONS = { 0: "big advance", 2: "quiet last candle", 3: "strong volume footprint",
-    4: "inverse H&S / rounding bottom", 5: "range tightening", 6: "selling dried up", 7: "on the SMA 20",
-    16: "last candle wide", 17: "no volume footprint", 19: "off the SMA 20",
-    20: "SMA 150 not rising", 22: "red candle just before", 23: "modest advance" };
-  const qWhy = (bits) => {
-    const pos = [], neg = [];
-    for (const [k, t] of Object.entries(Q_REASONS)) if (bits & (1 << Number(k))) (Number(k) >= 16 ? neg : pos).push(t);
-    if (bits & (1 << 17)) neg.unshift(...neg.splice(neg.indexOf(Q_REASONS[17]), 1));   // the volume verdict first
-    return { pos, neg };
-  };
-  S.qList = [1, 2, 3].includes(Number(store.get("mp.qList2"))) ? Number(store.get("mp.qList2")) : 1;
-  S.qRs = store.get("mp.qRs2") != null && [0, 70, 80, 90].includes(Number(store.get("mp.qRs2"))) ? Number(store.get("mp.qRs2")) : 0;
-  // Marks on Setup charts (per market, per day, saved on this device; sent to Claude with Copy):
-  // 1 = valid setup (his list of good setups; outcomes tracked), -1 = very poor (teaches the scan what to drop)
-  S.phRs = store.get("mp.phRs") === "1";      // phone chart: RS figures hidden unless he opens them
-  // Marks exist only in Review Setups: 2 = great setup, 1 = good setup, -1 = invalid. They are the ones filed in
-  // the scan (published with the data, same on every device) overlaid with this device's marks not yet sent.
-  // Local: {day: {sym: 2 | 1 | -1 | 0}} (0 = cleared). A chart counts as reviewed only once it is marked.
-  const MKV = "3";   // marks format; older local marks / "seen" lists are dropped (his reset, 4 Dec 2026)
-  if (store.get("mp.mkv") !== MKV) {
-    for (const m of Object.keys(MKN)) { store.set(`mp.mk.${m}`, ""); store.set(`mp.seen.${m}`, ""); }
-    store.set("mp.mkv", MKV);
-  }
-  const mkKey = () => `mp.mk.${S.market}`;
-  const jget = (k) => { try { return JSON.parse(store.get(k) || "{}"); } catch (e) { return {}; } };
-  const mkLoad = () => jget(mkKey());
-  const MK = { 2: "great", 1: "good", "-1": "invalid" };
-  function mkFiled() {
-    const d = S.data[S.market] || {};
-    if (!d._mk) {
-      const f = d.marks || {}, mk = new Map();
-      for (const [day, sym] of f.good || []) mk.set(day + " " + sym, 1);
-      for (const [day, sym] of f.great || []) mk.set(day + " " + sym, 2);
-      const cm = new Map();
-      for (const [day, sym, note] of f.invalid || []) { mk.set(day + " " + sym, -1); if (note) cm.set(day + " " + sym, note); }
-      d._mk = { mk, cm };
-    }
-    return d._mk;
-  }
-  function mkGet(day, sym) {
-    const l = mkLoad()[day] || {};
-    return sym in l ? l[sym] : (mkFiled().mk.get(day + " " + sym) || 0);
-  }
-  function mkSet(day, sym, v) {
-    const m = mkLoad(), a = m[day] || {};
-    const nv = mkGet(day, sym) === v ? 0 : v, filed = mkFiled().mk.get(day + " " + sym) || 0;
-    if (nv === filed) delete a[sym]; else a[sym] = nv;
-    if (Object.keys(a).length) m[day] = a; else delete m[day];
-    store.set(mkKey(), JSON.stringify(m));
-  }
-  function mkAll() {     // every effective mark: [day, sym, 2 | 1 | -1]
-    const out = new Map();
-    for (const [k, v] of mkFiled().mk) out.set(k, v);
-    for (const [day, a] of Object.entries(mkLoad())) for (const [sym, v] of Object.entries(a)) out.set(day + " " + sym, v);
-    return [...out].filter(([, v]) => v).map(([k, v]) => [...k.split(" "), v]).sort();
-  }
-  // his comment on an Invalid mark: this device's text, else the filed one. Local: {"day sym": text}
-  const mcKey = () => `mp.mkc.${S.market}`;
-  const mcGet = (day, sym) => { const l = jget(mcKey()), k = day + " " + sym; return k in l ? l[k] : (mkFiled().cm.get(k) || ""); };
-  function mcSet(day, sym, txt) {
-    const l = jget(mcKey()), k = day + " " + sym, t = txt.replace(/\s+/g, " ").trim();
-    if (t === (mkFiled().cm.get(k) || "")) delete l[k]; else l[k] = t;
-    store.set(mcKey(), JSON.stringify(l));
-  }
-  const mkCount = (v) => mkAll().filter((x) => x[2] === v).length;
-  const reviewed = (day, sym) => mkGet(day, sym) !== 0;
-  function mkSend() {
-    const all = mkAll(), n = (v) => all.filter((x) => x[2] === v).length;
-    const lines = [`Champion Scan Setup marks · ${mkName(S.market)} · ${n(2)} great, ${n(1)} good, ${n(-1)} invalid`];
-    for (const [day, sym, v] of all) {
-      const note = v === -1 ? mcGet(day, sym).replace(/\s*\|\s*/g, " / ") : "";
-      lines.push(`${day} ${sym} ${MK[v]}${note ? " | " + note : ""}`);
-    }
-    $("rvSendSum").textContent = `${n(2)} great, ${n(1)} good, ${n(-1)} invalid`;
-    $("rvSendTxt").value = lines.join("\n");
-    $("rvSendMsg").textContent = "";
-    $("rvSend").hidden = false;
-  }
-  // Setups tab: a Setup | Setting up toggle, one list at a time, each split A+ / Possible / Not A+.
-  S.rqLv = [1, 2, 3].includes(Number(store.get("mp.rqLv"))) ? Number(store.get("mp.rqLv")) : 3;   // 1 A+ only, 2 A+ and Possible, 3 all
-  S.qMode = store.get("mp.qMode") === "su" ? "su" : "se";
-  function renderSetups(d) {
-    const rsOk = (s) => (s.r12 ?? 0) >= S.qRs;
-    const has = d.stocks.some((s) => s.q != null || s.qs != null);
-    for (const s of d.stocks) {     // one rating / reasons field for both lists
-      s._se = s.qs != null; s._r = s._se ? s.qse : s.qe; s._g = s._se ? s.qsg : s.qg; s._q = s._se ? s.qs : s.q;
-    }
-    if (!S.sSort || !["_r", "r3", "r6", "r12", "r5", "r21", "v", "s"].includes(S.sSort.k)) S.sSort = { k: "_r", d: -1 };
-    const NAMES = { 1: "A+", 2: "Possible", 3: "Not A+" };
-    const sections = [];
-    for (const se of [true, false]) for (const c of [1, 2, 3]) {
-      const rs = sortBy(d.stocks.filter((s) => s._q === c && s._se === se && rsOk(s)), S.sSort);
-      sections.push({ se, c, rows: rs, label: `${se ? "Setup · entry candle today" : "Setting up"} · ${NAMES[c]} (${rs.length})` });
-    }
-    const block = (se) => {     // one table per category: Setup and Setting up are never mixed
-      const sec = sections.filter((x) => x.se === se);
-      const rs = sec.flatMap((x) => x.rows);
-      return { rows: rs, at: new Map(sec.filter((x) => x.rows.length).map((x) => [x.rows[0].s, x.label.replace(/^.*· (?=A\+|Possible|Not)/, "")])) };
-    };
-    const bSe = block(true), bSu = block(false);
-    const rows = [...bSe.rows, ...bSu.rows];
-    const nSe = bSe.rows.length, nSu = bSu.rows.length;
-    const extra = [
-      { label: `<span class="dk">Rating</span><span class="ph">Rate</span>`, key: "_r", fmt: (s) => `<span class="qscore q${s._q}">${s._r ?? "·"}</span>`,
-        tip: (s) => s._se ? "Rating of the setup it came from (out of 100 against your A+ examples)" : "My rating out of 100 against your A+ examples" },
-      { label: "Why", key: "_g", cls: "qwhy", fmt: (s) => { const w = qWhy(s._g || 0);
-          return `<span class="qpos">${esc(w.pos.slice(0, 3).join(" · "))}</span>${w.neg.length ? ` <span class="qneg">${esc(w.neg.slice(0, 2).join(" · "))}</span>` : ""}`; },
-        tip: (s) => { const w = qWhy(s._g || 0); return [...w.pos.map((x) => "+ " + x), ...w.neg.map((x) => "− " + x)].join("\n"); } },
-    ];
-    const nMk = mkAll().length;
+  // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
+  // (pipeline/scans.py). Breakout is his MarketInOut breakout scan.
+  const SCANS = [{ id: "breakout", name: "Breakout", key: "bo",
+    rule: "Volume today above 1.5× its 5, 20 or 100-day average · today's true range above 1.5× its 5, 20 or 100-day average · close up on the day · close above the 150-day SMA" }];
+  S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
+  function renderScans(d) {
+    const sc = SCANS.find((x) => x.id === S.scan) || SCANS[0];
+    const live = !(d && d.past) || d.hasK;
+    const rows = live ? sortBy(d.stocks.filter((s) => s[sc.key]), S.sSort) : [];
     $("view").innerHTML = `
-      <div class="qbar">
-        <div class="seg" id="qMode"><button data-m="se" class="${S.qMode === "se" ? "on" : ""}">Setup <span class="qc">${nSe}</span></button><button data-m="su" class="${S.qMode === "su" ? "on" : ""}">Setting up <span class="qc">${nSu}</span></button></div>
-        <span class="lbl">RS 12M ≥</span>
-        <select id="qRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.qRs ? "selected" : ""}>${n || "Any"}</option>`).join("")}</select>
+      <div class="toolbar" data-sum="${esc(`${sc.name} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+        <div class="seg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x === sc ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
         <span class="grow"></span>
-        ${copyBtn(rows.length)}
-        <span class="rqw"><button class="ghost" id="rqGo" type="button" title="Go through every Setup since 2023 that you haven't marked yet, newest first">Review Setups ›</button><select id="rqLv" title="Which Setups to review">${[[1, "A+ only"], [2, "A+ & Possible"], [3, "All"]].map(([v, l]) => `<option value="${v}" ${v === S.rqLv ? "selected" : ""}>${l}</option>`).join("")}</select></span>
-        <button class="ghost" id="vpSend" type="button" ${nMk ? "" : "disabled"}>Send marks (${mkCount(2)} great · ${mkCount(1)} good · ${mkCount(-1)} invalid)</button>
-        ${(S.data[S.market] || {}).review ? `<button class="ghost rvgo" id="rvGo" type="button">${["aplus", "aplist"].includes(S.data[S.market].review.kind) ? "A+ review" : "Review sheet"} ›</button>` : ""}
+        <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} on ${esc(fmtDate(d.asOf))}` : "This date isn't in the scan history yet"}</span>
+        ${cvBtn()}${copyBtn(rows.length)}
       </div>
-      <p class="qnote">${S.qMode === "se" ? "Entry candle today (a decent positive close: above the last 3 closes, up at least a third of a normal day's range) on a stock that was setting up in the last 3 days. Buy at the close; the rating is its setup's. To mark Setups, use Review Setups." : "In a base on the SMA 20, waiting for the entry candle. Rated against your A+ examples."}</p>
-      ${has ? (S.qMode === "se" ? stockTable(d, bSe.rows, null, null, bSe.at, extra) : stockTable(d, bSu.rows, null, null, bSu.at, extra))
-        : `<div class="card narrow"><div class="empty">The A+ list arrives with the next update of this market.</div></div>`}`;
-    if (has) { const b = S.qMode === "se" ? bSe : bSu; wireStockTable(d, b.rows, () => renderSetups(d)); }
-    $("qMode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (!b) return;
-      S.qMode = b.dataset.m; store.set("mp.qMode", S.qMode); renderSetups(d); });
-    if ($("rvGo")) $("rvGo").addEventListener("click", () => go({ view: "review" }));
-    $("vpSend").addEventListener("click", mkSend);
-    $("rqLv").addEventListener("change", (e) => { S.rqLv = Number(e.target.value); store.set("mp.rqLv", S.rqLv); rqProgress(); });
-    $("rqGo").addEventListener("click", () => rqStart());
-    rqProgress();
-    $("qRs").addEventListener("change", (e) => { S.qRs = Number(e.target.value); store.set("mp.qRs2", S.qRs); renderSetups(d); });
-  }
-
-  // ---------------------------------------------------------------- Setup review across days
-  // Every Setup of the last N trading days, newest day first, A+ first; one chart after another, as of its day.
-  // all Setups of the history (e.json), filtered by the rating choice: [{day, sym, lb, sc}], newest day first
-  async function rqAll(m) {
-    const h = await histBase(m);
-    if (!h.e) h.e = histFile(h, m, "e.json").catch((e) => { delete h.e; throw e; });
-    const e = await h.e, out = [];
-    for (const day of Object.keys(e).sort().reverse())
-      for (const [ix, lb, sc] of e[day].slice().sort((a, b) => a[1] - b[1] || b[2] - a[2]))
-        if (lb <= S.rqLv) out.push({ day, sym: h.u.stocks[ix].s, lb, sc });
-    return out;
-  }
-  async function rqProgress() {
-    const b = $("rqGo"); if (!b) return;
-    try {
-      const all = await rqAll(S.market), done = all.filter((x) => reviewed(x.day, x.sym)).length;
-      if ($("rqGo") === b) b.textContent = `Review Setups · ${done.toLocaleString()} of ${all.length.toLocaleString()} done ›`;
-    } catch (e) {}
-  }
-  async function rqStart() {
-    const m = S.market, btn = $("rqGo");
-    if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
-    try {
-      const all = await rqAll(m), items = all.filter((x) => !reviewed(x.day, x.sym));
-      if (!all.length) { alert("No Setups in the history yet."); return; }
-      if (!items.length) { alert(`All ${all.length.toLocaleString()} Setups are reviewed.`); return; }
-      S.rq = { items, i: 0, prevAsOf: S.asOf, m, total: all.length, nd: 0 };
-      await rqOpen(0);
-    } catch (e) {
-      alert(e.message === "nohist" ? "The Setups history arrives with the next update of this market." : "Couldn't load the Setups.");
-    } finally {
-      if (btn) btn.disabled = false;
-      rqProgress();
-    }
-  }
-  async function rqOpen(i) {
-    const q = S.rq; if (!q) return;
-    q.i = (i + q.items.length) % q.items.length;
-    const it = q.items[q.i];
-    const d = await loadAsOf(q.m, it.day, S.data[q.m]);
-    if (S.rq !== q) return;
-    S.asOf = it.day; S.cur = d; S.showNext = false; S.rqShow = false;   // every chart starts blind
-    const s = d.stocks.find((x) => x.s === it.sym);
-    if (!s) { $("fpos").textContent = "missing"; return; }
-    openChart(d, s, [s]);
-    const n = q.items.length, NAMES = { 1: "A+", 2: "Possible", 3: "Not A+" };
-    $("fpos").textContent = $("mhead").querySelector(".pos").textContent = `${q.i + 1} / ${n}`;
-    for (const id of ["fprev", "fnext", "mprev", "mnext"]) if ($(id)) $(id).disabled = n < 2;
-    $("rqInfo").hidden = false;
-    const dd = innerWidth < 700 ? new Date(it.day + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) + " " + it.day.slice(2, 4) : fmtDate(it.day);
-    const nm = innerWidth < 700 ? { 1: "A+", 2: "Poss.", 3: "Not A+" }[it.lb] : NAMES[it.lb];
-    $("rqInfo").textContent = `${dd} · ${nm} ${it.sc}`;   // short date on phones keeps the three marks on one line
-    $("rqInfo").title = `${n} not yet marked of ${q.total} Setups since the history starts`;
-  }
-  // ---------------------------------------------------------------- review sheet: Afzal marks ★ (great) / ✕ (not my setup)
-  // One chart at a time, full screen: candles and the SMA 20 / 30 only (no name, price, dates or volume).
-  const rvKey = (d) => `mp.rv.${d.review.id}`;
-  const rvLoad = (d) => { try { return JSON.parse(store.get(rvKey(d)) || "{}"); } catch (e) { return {}; } };
-  const rvSave = (d, m) => store.set(rvKey(d), JSON.stringify(m));
-  const RV = { d: null, i: 0, ch: null, seq: 0 };
-  const rvAp = (d) => d.review.kind === "aplus" || d.review.kind === "aplist";              // A+ sheet: one mark only, blank = not A+
-  const rvSeen = (d) => Number(store.get(rvKey(d) + ".seen")) || 0;   // charts viewed so far (A+ sheet)
-  const rvAt = (d) => Number(store.get(rvKey(d) + ".at")) || 0;       // where he left off
-  const rvItems = (d) => d.review.items.map(([sym, day], i) => ({ i, sym, day, key: sym + "|" + day }));
-  function rvCounts(d) {
-    const m = rvLoad(d), it = rvItems(d);
-    const st = it.filter((x) => m[x.key] === 1).length, xx = it.filter((x) => m[x.key] === -1).length;
-    if (rvAp(d)) { const seen = Math.min(rvSeen(d), it.length); return { st, xx: 0, seen, left: it.length - seen, n: it.length, first: Math.min(rvAt(d), it.length - 1) }; }
-    return { st, xx, left: it.length - st - xx, n: it.length, first: Math.max(0, it.findIndex((x) => !m[x.key])) };
-  }
-  function renderReview(d) {
-    if (!d || !d.review) { $("view").innerHTML = `<div class="card narrow"><div class="empty">The review sheet arrives with the next update of this market.</div></div>`; return; }
-    const c = rvCounts(d);
-    if (rvAp(d)) { renderReviewAp(d, c); return; }
-    $("view").innerHTML = `
-      <div class="card narrow rvintro">
-        <h3>Review sheet · ${mkName(S.market)}</h3>
-        <p>${c.n} charts in random order, one at a time and full screen. Each ends on the day the scan flagged (green arrow), with nothing after it. Only the candles and the SMA 20 / 30 are shown: no name, price or dates.</p>
-        <p>Tap <b>★</b> for a great setup, <b>✕</b> for not your setup, or <b>›</b> to leave it blank. Marks are saved on this device. When you're done, <b>Submit</b> downloads a small file to attach in our chat.</p>
-        <p class="rvcount"><span class="st">★ ${c.st}</span> &nbsp; <span class="xx">✕ ${c.xx}</span> &nbsp; · ${c.left} left of ${c.n}</p>
-        <div class="rvbtns">
-          <button class="primary" id="rvStart" type="button">${c.st + c.xx ? `Continue at #${c.first + 1}` : "Start"}</button>
-          <button class="ghost" id="rvSubmit" type="button">Submit</button>
-          <button class="ghost" id="rvBack" type="button">‹ Setups</button>
-        </div>
-      </div>`;
-    $("rvStart").addEventListener("click", () => rvOpen(d, c.first));
-    $("rvSubmit").addEventListener("click", () => rvSubmit(d));
-    $("rvBack").addEventListener("click", () => go({ view: "setups" }));
-  }
-  function prevCard(d) {   // the earlier ★/✕ sheet, so marks made there can still be sent
-    const p = d.reviewPrev; if (!p) return "";
-    const c = rvCounts({ review: p }); if (!c.st && !c.xx) return "";
-    return `<div class="card narrow rvintro"><h3>Earlier sheet (★ / ✕)</h3>
-      <p>Your marks from the earlier sheet are still saved on this device: <span class="st">★ ${c.st}</span> &nbsp; <span class="xx">✕ ${c.xx}</span>. Send them if you haven't yet.</p>
-      <div class="rvbtns"><button class="ghost" id="rvPrevSub" type="button">Submit earlier marks</button></div></div>`;
-  }
-  function renderReviewAp(d, c) {
-    $("view").innerHTML = `
-      <div class="card narrow rvintro">
-        <h3>A+ review · ${mkName(S.market)}</h3>
-        <p>${d.review.kind === "aplist"
-          ? `${c.n} past entries from the A+ list, a mix of everything it finds, in random order, one at a time and full screen. Each chart ends on the day the stock was on the list (green arrow), with nothing after it: candles and the SMA 20 (yellow), 30 (orange), 50 (blue) and 150 (purple), no name, price, dates or my rating. The last few months are left out so every setup has a known outcome.`
-          : `${c.n} setups the scan found since 2022, picked at random and shown in random order, one at a time and full screen. Each chart ends on the signal day (green arrow), with nothing after it: only the candles and the SMA 20 / 30, no name, price or dates. The last few months are left out so every setup has a known outcome.`}</p>
-        <p>Tap <b>A+</b> when it's an A+ setup for you, otherwise just <b>›</b> (or swipe) to the next. Marks and your place are saved on this device, so you can stop and continue later. <b>Submit</b> gives you the marks as text to copy into our chat; you can send part-way through too.</p>
-        <p class="rvcount"><span class="st">A+ ${c.st}</span> &nbsp; · seen ${c.seen} of ${c.n}</p>
-        <div class="rvbtns">
-          <button class="primary" id="rvStart" type="button">${c.seen ? `Continue at #${c.first + 1}` : "Start"}</button>
-          <button class="ghost" id="rvSubmit" type="button">Submit</button>
-          <button class="ghost" id="rvBack" type="button">‹ Setups</button>
-        </div>
-      </div>${prevCard(d)}`;
-    $("rvStart").addEventListener("click", () => rvOpen(d, c.first));
-    $("rvSubmit").addEventListener("click", () => rvSubmit(d));
-    $("rvBack").addEventListener("click", () => go({ view: "setups" }));
-    if ($("rvPrevSub")) $("rvPrevSub").addEventListener("click", () => rvSubmit({ review: d.reviewPrev }));
-  }
-  function rvOpen(d, i) {
-    RV.d = d; RV.i = i;
-    $("rv").hidden = false; document.body.style.overflow = "hidden";
-    const ap = rvAp(d);
-    $("rv").classList.toggle("ap", ap);
-    $("rvStar").textContent = ap ? "A+" : "★"; $("rvStar").setAttribute("aria-label", ap ? "A+ setup" : "Great setup");
-    $("rvX").hidden = ap;
-    rvShow();
-  }
-  function rvClose() {
-    $("rv").hidden = true; document.body.style.overflow = "";
-    if (RV.ch) { RV.ch.remove(); RV.ch = null; }
-    if (S.view === "review") renderReview(RV.d);
-  }
-  function rvPaint() {
-    const d = RV.d, it = rvItems(d)[RV.i], m = rvLoad(d), c = rvCounts(d);
-    $("rvPos").textContent = `${RV.i + 1} / ${c.n}`;
-    $("rvTally").innerHTML = rvAp(d) ? `<span class="st">A+ ${c.st}</span>` : `<span class="st">★ ${c.st}</span> <span class="xx">✕ ${c.xx}</span>`;
-    $("rvStar").classList.toggle("on", m[it.key] === 1);
-    $("rvX").classList.toggle("on", m[it.key] === -1);
-    $("rvPrev").disabled = RV.i === 0;
-  }
-  async function rvShow() {
-    const d = RV.d, it = rvItems(d)[RV.i], seq = ++RV.seq;
-    if (rvAp(d)) { store.set(rvKey(d) + ".at", RV.i); if (RV.i + 1 > rvSeen(d)) store.set(rvKey(d) + ".seen", RV.i + 1); }
-    rvPaint();
-    if (RV.ch) { RV.ch.remove(); RV.ch = null; }
-    const box = $("rvChart");
-    box.innerHTML = `<div class="empty">Loading…</div>`;
-    let k;
-    try { [k] = await Promise.all([loadCandles(S.market, it.sym), loadLib()]); }
-    catch (e) { if (seq === RV.seq) box.innerHTML = `<div class="empty">Chart not available, use › to skip</div>`; return; }
-    if (seq !== RV.seq) return;
-    const lim = Math.round(Date.parse(it.day + "T00:00:00Z") / 86400000);
-    let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
-    if (i < 0) { box.innerHTML = `<div class="empty">Chart not available, use › to skip</div>`; return; }
-    RV.ch = blindChart(box, k, i, false);
-  }
-  // Candles with the SMA 20/30/50/150 only: no name, price, dates or volume. Ends on bar i (green arrow).
-  function blindChart(box, k, i, zoom) {
-    const s20 = smaArr(k.c, 20), s30 = smaArr(k.c, SMA_LEN), s50 = smaArr(k.c, 50), s150 = smaArr(k.c, 150);
-    const bars = innerWidth < 700 ? 110 : 180, a = Math.max(0, zoom ? 0 : i - bars + 1);
-    const LC = window.LightweightCharts;
-    box.querySelectorAll(":scope > :not(.cmplabel)").forEach((x) => x.remove());
-    const ch = LC.createChart(box, {
-      autoSize: true, handleScroll: zoom, handleScale: zoom,
-      layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: "transparent", fontSize: 1 },
-      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { visible: false, mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.06, bottom: 0.06 } },
-      leftPriceScale: { visible: false },
-      timeScale: { visible: false, rightOffset: 6 },
-      crosshair: { vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
+      <p class="scanrule"><b>${esc(sc.name)}:</b> ${esc(sc.rule)}. Daily candles, at the day's close.</p>
+      ${stockTable(d, rows)}`;
+    $("scanSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]"); if (!b || b.dataset.k === S.scan) return;
+      S.scan = b.dataset.k; store.set("mp.scan", S.scan); renderScans(d);
     });
-    const tm = (j) => k.t[j] * 86400, R = [];
-    for (let j = a; j <= i; j++) R.push(j);
-    const cs = ch.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false });
-    cs.setData(R.map((j) => ({ time: tm(j), open: k.o[j], high: k.h[j], low: k.l[j], close: k.c[j] })));
-    for (const [arr, col] of [[s20, SMA20_COLOR], [s30, SMA_COLOR], [s50, "#1565C0"], [s150, "#7B1FA2"]]) {
-      const ln = ch.addLineSeries({ color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-      ln.setData(R.filter((j) => arr[j] != null).map((j) => ({ time: tm(j), value: arr[j] })));
-    }
-    cs.setMarkers([{ time: tm(i), position: "belowBar", color: "#2E7D32", shape: "arrowUp", size: 2 }]);
-    const shown = Math.min(bars, R.length);
-    ch.timeScale().setVisibleLogicalRange({ from: R.length - shown - 0.5, to: R.length - 1 + 6 });
-    return ch;
+    wireStockTable(d, rows, () => renderScans(d));
   }
-
-  // ---------------------------------------------------------------- compare with A+ examples
-  // The open stock is mixed in at a random place among Afzal's A+ example charts, all drawn like the main chart
-  // (log scale, SMA 30, volume, the same zoom). Names stay hidden; Reveal shows the name of the chart on screen.
-  const CMP = { list: [], i: 0, ch: null, open: false };
-  async function loadAex() {
-    if (S.aex) return S.aex;
-    const bust = "?t=" + Math.floor(Date.now() / 600000);
-    let res = await fetch(`data/aex.enc.json${bust}`, { cache: "no-store" });
-    if (res.ok) S.aex = await decrypt(await res.json(), S.password);
-    else { res = await fetch(`data/aex.json${bust}`, { cache: "no-store" }); if (!res.ok) throw new Error("noaex"); S.aex = await res.json(); }
-    return S.aex;
-  }
-  async function cmpOpen(s) {
-    let ex;
-    try { ex = await loadAex(); } catch (e) { alert("The A+ example charts aren't available yet."); return; }
-    if (!ex.length) return;
-    let k;
-    try { [k] = await Promise.all([loadCandles(S.market, s.s), loadLib()]); } catch (e) { alert("This chart isn't available."); return; }
-    let end = k.t.length - 1;
-    if (S.asOf) { const lim = Math.round(Date.parse(S.asOf + "T00:00:00Z") / 86400000); while (end > 0 && k.t[end] > lim) end--; }
-    const cut = (x, e) => ({ t: x.t.slice(0, e + 1), o: x.o.slice(0, e + 1), h: x.h.slice(0, e + 1), l: x.l.slice(0, e + 1), c: x.c.slice(0, e + 1), v: (x.v || x.c.map(() => 0)).slice(0, e + 1) });
-    const items = ex.map((e) => ({ k: cut(e, e.t.length - 1), name: `${e.n} · A+ example, ${fmtDate(e.d)}` }));
-    items.push({ k: cut(k, end), name: `${s.s} · ${s.n}` });
-    for (let j = items.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [items[j], items[r]] = [items[r], items[j]]; }
-    Object.assign(CMP, { list: items, i: 0 });
-    $("cmp").hidden = false;
-    cmpShow();
-  }
-  function cmpShow() {
-    const it = CMP.list[CMP.i], box = $("cmpChart"), n = CMP.list.length;
-    $("cmpPos").textContent = `${CMP.i + 1} / ${n}`;
-    $("cmpPrev").disabled = CMP.i === 0; $("cmpNext").disabled = CMP.i === n - 1;
-    CMP.open = false; $("cmpReveal").textContent = "Reveal";
-    if (CMP.ch) { CMP.ch.remove(); CMP.ch = null; }
-    box.innerHTML = "";
-    const k = it.k;
-    k.sma = smaArr(k.c, SMA_LEN); k.sma20 = k.c.map(() => null); k.asIdx = null;
-    CMP.ch = makeChart(box, k, zoomBars(k), { sma20: false, legend: false });
-  }
-  function cmpReveal() {
-    const box = $("cmpChart"), it = CMP.list[CMP.i];
-    CMP.open = !CMP.open;
-    box.querySelectorAll(".cmplabel").forEach((x) => x.remove());
-    if (CMP.open) box.insertAdjacentHTML("beforeend", `<span class="cmplabel">${esc(it.name)}</span>`);
-    $("cmpReveal").textContent = CMP.open ? "Hide name" : "Reveal";
-  }
-  function cmpStep(dir) { const j = CMP.i + dir; if (j < 0 || j >= CMP.list.length) return; CMP.i = j; cmpShow(); }
-  function cmpClose() { $("cmp").hidden = true; if (CMP.ch) { CMP.ch.remove(); CMP.ch = null; } }
-  $("cmpPrev").addEventListener("click", () => cmpStep(-1));
-  $("cmpNext").addEventListener("click", () => cmpStep(1));
-  $("cmpClose").addEventListener("click", cmpClose);
-  $("cmpReveal").addEventListener("click", cmpReveal);
-  $("cmpBtn").addEventListener("click", () => { if (S.chartStock) cmpOpen(S.chartStock); });
-  function vpPaint(d, s) {
-    const row = $("mmark"); if (!row) return;
-    const day = d && d.asOf;
-    row.hidden = !(S.rq && s && s.qs != null && day);   // marking only inside Review Setups
-    if (row.hidden) return;
-    const v = mkGet(day, s.s);
-    $("mkAplus").classList.toggle("on", v === 2);
-    $("mkGood").classList.toggle("on", v === 1);
-    $("mkPoor").classList.toggle("on", v === -1);
-    const key = day + " " + s.s;
-    if (S.mcFor !== key) { S.mcFor = key; S.mcOpen = false; }   // the box stays shut unless he asks for it
-    const note = v === -1 ? mcGet(day, s.s) : "";
-    $("mkCom").hidden = !(v === -1 && (S.mcOpen || note));
-    $("mkComBtn").hidden = !(v === -1 && $("mkCom").hidden);
-    if (!$("mkCom").hidden) {
-      const t = mcGet(day, s.s);
-      if (document.activeElement !== $("mkComTxt")) $("mkComTxt").value = t;
-      for (const b of $("mkWhy").children) b.classList.toggle("on", t.toLowerCase().includes(b.textContent.toLowerCase()));
-    }
-    $("mkNote").textContent = `Setup on ${fmtDate(day)} · tap again to clear`;
-  }
-  for (const [id, v] of [["mkAplus", 2], ["mkGood", 1], ["mkPoor", -1]]) $(id).addEventListener("click", () => {
-    const s = S.chartStock, d = curData(); if (!s || !d) return;
-    mkSet(d.asOf, s.s, v); vpPaint(d, s);
-    if (S.view === "setups") renderSetups(d);
-  });
-  // quick reasons for an Invalid mark (tap to add / remove; free text for anything else)
-  const WHY = ["Advance too small", "Base too deep", "Base too loose", "No volume footprint", "Heavy selling in base",
-    "Too extended", "Below SMA 50", "Weak entry candle", "Wide entry candle", "Overhead supply", "Choppy / no trend"];
-  $("mkWhy").innerHTML = WHY.map((w) => `<button type="button">${w}</button>`).join("");
-  $("mkComBtn").addEventListener("click", () => {
-    const s = S.chartStock, d = curData(); if (!s || !d) return;
-    S.mcOpen = true; vpPaint(d, s);
-    if (!matchMedia("(pointer: coarse)").matches) $("mkComTxt").focus();
-  });
-  const mcSave = () => { const s = S.chartStock, d = curData(); if (s && d) mcSet(d.asOf, s.s, $("mkComTxt").value); };
-  $("mkComTxt").addEventListener("input", mcSave);
-  $("mkComTxt").addEventListener("keydown", (e) => e.stopPropagation());   // arrows / Esc edit the text, not the chart
-  $("mkWhy").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    const w = b.textContent, ta = $("mkComTxt");
-    let parts = ta.value.split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean);
-    const i = parts.findIndex((x) => x.toLowerCase() === w.toLowerCase());
-    if (i >= 0) parts.splice(i, 1); else parts.push(w);
-    ta.value = parts.join("; "); mcSave();
-    b.classList.toggle("on", i < 0);
-  });
-  document.addEventListener("keydown", (e) => {
-    if ($("cmp").hidden) return;
-    if (e.key === "ArrowRight") { e.preventDefault(); e.stopImmediatePropagation(); cmpStep(1); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); cmpStep(-1); }
-    else if (e.key === "Escape") { e.stopImmediatePropagation(); cmpClose(); }
-  }, true);
-  function rvStep(dir) {
-    const n = RV.d.review.items.length, j = RV.i + dir;
-    if (j < 0) return;
-    if (j >= n) { rvPaint(); rvSubmit(RV.d); return; }
-    RV.i = j; rvShow();
-  }
-  function rvMark(v) {
-    const d = RV.d, it = rvItems(d)[RV.i], m = rvLoad(d);
-    if (m[it.key] === v) { delete m[it.key]; rvSave(d, m); rvPaint(); return; }   // tap again to clear
-    m[it.key] = v; rvSave(d, m); rvPaint();
-    setTimeout(() => { if (!$("rv").hidden) rvStep(1); }, 220);                    // then on to the next chart
-  }
-  $("rvStar").addEventListener("click", () => rvMark(1));
-  $("rvX").addEventListener("click", () => rvMark(-1));
-  $("rvPrev").addEventListener("click", () => rvStep(-1));
-  $("rvNext").addEventListener("click", () => rvStep(1));
-  $("rvClose").addEventListener("click", rvClose);
-  $("rvSub").addEventListener("click", () => rvSubmit(RV.d));
-  $("rvDone").addEventListener("click", (e) => { if (e.target.id === "rvDoneSub") rvSubmit(RV.d); if (e.target.closest("button")) $("rvDone").hidden = true; });
-  document.addEventListener("keydown", (e) => {
-    if ($("rv").hidden) return;
-    if (e.key === "ArrowRight") rvStep(1); else if (e.key === "ArrowLeft") rvStep(-1);
-    else if (e.key === "s" || e.key === "a" || e.key === "1") rvMark(1); else if ((e.key === "x" || e.key === "2") && !rvAp(RV.d)) rvMark(-1);
-    else if (e.key === "Escape") rvClose(); else return;
-    e.preventDefault(); e.stopPropagation();
-  }, true);
-  { // swipe left / right between charts on the phone
-    let sx = null, sy = null;
-    $("rvChart").addEventListener("touchstart", (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-    $("rvChart").addEventListener("touchend", (e) => {
-      if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) rvStep(dx < 0 ? 1 : -1);
-    }, { passive: true });
-  }
-  // Submit: show the marks as text with Copy / Share / Download (a bare download does nothing in some phone browsers)
-  function rvText(d) {
-    const m = rvLoad(d), it = rvItems(d);
-    const st = it.filter((x) => m[x.key] === 1).length, xx = it.filter((x) => m[x.key] === -1).length;
-    if (rvAp(d)) {
-      const seen = Math.min(rvSeen(d), it.length);
-      const lines = it.filter((x) => m[x.key] === 1).map((x) => `${x.i + 1} A+ ${x.sym} ${x.day}`);
-      return { st, xx: 0, seen, n: it.length, text: `Champion Scan review ${d.review.id} · A+ ${st} · seen ${seen} of ${it.length}\n` + lines.join("\n") };
-    }
-    const lines = it.filter((x) => m[x.key]).map((x) => `${x.i + 1} ${m[x.key] === 1 ? "★" : "✕"} ${x.sym} ${x.day}`);
-    return { st, xx, n: it.length, text: `Champion Scan review ${d.review.id} · ★ ${st} · ✕ ${xx} · blank ${it.length - st - xx} of ${it.length}\n` + lines.join("\n") };
-  }
-  function rvSubmit(d) {
-    const r = rvText(d);
-    if (rvAp(d) ? !r.seen : (!r.st && !r.xx)) { alert(rvAp(d) ? "Go through a few charts first." : "Mark a few charts with ★ or ✕ first."); return; }
-    $("rvSendSum").innerHTML = rvAp(d) ? `<span class="st">A+ ${r.st}</span> &nbsp; · seen ${r.seen} of ${r.n}`
-      : `<span class="st">★ ${r.st}</span> &nbsp; <span class="xx">✕ ${r.xx}</span> &nbsp; · ${r.n - r.st - r.xx} blank`;
-    $("rvSendTxt").value = r.text;
-    $("rvShare").hidden = !navigator.share;
-    $("rvSendMsg").textContent = "";
-    $("rvSend").hidden = false;
-    $("rvDone").hidden = true;
-  }
-  $("rvSend").addEventListener("click", async (e) => {
-    const b = e.target.closest("button"); if (!b) { if (e.target.id === "rvSend") $("rvSend").hidden = true; return; }
-    const txt = $("rvSendTxt").value, msg = $("rvSendMsg");
-    if (b.id === "rvCopy") {
-      let ok = false;
-      try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {}
-      if (!ok) { const t = $("rvSendTxt"); t.focus(); t.select(); t.setSelectionRange(0, txt.length); try { ok = document.execCommand("copy"); } catch (err) {} }
-      msg.textContent = ok ? "Copied. Paste it into our chat." : "Select the text above and copy it.";
-    } else if (b.id === "rvShare") {
-      try { await navigator.share({ title: "Champion Scan review", text: txt }); msg.textContent = "Shared."; } catch (err) { msg.textContent = ""; }
-    } else if (b.id === "rvFile") {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
-      a.download = `setup-feedback-${S.market}-${new Date().toISOString().slice(0, 10)}.txt`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      msg.textContent = "If nothing downloads, use Copy instead.";
-    } else if (b.id === "rvSendClose") $("rvSend").hidden = true;
-  });
 
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
   function stockTable(d, rows, markCore, skipTheme, sectionAt, extra = [], tid = "st") {
@@ -2485,8 +1850,7 @@
     renderHeader(d);
     updateWlTab();
     if (S.view === "watch") renderWatch(d);
-    else if (S.view === "setups") renderSetups(d);
-    else if (S.view === "review") renderReview(S.data[S.market]);
+    else if (S.view === "scans") renderScans(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
@@ -2498,7 +1862,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "watch", "setups", "review"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -2744,7 +2108,7 @@
   // trading day of that week / month). Not used in Review Setups, which has its own date.
   S.rp = { day: null, pick: false, step: [1, 5, 10, 20].includes(+store.get("mp.rpStep")) ? +store.get("mp.rpStep") : 1 };
   let rawCache = null;     // { m, sym, k }: the last stock's full daily candles, so a step doesn't fetch again
-  const rpOn = () => S.rp.day != null && !S.rq;
+  const rpOn = () => S.rp.day != null;
   const dayIso = (t) => new Date(t * 86400000).toISOString().slice(0, 10);
   function rpEnds(raw, tf) {   // the last trading day of each daily / weekly / monthly candle
     if (tf === "d") return raw.t.slice();
@@ -2755,7 +2119,7 @@
   }
   function rpPaint() {
     const on = rpOn();
-    $("rpBar").hidden = !(on || (S.rp.pick && !S.rq));
+    $("rpBar").hidden = !(on || (S.rp.pick));
     $("mbar").querySelector("#rpBtn")?.classList.toggle("on", on || S.rp.pick);
     document.querySelector("#modal .mcharts").classList.toggle("rppick", S.rp.pick);
     const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
@@ -2772,7 +2136,7 @@
     $("rpStep").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.n === S.rp.step));
     $("rpPick").classList.toggle("on", S.rp.pick);
     const cd = curData();   // the as-of "what happened next" arrow has no meaning while replaying
-    $("nextArrow").hidden = on || !S.rq || !(S.asOf && cd && cd.past);   // Review Setups only; elsewhere the replay bar
+    $("nextArrow").hidden = true;
   }
   // RS on the chart follow the replay day too (his ask, 5 Dec 2026): that day's stock RS, theme / industry RS and
   // volume badge, from the history files. S.rpRs = { day, sym, d, s } once loaded; rsSrc() picks what to show.
@@ -2816,7 +2180,7 @@
     } catch (e) { if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) S.rpRs = null; }
   }
   function rpRedraw(mode) { if (S.chartStock) drawChart(S.market, S.chartStock, mode || true); rpPaint(); rpRs(); }
-  function rpStart() { if (S.rq) return; S.rp.pick = !S.rp.pick; rpPaint(); }
+  function rpStart() { S.rp.pick = !S.rp.pick; rpPaint(); }
   function rpSet(day) { S.rp.day = day; S.rp.pick = false; S.rp.off = false; rpRedraw("pick"); }
   function rpExit() {
     S.rp.day = null; S.rp.pick = false;
@@ -2900,7 +2264,7 @@
       if (to < n - 1 + 1 || to - prevRange.w > n - 1) to = n - 1 + 4;
       charts[0].timeScale().setVisibleLogicalRange({ from: to - prevRange.w, to });
     }
-    charts[0].subscribeClick((p) => { if (S.rp.pick && !S.rq && p && p.time != null) rpPickAt(p.time); });
+    charts[0].subscribeClick((p) => { if (S.rp.pick && p && p.time != null) rpPickAt(p.time); });
     setLegend(k.asIdx ?? k.c.length - 1);
     rpPaint();
     rpRs();
@@ -2912,8 +2276,7 @@
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
     else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
-    if (!S.rq) seenAdd(s.s);
-    vpPaint(d, s);
+    seenAdd(s.s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
@@ -2926,22 +2289,16 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t${S.rq ? "" : " srch"}" id="mSym" ${S.rq ? "" : `title="Click or press , to search another stock" tabindex="0"`}>${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     // Review Setups: the chart is shown blind (no name, theme, date or rating) until he taps ▾ (his ask, 4 Dec 2026)
-    $("modal").classList.toggle("rq", !!S.rq);
-    $("modal").classList.toggle("blind", !!S.rq && !S.rqShow);
-    $("unblind").addEventListener("click", (e) => {
-      e.stopPropagation(); S.rqShow = !S.rqShow;
-      $("modal").classList.toggle("blind", !S.rqShow); $("unblind").textContent = S.rqShow ? "▴" : "▾";
-    });
     $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
-    if (!S.rq) { const sy = $("mSym"); sy.addEventListener("click", (e) => { e.stopPropagation(); chartSearch(); }); sy.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); chartSearch(); } }); }
+    { const sy = $("mSym"); sy.addEventListener("click", (e) => { e.stopPropagation(); chartSearch(); }); sy.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); chartSearch(); } }); }
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
@@ -2972,11 +2329,11 @@
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
     const past = S.asOf && d && d.past;
     $("nextBtn").hidden = true;
-    $("nextArrow").hidden = !past || !S.rq;   // outside Review Setups a past date opens the chart in replay (below)
+    $("nextArrow").hidden = true;
     // A past page date opens the chart in replay at that day (his call, 5 Dec 2026): Shift + arrows step it,
     // the replay bar shows, and closing the chart ends it (the page keeps its date). S.rp.off: he left the
     // replay on this chart with ×, so it shows up to today until the chart closes.
-    if (!S.rq && past && S.rp.day == null && !S.rp.pick && !S.rp.off) S.rp.day = Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000);
+    if (past && S.rp.day == null && !S.rp.pick && !S.rp.off) S.rp.day = Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000);
     $("nextArrow").classList.toggle("on", S.showNext);
     $("nextArrow").textContent = S.showNext ? "‹" : "›";
     $("nextArrow").title = S.showNext ? "Hide what happened next" : "Show what happened next";
@@ -2986,7 +2343,6 @@
     drawChart(S.market, s);
   }
   function stepChart(dir) {
-    if (S.rq) { rqOpen(S.rq.i + dir); return; }
     const n = S.navList.length; if (n < 2 || !S.chartStock) return;
     S.navIdx = (S.navIdx + dir + n) % n;
     openChart(curData(), S.navList[S.navIdx]);
@@ -3010,7 +2366,7 @@
   // Feature A (his ask, 5 Dec 2026): click the symbol on a chart, type another one. In replay it opens as of
   // the replay day like any chart; a theme opens its list (as of the replay day in replay).
   function chartSearch() {
-    const sy = $("mSym"); if (!sy || S.rq) return;
+    const sy = $("mSym"); if (!sy) return;
     const sw = document.createElement("span"); sw.className = "csw";
     sw.innerHTML = `<input id="csIn" type="search" autocomplete="off" spellcheck="false" placeholder="Symbol or name" aria-label="Search another stock"><div class="gres" id="cres" hidden></div>`;
     sy.replaceWith(sw);
@@ -3121,10 +2477,6 @@
     S.chartStock = null;
     destroyCharts();
     $("chartIn").innerHTML = "";
-    if (S.rq) {           // leaving the Setup review: back to the date he was on
-      const prev = S.rq.prevAsOf; S.rq = null; $("rqInfo").hidden = true;
-      S.asOf = prev; S.showNext = false; render();
-    }
     // Closing the chart ends the replay, and lists opened from a replayed chart go back to the date they had
     // before (his call, 5 Dec 2026). Not when the chart closes to open such a list (keepReplay).
     if (!keepReplay && (S.rp.day != null || S.rp.pick || S.rp.off || "rpListPrev" in S)) {
@@ -3138,8 +2490,8 @@
     if (e.key === "Escape") { if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else hideResults(); return; }
     const typing = e.target.closest("input, textarea, select");
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
-    if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !S.rq) { e.preventDefault(); rpStart(); return; }
-    if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !S.rq) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
+    if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
+    if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
       e.preventDefault();

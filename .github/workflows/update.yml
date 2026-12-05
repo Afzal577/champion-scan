@@ -104,7 +104,6 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           mkdir -p _site/data
-          python pipeline/publish_examples.py _site/data/aex.enc.json
           cp site/index.html _site/
           cp -r site/vendor _site/vendor
           cp -r site/img _site/img
