@@ -266,8 +266,25 @@
   /* Review Setups: blind charts until he opens the details */
   .unblind { display: none; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 8px; width: 30px; height: 28px; padding: 0; font-size: 15px; font-weight: 700; line-height: 1; }
   #modal.rq .unblind { display: inline-block; }
-  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind):not(.ctf) { display: none !important; }
+  #modal.blind .mbar > :not(.mid), #modal.blind .mbar .mid > :not(.unblind):not(.ctf):not(.rpbtn) { display: none !important; }
   .mbar .ctf { margin-left: 8px; padding: 2px; vertical-align: 1px; }
+  /* Replay (his ask, 5 Dec 2026): pick a candle, every chart shows as of then; step one or more candles */
+  .mbar .rpbtn { margin-left: 6px; font: 600 11.5px Montserrat, system-ui, sans-serif; padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line, #D5E0EA); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; vertical-align: 1px; }
+  .mbar .rpbtn.on { background: #7A4B00; border-color: #7A4B00; color: #fff; }
+  .rpbar { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); bottom: 46px; max-width: calc(100% - 90px); width: max-content; box-shadow: 0 4px 14px rgba(18,43,69,.15);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: #FFF6DB; border: 1px solid #E3A008; color: #5A3A00; font-size: 12.5px; }
+  html.dark .rpbar { background: #3A2F10; border-color: #7A6020; color: #F0D79A; }
+  .rpbar b { font-weight: 700; white-space: nowrap; }
+  .rpbar button { font: 600 12px Montserrat, system-ui, sans-serif; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #E3A008; background: #fff; color: #5A3A00; cursor: pointer; }
+  html.dark .rpbar button { background: #241D0A; color: #F0D79A; border-color: #7A6020; }
+  .rpbar button.on { background: #7A4B00; color: #fff; border-color: #7A4B00; }
+  .rpbar button:disabled { opacity: .4; cursor: default; }
+  .rpbar .rpst { display: inline-flex; gap: 3px; align-items: center; }
+  .rpbar .rpst button { min-width: 30px; padding: 0 6px; }
+  .rpbar[hidden] { display: none; }
+  .rpbar .rphint { flex: 0 1 auto; }
+  .rpbar .rpx { margin-left: 4px; }
+  .mcharts.rppick .carea { cursor: crosshair; }
   .mbar .ctf button { padding: 1px 8px; font-size: 11.5px; }
   .wltoast { position: absolute; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: #122B45; color: #fff; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .2s; }
   .wltoast.show { opacity: .95; }
@@ -608,6 +625,11 @@
     .mbar .mleg { font-size: 10px !important; line-height: 1.3; }
     .wlbtn { font-size: 19px !important; padding: 0 9px !important; line-height: 30px; min-width: 38px; }
     .wlpick { padding: 0 8px; }
+    .mbar .mid { grid-column: 1 / -1; }               /* name, Details, D W M, Replay on their own row: no overlap */
+    .mbar .rpbtn .rpl, .rpbar .dk { display: none; }
+    .rpbar { left: 6px; right: 58px; transform: none; max-width: none; bottom: 30px; gap: 5px 6px; padding: 5px 6px; font-size: 12px; }
+    .rpbar button { min-height: 32px; padding: 0 8px; }
+    .rpbar .rpst button { min-width: 28px; padding: 0 4px; }
     .wlbtn .wlt { display: none; }
     .wlbtn.on { color: #D99A00; }
     .mhead .cls .phn { display: inline; color: var(--ink); font-weight: 600; }
@@ -776,6 +798,14 @@
     <div class="mhead" id="mhead"></div>
     <div class="mcharts">
       <div class="mbar" id="mbar"></div>
+      <div class="rpbar" id="rpBar" hidden>
+        <span class="rphint" id="rpTxt"></span>
+        <button type="button" id="rpBack" title="Back (Shift + ←)">◀<span class="dk"> Back</span></button>
+        <button type="button" id="rpFwd" title="Forward (Shift + →)"><span class="dk">Forward </span>▶</button>
+        <span class="rpst" id="rpStep" title="How many candles each step moves">Step <button type="button" data-n="1">1</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></span>
+        <button type="button" id="rpPick" title="Pick another candle (R)">Pick<span class="dk"> candle</span></button>
+        <button type="button" class="rpx" id="rpExit" title="Leave replay: charts show up to today">Exit<span class="dk"> replay</span></button>
+      </div>
       <div class="pane"><div class="carea" id="chartIn"></div></div>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
@@ -795,7 +825,7 @@
       </div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly</span>
+      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
@@ -2318,14 +2348,79 @@
     }
     return out;
   }
-  async function drawChart(m, s) {
+  // ---- Replay (his ask, 5 Dec 2026): like TradingView's Bar Replay. Pick a candle on a chart; every chart then
+  // shows as of that day (the lists stay on their own date) until Exit. Step one or more candles of the
+  // timeframe. S.rp.day = the cut, days since 1970 (a daily candle's day; weekly / monthly picks cut at the last
+  // trading day of that week / month). Not used in Review Setups, which has its own date.
+  S.rp = { day: null, pick: false, step: [1, 5, 10, 20].includes(+store.get("mp.rpStep")) ? +store.get("mp.rpStep") : 1 };
+  let rawCache = null;     // { m, sym, k }: the last stock's full daily candles, so a step doesn't fetch again
+  const rpOn = () => S.rp.day != null && !S.rq;
+  const dayIso = (t) => new Date(t * 86400000).toISOString().slice(0, 10);
+  function rpEnds(raw, tf) {   // the last trading day of each daily / weekly / monthly candle
+    if (tf === "d") return raw.t.slice();
+    const key = tf === "w" ? (t) => Math.floor((t + 3) / 7) : (t) => { const d = new Date(t * 86400000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+    const out = [];
+    for (let i = 0; i < raw.t.length; i++) if (i === raw.t.length - 1 || key(raw.t[i + 1]) !== key(raw.t[i])) out.push(raw.t[i]);
+    return out;
+  }
+  function rpPaint() {
+    const on = rpOn();
+    $("rpBar").hidden = !(on || (S.rp.pick && !S.rq));
+    $("mbar").querySelector("#rpBtn")?.classList.toggle("on", on || S.rp.pick);
+    document.querySelector("#modal .mcharts").classList.toggle("rppick", S.rp.pick);
+    const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
+    const ends = raw ? rpEnds(raw, S.tf) : [];
+    let i = -1; if (on) { i = ends.length - 1; while (i >= 0 && ends[i] > S.rp.day) i--; }
+    $("rpTxt").innerHTML = S.rp.pick ? `<b>Click a candle</b> to replay from it${on ? "" : " · Esc to cancel"}`
+      : `<b>Replay · ${esc(fmtDate(dayIso(S.rp.day)))}</b>${S.tf !== "d" ? ` · ${TFN[S.tf].toLowerCase()} candle so far` : ""}`;
+    $("rpBack").disabled = !on || i <= 0;
+    $("rpFwd").disabled = !on || i < 0 || i >= ends.length - 1;
+    $("rpStep").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.n === S.rp.step));
+    $("rpPick").classList.toggle("on", S.rp.pick);
+    const cd = curData();   // the as-of "what happened next" arrow has no meaning while replaying
+    $("nextArrow").hidden = on || !(S.asOf && cd && cd.past);
+  }
+  function rpRedraw() { if (S.chartStock) drawChart(S.market, S.chartStock, true); rpPaint(); }
+  function rpStart() { if (S.rq) return; S.rp.pick = !S.rp.pick; rpPaint(); }
+  function rpSet(day) { S.rp.day = day; S.rp.pick = false; rpRedraw(); }
+  function rpExit() { S.rp.day = null; S.rp.pick = false; rpRedraw(); }
+  function rpMove(dir) {
+    if (!rpOn() || !rawCache || !S.chartStock || rawCache.sym !== S.chartStock.s) return;
+    const ends = rpEnds(rawCache.k, S.tf);
+    let i = ends.length - 1; while (i >= 0 && ends[i] > S.rp.day) i--;
+    const j = Math.max(0, Math.min(ends.length - 1, (i < 0 ? 0 : i) + dir * S.rp.step));
+    if (ends[j] !== S.rp.day) { S.rp.day = ends[j]; rpRedraw(); }
+  }
+  function rpPickAt(time) {     // a clicked candle (seconds) -> its last trading day
+    const raw = rawCache && rawCache.k; if (!raw || !raw.t.length) return;
+    const t = Math.round(time / 86400), ends = rpEnds(raw, S.tf);
+    let day = ends.find((e) => e >= t);
+    if (day == null) day = ends[ends.length - 1];
+    if (S.tf !== "d") {        // a weekly / monthly candle: the last trading day inside it
+      const key = S.tf === "w" ? (x) => Math.floor((x + 3) / 7) : (x) => { const d = new Date(x * 86400000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+      if (key(day) !== key(t)) day = raw.t[0];   // an older stored candle from before the daily history
+    }
+    rpSet(Math.max(day, raw.t[0]));
+  }
+  $("rpBack").addEventListener("click", () => rpMove(-1));
+  $("rpFwd").addEventListener("click", () => rpMove(1));
+  $("rpPick").addEventListener("click", () => { S.rp.pick = !S.rp.pick; rpPaint(); });
+  $("rpExit").addEventListener("click", () => rpExit());
+  $("rpStep").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (!b) return; S.rp.step = +b.dataset.n; store.set("mp.rpStep", String(S.rp.step)); rpPaint(); });
+
+  async function drawChart(m, s, keepView) {
+    const prevRange = keepView && charts[0] && chartData ? (() => { const r = charts[0].timeScale().getVisibleLogicalRange(); return r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null; })() : null;
     destroyCharts();
     chartCur = (S.data[m] || {}).currency || "USD";
     $("chartLegend").innerHTML = "";
     $("chartIn").innerHTML = `<div class="empty">Loading chart…</div>`;
     let k;
     try {
-      [k] = await Promise.all([loadCandles(m, s.s), loadLib()]);
+      let raw;
+      if (rawCache && rawCache.m === m && rawCache.sym === s.s) { raw = rawCache.k; await loadLib(); }
+      else { [raw] = await Promise.all([loadCandles(m, s.s), loadLib()]); rawCache = { m, sym: s.s, k: raw }; }
+      k = Object.assign({}, raw);
+      for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = raw[f].slice();
     } catch (e) {
       if (S.chartStock !== s) return;
       $("chartIn").innerHTML = `<div class="empty">${e.message === "nochart" || e.message === "nocharts"
@@ -2334,10 +2429,11 @@
     }
     if (S.chartStock !== s) return;
     const d = curData();
-    const lim = S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
-    if (lim != null && !S.showNext) {   // cut the daily candles at the as-of day, then build the timeframe's candles
+    const rp = rpOn();
+    const lim = rp ? S.rp.day : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
+    if (lim != null && (rp || !S.showNext)) {   // cut the daily candles at the as-of day, then build the timeframe's candles
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
-      if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
+      if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(rp ? dayIso(lim) : d.asOf))}.</div>`; rpPaint(); return; }
       for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = k[f].slice(0, i + 1);
     }
     const zd = zoomBars(k);   // weekly / monthly open with as many candles as the daily chart (his ask, 4 Dec 2026)
@@ -2348,7 +2444,7 @@
     k.sma20 = smaArr(k.c, 20);
     k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
     k.asIdx = null;
-    if (lim != null && S.showNext) {
+    if (lim != null && S.showNext && !rp) {
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
       if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
       k.asIdx = i;
@@ -2356,7 +2452,12 @@
     chartData = k;
     $("chartIn").innerHTML = "";
     charts = [makeChart($("chartIn"), k, zoomBars(k))];
+    if (prevRange) {   // a replay step keeps his zoom: same width, same room on the right
+      const n = k.c.length; charts[0].timeScale().setVisibleLogicalRange({ from: n - 1 + 4 - prevRange.gap - prevRange.w, to: n - 1 + 4 - prevRange.gap });
+    }
+    charts[0].subscribeClick((p) => { if (S.rp.pick && !S.rq && p && p.time != null) rpPickAt(p.time); });
     setLegend(k.asIdx ?? k.c.length - 1);
+    rpPaint();
   }
 
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
@@ -2379,7 +2480,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
@@ -2393,6 +2494,7 @@
       $("modal").classList.toggle("blind", !S.rqShow); $("unblind").textContent = S.rqShow ? "▴" : "▾";
     });
     $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
+    $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
@@ -2523,7 +2625,10 @@
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
     const open = $("modal").classList.contains("open");
-    if (e.key === "Escape") { if (open) closeChart(); else hideResults(); return; }
+    if (e.key === "Escape") { if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else hideResults(); return; }
+    const typing = e.target.closest("input, textarea, select");
+    if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
+    if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !S.rq) { e.preventDefault(); rpStart(); return; }
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
       e.preventDefault();
