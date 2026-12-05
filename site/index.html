@@ -1013,6 +1013,13 @@
     return (s.th || []).map(([ti, lv]) => ({ t: d.themes[ti], core: lv >= 2 })).filter((x) => x.t)
       .sort((a, b) => (b.core - a.core) || a.t.name.localeCompare(b.t.name));
   }
+  // Stock names in lists: at most three words, without share-class wording (his ask, 5 Dec 2026); the full name is the tooltip
+  function shortName(n) {
+    let x = String(n || "").replace(/\s*-?\s*\b(Class [A-Z]\b.*|Common Stock.*|Ordinary Shares?.*|American Depositary.*|ADR\b.*|Units?\b.*|Warrants?\b.*)$/i, "")
+      .replace(/[,\s]+(Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|Plc|N\.?V|S\.?A|AG|SE|L\.?P|LLC|Holdings?|Group)\.?$/i, "").replace(/[,\s]+$/, "");
+    const w = x.split(/\s+/).filter(Boolean);
+    return (w.length ? w : String(n || "").split(/\s+/)).slice(0, 3).join(" ").replace(/,$/, "");
+  }
   function tagsHtml(d, s, max = 3, skip = null) {
     const ts = stockThemes(d, s).filter((x) => x.t.id !== skip); if (!ts.length) return "";
     const shown = ts.slice(0, max).map((x) => `<span class="tag ${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("");
@@ -1491,7 +1498,7 @@
     const SEEN = seenSet();
     const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
       <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
-        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm">${esc(s.n)}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
+        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm" title="${esc(s.n)}">${esc(shortName(s.n))}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
         <td class="vcol">${num(s.v, 0)}</td>
         ${visWin().map(([k]) => rsTd(s[k])).join("")}
@@ -1626,7 +1633,7 @@
     card.after(grid); grid.after(tail);
     const SEEN = seenSet();
     const one = (s) => `<div class="cvcard${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm">${esc(s.n || "")}</span><span class="cvrs">${chartRsHtml(s)}</span></div>
+      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cvrs">${chartRsHtml(s)}</span></div>
       <div class="cvc"><div class="cvmsg">Loading…</div></div></div>`;
     cvIO = new IntersectionObserver((ents) => {
       for (const en of ents) {
