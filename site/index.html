@@ -2462,9 +2462,9 @@
       paintRs();
     } catch (e) { if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) S.rpRs = null; }
   }
-  function rpRedraw() { if (S.chartStock) drawChart(S.market, S.chartStock, true); rpPaint(); rpRs(); }
+  function rpRedraw(mode) { if (S.chartStock) drawChart(S.market, S.chartStock, mode || true); rpPaint(); rpRs(); }
   function rpStart() { if (S.rq) return; S.rp.pick = !S.rp.pick; rpPaint(); }
-  function rpSet(day) { S.rp.day = day; S.rp.pick = false; S.rp.off = false; rpRedraw(); }
+  function rpSet(day) { S.rp.day = day; S.rp.pick = false; S.rp.off = false; rpRedraw("pick"); }
   function rpExit() {
     S.rp.day = null; S.rp.pick = false;
     const cd = curData(); if (S.asOf && cd && cd.past) S.rp.off = true;   // on a past page date: the chart goes to today
@@ -2540,8 +2540,12 @@
     chartData = k;
     $("chartIn").innerHTML = "";
     charts = [makeChart($("chartIn"), k, zoomBars(k))];
-    if (prevRange) {   // a replay step keeps his zoom: same width, same room on the right
-      const n = k.c.length; charts[0].timeScale().setVisibleLogicalRange({ from: n - 1 + 4 - prevRange.gap - prevRange.w, to: n - 1 + 4 - prevRange.gap });
+    if (prevRange) {   // replay keeps his zoom (same width). A pick puts the picked candle at the right edge
+      // (his report, 5 Dec 2026: it opened far left); a step keeps his place unless the last candle would be out of view.
+      const n = k.c.length;
+      let to = keepView === "pick" ? n - 1 + 4 : n - 1 + 4 - prevRange.gap;
+      if (to < n - 1 + 1 || to - prevRange.w > n - 1) to = n - 1 + 4;
+      charts[0].timeScale().setVisibleLogicalRange({ from: to - prevRange.w, to });
     }
     charts[0].subscribeClick((p) => { if (S.rp.pick && !S.rq && p && p.time != null) rpPickAt(p.time); });
     setLegend(k.asIdx ?? k.c.length - 1);
