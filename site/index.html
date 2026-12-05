@@ -228,6 +228,11 @@
   .mbar .mleg { grid-column: 1 / -1; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .mbar .t { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
+  .mbar .t.srch { cursor: text; border-bottom: 1px dashed transparent; }
+  .mbar .t.srch:hover { border-bottom-color: var(--mute); }
+  .mbar .csw { position: relative; display: inline-block; }
+  .mbar .csw input { font: 700 16px Montserrat, system-ui, sans-serif; width: 190px; padding: 4px 8px; border: 1px solid var(--blue, #0C86D0); border-radius: 8px; background: var(--card); color: var(--ink); text-transform: uppercase; }
+  .mbar .csw .gres { left: 0; right: auto; width: min(360px, 80vw); top: calc(100% + 4px); }
   .mbar .n { font-size: 14px; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mbar .mrs { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--mute); font-weight: 600; }
   .mbar .mrs .ml { margin-left: 4px; }
@@ -2519,7 +2524,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t${S.rq ? "" : " srch"}" id="mSym" ${S.rq ? "" : `title="Click to search another stock" tabindex="0"`}>${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
@@ -2534,6 +2539,7 @@
     });
     $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
+    if (!S.rq) { const sy = $("mSym"); sy.addEventListener("click", (e) => { e.stopPropagation(); chartSearch(); }); sy.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); chartSearch(); } }); }
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
@@ -2555,7 +2561,7 @@
     $("mhead").querySelector(".wlbtn").addEventListener("click", (e) => { const w = wlsLoad(); const added = toggleStar(e.currentTarget.dataset.wl, w.add); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`); });
     $("mhead").querySelector(".wlpick").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wlpick); });
     $("mhead").querySelectorAll("a[data-gview]").forEach((a) => a.addEventListener("click", (e) => {
-      e.preventDefault(); closeChart(); go({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
+      e.preventDefault(); goFromChart({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
     }));
     $("mprev").addEventListener("click", () => stepChart(-1));
     $("fpos").textContent = n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : "";
@@ -2581,8 +2587,55 @@
   }
   $("mtags").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-t]"); if (!b) return;
-    closeChart(); go({ view: "themes", group: b.dataset.t, q: "" });
+    goFromChart({ view: "themes", group: b.dataset.t, q: "" });
   });
+  // From a chart to a theme / sector / industry list. In replay the list opens as of the replay day (his ask,
+  // 5 Dec 2026); the replay itself stays on for the charts opened from there.
+  function goFromChart(change) {
+    const rp = rpOn() ? dayIso(S.rp.day) : null;
+    closeChart();
+    if (rp) {
+      const today = S.data[S.market];
+      Object.assign(change, { asOf: today && today.hist && rp >= today.hist.to ? null : rp, showNext: false, shown: 200 });
+    }
+    go(change);
+  }
+  // Feature A (his ask, 5 Dec 2026): click the symbol on a chart, type another one. In replay it opens as of
+  // the replay day like any chart; a theme opens its list (as of the replay day in replay).
+  function chartSearch() {
+    const sy = $("mSym"); if (!sy || S.rq) return;
+    const sw = document.createElement("span"); sw.className = "csw";
+    sw.innerHTML = `<input id="csIn" type="search" autocomplete="off" spellcheck="false" placeholder="Symbol or name" aria-label="Search another stock"><div class="gres" id="cres" hidden></div>`;
+    sy.replaceWith(sw);
+    const inp = $("csIn"), box = $("cres");
+    let res = [], sel = 0;
+    const paint = () => {
+      if (!inp.value.trim()) { box.hidden = true; return; }
+      box.innerHTML = res.length ? res.map((x, i) => x.theme
+        ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.theme.name)}</span></button>`
+        : `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="sym">${esc(x.s)}</span><span class="nm2">${esc(x.n)}</span>${rsCell(x.r3)}</button>`).join("")
+        : `<button disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>`;
+      box.hidden = false;
+    };
+    const done = () => { if (S.chartStock) openChart(curData(), S.chartStock); };   // back to the symbol
+    const pick = (i) => {
+      const x = res[i]; if (!x) return;
+      if (x.theme) { goFromChart({ view: "themes", group: x.theme.id, q: "" }); return; }
+      const dd = curData();
+      openChart(dd, x, [x, ...related(dd, x).map((r) => r.o)]);   // previous / next walks the related stocks
+    };
+    inp.addEventListener("input", () => { res = searchStocks(inp.value); sel = 0; paint(); });
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();   // typing must not switch charts, timeframes or replay
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, res.length - 1); paint(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); paint(); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(sel); }
+      else if (e.key === "Escape") { e.preventDefault(); done(); }
+    });
+    inp.addEventListener("blur", () => setTimeout(() => { if ($("csIn") === inp) done(); }, 150));
+    box.addEventListener("mousedown", (e) => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); pick(Number(b.dataset.i)); } });
+    inp.focus();
+  }
   $("mrel").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-s]"); if (!b) return;
     const d = curData(); const o = d.stocks.find((x) => x.s === b.dataset.s);
