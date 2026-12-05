@@ -73,7 +73,7 @@ MARKETS = {
         "value_unit": "$M",
         "min_price": 10.0,      # ignore stocks below NT$10
         "min_value": 0.3,       # ignore stocks trading under $0.3M a day (50-day avg)
-        "group_min_value": 5,   # only stocks trading $5M+ a day show and count toward groups (~400 stocks, Dec 2026)
+        "group_min_value": 5,   # only stocks trading $5M+ a day count toward groups (all rated stocks show, 5 Dec 2026)
         "boards": True,         # keep only TWSE / TPEx listed stocks (drops the emerging board)
     },
 }
@@ -429,8 +429,11 @@ def compute(stocks, prices, cfg):
     # RS is ranked against every rated stock; only stocks at or above the group floor are shown
     ranked = len(rows)
     RATED[0] = ranked
-    rows = [r for r in rows if r["v"] >= cfg["group_min_value"]]
-    log(f"Rated {ranked} stocks (after price / liquidity filters), {len(rows)} shown at {cfg['group_min_value']}+ a day; latest bar {latest}")
+    # Every rated stock is shown (his call, 5 Dec 2026: RGTI Nov 2024 and MAHABANK Oct 2022 were under the
+    # list floor just before their big moves). The floor (group_min_value) now only decides which stocks
+    # count toward group RS and breadth; the page marks the others.
+    log(f"Rated {ranked} stocks (after price / liquidity filters), all shown; {sum(1 for r in rows if r['v'] >= cfg['group_min_value'])} "
+        f"at {cfg['group_min_value']}+ a day count toward groups; latest bar {latest}")
     # Is the latest day complete? Its volume vs each stock's median of the 20 days before (a partial day reads low)
     ratios = [float(p["volume"][-1]) / float(np.median(p["volume"][-21:-1]))
               for p in prices.values() if p["dates"][-1] == latest and len(p["volume"]) > 21 and np.median(p["volume"][-21:-1]) > 0]
@@ -492,10 +495,8 @@ def compute_history(prices, cfg, start=HIST_START):
     snaps = []
     for t in range(T):
         rated = ~np.isnan(V[t])
-        shown = np.flatnonzero(rated & (V[t] >= cfg["group_min_value"]))
-        # rated but under the list floor that day: RS kept only for charts in replay (his ask, 5 Dec 2026:
-        # FILATEX on 3 Jul 2026 traded under 10 Cr a day, so its chart had no RS)
-        ri = np.flatnonzero(rated & (V[t] < cfg["group_min_value"]))
+        shown = np.flatnonzero(rated)   # every rated stock (his call, 5 Dec 2026); groups use the floor on the page
+        ri = np.array([], int)          # rated but not shown: none since every rated stock shows (kept for the format)
         snaps.append({"n": int(rated.sum()), "i": shown, "a": RS["r3"][t, shown], "b": RS["r6"][t, shown],
                       "c": RS["r12"][t, shown], "w": RS["r5"][t, shown], "m": RS["r21"][t, shown], "v": np.round(V[t, shown], 1),
                       "ri": ri, "rr": np.stack([RS[k][t, ri] for k in ("r3", "r6", "r12", "r5", "r21")], 1)})
