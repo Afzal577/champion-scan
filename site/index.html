@@ -13,6 +13,7 @@
   /* Champions Club Design System tokens */
   :root {
     --bg: #FFFFFF; --tint: #F2F9FE; --tint2: #E2F2FD;
+    --sec-bg: #E7EDF3; --ind-ink: #45607A; --chip: #F1F4F7; --chip-line: #E1E7ED; --cnt-bg: #122B45; --cnt-ink: #FFFFFF;
     --blue: #1DA1F2; --blue-d: #0C86D0; --blue-l: #BFE3FB;
     --ink: #122B45; --body: #3E4B58; --mute: #6E7C8A; --line: #E3EBF2;
     --up: #0C8F69; --down: #D64550; --chart-red: #C9363E; --warn: #C98309; --ma: #F08A24;
@@ -23,6 +24,7 @@
   }
   html.dark {
     --bg: #0B1726; --tint: #12233A; --tint2: #173050; --blue-l: #24507A; --blue-d: #5CC0FF;
+    --sec-bg: #172A40; --ind-ink: #9FB2C5; --chip: #15263A; --chip-line: #24384F; --cnt-bg: #1DA1F2; --cnt-ink: #0B1726;
     --ink: #F2F7FB; --body: #C9D4DF; --mute: #8396A8; --line: #1E3248;
     --card: #0F1F33; --hover: #13263D; --shadow: 0 1px 3px rgba(0,0,0,.3);
     --hp: 46,204,140; --hn: 255,99,99; --hboost: .07;
@@ -92,7 +94,7 @@
   th { text-align: right; font-size: 12px; color: var(--mute); font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--line);
     white-space: nowrap; user-select: none; cursor: pointer; background: var(--tint); }
   th:first-child, td:first-child { text-align: left; }
-  th.sorted { color: var(--blue-d); }
+  th.sorted { color: var(--ink); }
   th .arr { display: inline-block; width: 12px; }
   td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--body); }
   tr:last-child td { border-bottom: 0; }
@@ -101,12 +103,12 @@
   .gname { font-weight: 600; color: var(--ink); }
   .gsec { display: block; font-size: 11px; color: var(--mute); margin-bottom: 1px; }
   .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 7px; font-weight: 600; }
-  .sym { font-weight: 700; color: var(--blue-d); font-size: 13px; }
+  .sym { font-weight: 700; color: var(--ink); font-size: 13px; }
   .nm { display: block; color: var(--mute); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
   .tags { display: block; margin-top: 3px; white-space: normal; max-width: 300px; }
   :is(#st,#st2) th, :is(#st,#st2) td, #gt th, #gt td { padding-left: 12px; padding-right: 12px; }
-  .tag { display: inline-block; font-size: 10.5px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 6px; margin: 0 4px 2px 0; font-weight: 600; }
-  .tag.core { background: var(--tint2); }
+  .tag { display: inline-block; font-size: 10.5px; color: var(--ind-ink); background: var(--chip); border: 1px solid var(--chip-line); border-radius: 8px; padding: 0 6px; margin: 0 4px 2px 0; font-weight: 600; }
+  .tag.core { background: var(--tint2); border-color: var(--blue-l); color: var(--blue-d); }
 
   .rs { display: inline-block; min-width: 40px; text-align: center; padding: 2px 7px; border-radius: 8px; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
   .rs.hi { background: rgba(12,143,105,.16); color: #0A6E51; }
@@ -126,7 +128,7 @@
   .card { box-shadow: var(--shadow); border-radius: 14px; }
   #view > .toolbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
   :is(#st,#st2) th, #gt th { background: var(--card); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); padding-top: 12px; padding-bottom: 12px; }
-  :is(#st,#st2) th.sorted, #gt th.sorted { color: var(--blue-d); }
+  :is(#st,#st2) th.sorted, #gt th.sorted { color: var(--ink); }
   :is(#st,#st2) td, #gt td { padding-top: 9px; padding-bottom: 9px; }
   tbody tr:hover { background: none; }
   tbody tr:hover td:not(.hc) { background: var(--hover); }
@@ -335,7 +337,7 @@
   .tag[data-t]:hover { border-color: var(--blue); }
   .empty { padding: 40px; text-align: center; color: var(--mute); }
   tr.illiq td { opacity: .55; }
-  tr.sect td { background: var(--tint); color: var(--blue-d); font-weight: 700; font-size: 12px; padding-top: 7px; padding-bottom: 7px; text-align: left; }
+  tr.sect td { background: var(--sec-bg); color: var(--ink); box-shadow: inset 4px 0 0 var(--blue); font-weight: 700; font-size: 12px; padding-top: 7px; padding-bottom: 7px; text-align: left; }
   .cnt.thin { color: var(--mute); }
   .vsb { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; border-radius: 6px; padding: 0 5px; vertical-align: 1px; white-space: nowrap; color: #2747B8; background: rgba(39,71,184,.11); }
   .vsb.v2 { color: #fff; background: #2747B8; }
@@ -430,14 +432,16 @@
   .msrlab span { opacity: .85; font-weight: 500; margin-left: 4px; }   /* same shape at every "per row" (his ask, 5 Dec 2026) */
   .cvmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 13px; }
   .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
-  .cvsect.lv1 { font-size: 16px; padding: 18px 2px 4px; border-bottom: 2px solid var(--blue-l); color: var(--ink); }
-  .cvsect.lv2 { font-size: 13px; color: var(--blue-d); padding: 4px 2px 2px; border-bottom: 1px dashed var(--line); }
+  .cvsect.lv1 { font-size: 15px; margin-top: 12px; padding: 9px 12px; border: 0; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); color: var(--ink); }
+  .cvsect.lv2 { font-size: 13px; color: var(--ind-ink); font-weight: 600; padding: 2px 12px 4px; border-bottom: 1px solid var(--line); }
   .scnt { display: inline-block; margin-left: 8px; min-width: 20px; padding: 0 7px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--mute); font-size: 11px; font-weight: 600; text-align: center; vertical-align: 1px; }
-  tr.sect.lv1 td { background: var(--tint2); color: var(--ink); font-size: 13.5px; letter-spacing: .01em; padding-top: 11px; padding-bottom: 9px; border-top: 10px solid var(--bg); }
-  tr.sect.lv2 td { background: var(--tint); color: var(--blue-d); font-size: 12px; font-weight: 600; padding-left: 26px !important; }
+  .cvsect.lv1 .scnt, tr.sect.lv1 .scnt { background: var(--cnt-bg); border-color: var(--cnt-bg); color: var(--cnt-ink); }
+  .cvsect.lv2 .scnt, tr.sect.lv2 .scnt { background: var(--chip); border-color: var(--chip); color: var(--ind-ink); }
+  tr.sect.lv1 td { background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); color: var(--ink); font-size: 13.5px; letter-spacing: .01em; padding-top: 11px; padding-bottom: 9px; border-top: 10px solid var(--bg); }
+  tr.sect.lv2 td { background: var(--card); box-shadow: none; color: var(--ind-ink); font-size: 12px; font-weight: 600; padding-left: 26px !important; border-bottom: 1px solid var(--line); }
   tr.sect:first-child.lv1 td { border-top: 0; }
   tr.sect.lv1, .cvsect.lv1 { cursor: pointer; user-select: none; }
-  tr.sect.lv1 td::before, .cvsect.lv1::before { content: "▾"; display: inline-block; width: 16px; color: var(--mute); transition: transform .15s; }
+  tr.sect.lv1 td::before, .cvsect.lv1::before { content: "▾"; display: inline-block; width: 16px; color: var(--blue-d); transition: transform .15s; }
   tr.sect.lv1.coll td::before, .cvsect.lv1.coll::before { transform: rotate(-90deg); }
   .cvmeta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 0 10px 6px; font-size: 12px; color: var(--mute); }
   .cvmeta b { color: var(--ink); font-weight: 700; }
