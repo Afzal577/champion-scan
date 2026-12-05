@@ -2593,8 +2593,9 @@
   // 5 Dec 2026); the replay itself stays on for the charts opened from there.
   function goFromChart(change) {
     const rp = rpOn() ? dayIso(S.rp.day) : null;
-    closeChart();
+    closeChart(false, true);
     if (rp) {
+      if (!("rpListPrev" in S)) S.rpListPrev = S.asOf;   // the lists' own date, restored when the chart closes
       const today = S.data[S.market];
       Object.assign(change, { asOf: today && today.hist && rp >= today.hist.to ? null : rp, showNext: false, shown: 200 });
     }
@@ -2702,7 +2703,7 @@
     }
   });
   document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; });
-  function closeChart(silent) {
+  function closeChart(silent, keepReplay) {
     if (!$("modal").classList.contains("open")) return;
     $("modal").classList.remove("open");
     document.body.style.overflow = "";
@@ -2712,6 +2713,12 @@
     if (S.rq) {           // leaving the Setup review: back to the date he was on
       const prev = S.rq.prevAsOf; S.rq = null; $("rqInfo").hidden = true;
       S.asOf = prev; S.showNext = false; render();
+    }
+    // Closing the chart ends the replay, and lists opened from a replayed chart go back to the date they had
+    // before (his call, 5 Dec 2026). Not when the chart closes to open such a list (keepReplay).
+    if (!keepReplay && (S.rp.day != null || S.rp.pick || "rpListPrev" in S)) {
+      S.rp.day = null; S.rp.pick = false; S.rpRs = null;
+      if ("rpListPrev" in S) { S.asOf = S.rpListPrev; delete S.rpListPrev; S.showNext = false; S.shown = 200; if (!silent) render(); }
     }
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
