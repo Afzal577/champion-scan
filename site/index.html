@@ -396,6 +396,20 @@
   body.cvwide .card.narrow, body.cvwide #view > .toolbar { max-width: none; }
   .scanrule { max-width: 920px; margin: 10px auto 0; font-size: 13px; color: var(--body); line-height: 1.5; }
   body.cvwide .scanrule { max-width: none; }
+  .mabtn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+  .mabtn:hover { text-decoration: underline; }
+  .maph { display: none; }
+  #maBtn { font-size: 12.5px; color: var(--mute); margin-right: 2px; }
+  #cvMa { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+  .mamenu { position: fixed; z-index: 80; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); font-size: 13px; }
+  .mamenu[hidden] { display: none; }
+  .malb { font-weight: 700; margin-bottom: 6px; }
+  .marow { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .marow input[type=number] { width: 64px; padding: 4px 6px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .marow input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .mal { color: var(--mute); font-size: 12px; }
+  @media (pointer: coarse) { .marow input[type=number] { font-size: 16px; } }
+  .manote { margin-top: 6px; font-size: 11.5px; color: var(--mute); max-width: 230px; }
   .cvopt { display: inline-flex; align-items: center; gap: 6px; }
   .cvopt .lbl { font-size: 12px; color: var(--mute); }
   .cvcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); }
@@ -505,6 +519,7 @@
     header.top .title b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
     .mlabel { flex: 0 0 auto; }
     .mlabel { display: inline-block; font-size: 11px; font-weight: 700; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 999px; padding: 1px 8px; }
+    #mktSeg, .meta, .themebtn, .asof, #rsPick { display: none !important; }
     .rspick button { padding: 4px 9px; }
     :is(#st,#st2).w4 td.hc .rs, #gt.w4 td.hc .rs { min-width: 40px; font-size: 12.5px; }
     :is(#st,#st2).w5 td.hc .rs, #gt.w5 td.hc .rs { min-width: 36px; font-size: 12px; }
@@ -622,6 +637,7 @@
     .mnav { top: 8px !important; right: 10px !important; }
     #mprev, #mnext, .mnav .pos { display: none !important; }
     .mfoot .note { display: none; }
+    #maBtn .malegend { display: none; } #maBtn .maph { display: inline; } #maBtn { font-size: 12.5px; color: var(--blue-d); font-weight: 600; white-space: nowrap; }
     .nextbtn { padding: 8px 12px; } .nextbtn .dk3 { display: none; } .nextbtn .ph3 { display: inline; }
     .mfnav { display: flex; align-items: center; gap: 10px; }
     .mfnav button { width: 52px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--blue-d); font-size: 22px; line-height: 1; }
@@ -741,7 +757,7 @@
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · , search</span>
+      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note"> · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · , search</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
@@ -1527,6 +1543,7 @@
   S.cvc = ["0", "1", "2", "3", "4"].includes(store.get("mp.cvc")) ? store.get("mp.cvc") : "0";
   const cvBtn = () => `<div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">☰ List</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">▦ Charts</button></div>` +
     (S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="How much history each chart shows">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
+      <button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button>
       <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "");
   const cvBars = (k) => {   // candles in the zoom span, counted back from the last candle
     const e = k.t.length - 1; if (e < 0) return 0;
@@ -1982,6 +1999,64 @@
     return e - i + 1;
   };
   const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30, SMA20_COLOR = "#E9B200";
+  // Moving averages (his ask, 5 Dec 2026): up to four SMAs, each with its length, colour and on / off; the same
+  // lines on every chart, each calculated on that chart's timeframe. Saved in this browser.
+  const MA_DEF = [{ n: 20, c: SMA20_COLOR, on: true }, { n: 30, c: SMA_COLOR, on: true }, { n: 50, c: "#1565C0", on: false }, { n: 150, c: "#7B1FA2", on: false }];
+  S.mas = (() => {
+    try {
+      const v = JSON.parse(store.get("mp.mas") || "null");
+      if (Array.isArray(v) && v.length === 4) return v.map((x, i) => ({ n: Math.min(400, Math.max(2, Math.round(+x.n) || MA_DEF[i].n)), c: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : MA_DEF[i].c, on: !!x.on }));
+    } catch (e) {}
+    return MA_DEF.map((x) => ({ ...x }));
+  })();
+  const maLegend = () => S.mas.filter((m) => m.on).map((m) => `<span style="color:${m.c};font-weight:700">━</span> SMA ${m.n}`).join(" ") || "No moving averages";
+  function maMenu(anchor) {
+    let mm = $("maMenu");
+    if (!mm) {
+      mm = document.createElement("div"); mm.id = "maMenu"; mm.className = "mamenu"; mm.hidden = true;
+      document.body.appendChild(mm);
+      mm.addEventListener("click", (e) => e.stopPropagation());
+      mm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") mm.hidden = true; });
+      mm.addEventListener("change", (e) => {
+        const row = e.target.closest("[data-i]"); if (!row) return;
+        const m = S.mas[+row.dataset.i];
+        if (e.target.type === "checkbox") m.on = e.target.checked;
+        else if (e.target.type === "color") m.c = e.target.value;
+        else { const n = Math.round(+e.target.value); if (n >= 2 && n <= 400) m.n = n; e.target.value = m.n; }
+        maApply();
+      });
+      mm.addEventListener("input", (e) => { if (e.target.type === "color") { S.mas[+e.target.closest("[data-i]").dataset.i].c = e.target.value; maApply(); } });
+      document.addEventListener("click", () => { mm.hidden = true; });
+    }
+    mm.innerHTML = `<div class="malb">Moving averages (SMA)</div>` + S.mas.map((m, i) => `<label class="marow" data-i="${i}">
+      <input type="checkbox" ${m.on ? "checked" : ""} aria-label="Show SMA ${i + 1}">
+      <span class="mal">Length</span><input type="number" min="2" max="400" step="1" value="${m.n}" aria-label="Length of SMA ${i + 1}">
+      <input type="color" value="${m.c}" aria-label="Colour of SMA ${i + 1}"></label>`).join("") +
+      `<div class="manote">Each line is worked out on the chart's own candles: daily, weekly or monthly.</div>`;
+    const r = anchor.getBoundingClientRect();
+    mm.hidden = false;
+    const w = mm.offsetWidth, h = mm.offsetHeight;
+    mm.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px";
+    mm.style.top = (r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(innerHeight - h - 8, r.bottom + 6)) + "px";
+  }
+  let maTimer = 0;
+  function maApply() {
+    store.set("mp.mas", JSON.stringify(S.mas));
+    document.querySelectorAll(".malegend").forEach((el) => { el.innerHTML = maLegend(); });
+    clearTimeout(maTimer);
+    maTimer = setTimeout(() => {
+      if ($("modal").classList.contains("open") && S.chartStock) drawChart(S.market, S.chartStock, true);
+      if ($("cvGrid")) render();
+    }, 250);
+  }
+  document.querySelectorAll(".malegend").forEach((el) => { el.innerHTML = maLegend(); });
+  document.addEventListener("click", (e) => {   // the ✎ next to the moving averages, on the chart and in chart view
+    const b = e.target.closest(".mabtn"); if (!b) return;
+    e.stopPropagation();
+    const mm = $("maMenu");
+    if (mm && !mm.hidden && mm.dataset.for === b.id) { mm.hidden = true; return; }
+    maMenu(b); $("maMenu").dataset.for = b.id;
+  }, true);
   let libReady = null;
   function loadLib() {
     if (!libReady) libReady = new Promise((resolve, reject) => {
@@ -2075,9 +2150,12 @@
     const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
-    if (opt.sma20 !== false) ch.addLineSeries({ color: SMA20_COLOR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(k.sma20.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
-    const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-    line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+    for (const ma of S.mas) {   // his moving averages: SMA on this chart's own candles (daily / weekly / monthly)
+      if (!ma.on) continue;
+      const vals = smaArr(k.c, ma.n);
+      ch.addLineSeries({ color: ma.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })
+        .setData(vals.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+    }
     const n = k.c.length;
     if (k.asIdx != null) {   // "what happened next": the as-of day sits about two-thirds across, marked
       const to = Math.min(n - 1, k.asIdx + Math.round(bars * 0.35));
