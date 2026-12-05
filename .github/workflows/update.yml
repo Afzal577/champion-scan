@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: [".github/run-request.json"]   # commit this file to start a run without the Actions page
+  schedule:
+    - cron: "0 20 5 12 *"   # one-off: the overnight descriptions + emerging back-test run, 00:00 Dubai 6 Dec 2026 (remove after)
   workflow_dispatch:
     inputs:
       market:
@@ -69,6 +71,11 @@ jobs:
             emt=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('emerging') else 0)")
             echo "emerging=$emt" >> "$GITHUB_OUTPUT"
             echo "eval=$ev" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 20 5 12 *" ]; then
+            m="in us"; pm=60
+            echo "end=2026-12-04" >> "$GITHUB_OUTPUT"
+            echo "desc=90" >> "$GITHUB_OUTPUT"
+            echo "emerging=1" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "47 10 * * 1-5" ] || [ "${{ github.event.schedule }}" = "47 11 * * 1-5" ]; then
             m=in; pm=60
           else
