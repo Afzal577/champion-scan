@@ -1468,19 +1468,24 @@
   const SCANS = [{ id: "breakout", name: "Breakout", key: "bo",
     rule: "Volume today above 1.5× its 5, 20 or 100-day average · today's true range above 1.5× its 5, 20 or 100-day average · close up on the day · close above the 150-day SMA" }];
   S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
+  S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)
   function renderScans(d) {
     const sc = SCANS.find((x) => x.id === S.scan) || SCANS[0];
     const live = !(d && d.past) || d.hasK;
-    const rows = live ? sortBy(d.stocks.filter((s) => s[sc.key]), S.sSort) : [];
+    if (!valSteps(d).includes(S.scVal)) S.scVal = 0;
+    const rows = live ? sortBy(d.stocks.filter((s) => s[sc.key] && (s.v ?? 0) >= S.scVal), S.sSort) : [];
+    const vu = esc(d.valueUnit);
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${sc.name} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+      <div class="toolbar" data-sum="${esc(`${sc.name} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
         <div class="seg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x === sc ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
+        <span class="lbl">Avg Vol ≥</span>
+        <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} on ${esc(fmtDate(d.asOf))}` : "This date isn't in the scan history yet"}</span>
         ${cvBtn()}${copyBtn(rows.length)}
       </div>
-      <p class="scanrule"><b>${esc(sc.name)}:</b> ${esc(sc.rule)}. Daily candles, at the day's close.</p>
       ${stockTable(d, rows)}`;
+    $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
     $("scanSeg").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-k]"); if (!b || b.dataset.k === S.scan) return;
       S.scan = b.dataset.k; store.set("mp.scan", S.scan); renderScans(d);
@@ -1788,7 +1793,7 @@
   }
 
   // every rated stock, with filters: a leaders list across the whole market
-  function valSteps(d) { return d.currency === "INR" ? [0, 25, 50, 100, 250] : [0, 50, 100, 250, 500]; }
+  function valSteps(d) { return d.currency === "INR" ? [0, 10, 25, 50, 100, 250] : [0, 10, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
     const SEEN = seenSet();
