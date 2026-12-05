@@ -276,19 +276,25 @@
   /* Replay (his ask, 5 Dec 2026): pick a candle, every chart shows as of then; step one or more candles */
   .mbar .rpbtn { margin-left: 6px; font: 600 11.5px Montserrat, system-ui, sans-serif; padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line, #D5E0EA); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; vertical-align: 1px; }
   .mbar .rpbtn.on { background: #7A4B00; border-color: #7A4B00; color: #fff; }
-  .rpbar { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); bottom: 46px; max-width: calc(100% - 90px); width: max-content; box-shadow: 0 4px 14px rgba(18,43,69,.15);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: #FFF6DB; border: 1px solid #E3A008; color: #5A3A00; font-size: 12.5px; }
-  html.dark .rpbar { background: #3A2F10; border-color: #7A6020; color: #F0D79A; }
-  .rpbar b { font-weight: 700; white-space: nowrap; }
-  .rpbar button { font: 600 12px Montserrat, system-ui, sans-serif; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #E3A008; background: #fff; color: #5A3A00; cursor: pointer; }
-  html.dark .rpbar button { background: #241D0A; color: #F0D79A; border-color: #7A6020; }
-  .rpbar button.on { background: #7A4B00; color: #fff; border-color: #7A4B00; }
-  .rpbar button:disabled { opacity: .4; cursor: default; }
-  .rpbar .rpst { display: inline-flex; gap: 3px; align-items: center; }
-  .rpbar .rpst button { min-width: 30px; padding: 0 6px; }
+  .rpbar { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); bottom: 40px; width: max-content; max-width: calc(100% - 90px);
+    display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    box-shadow: 0 4px 14px rgba(18,43,69,.14); font-size: 13px; }
   .rpbar[hidden] { display: none; }
-  .rpbar .rphint { flex: 0 1 auto; }
-  .rpbar .rpx { margin-left: 4px; }
+  .rpbar .rphint { padding: 0 8px; white-space: nowrap; font-weight: 600; }
+  .rpbar .rphint .rpdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E3A008; margin-right: 7px; vertical-align: 1px; }
+  .rpbar .rpsep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--line); }
+  .rpbar .rpi { font: 600 13px Montserrat, system-ui, sans-serif; min-width: 34px; height: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+  .rpbar .rpi:hover:not(:disabled), .rpbar .rpi.on { background: var(--tint, #EEF4F9); }
+  .rpbar .rpi:disabled { opacity: .35; cursor: default; }
+  .rpbar .rpic { font-weight: 700; letter-spacing: -1px; margin-right: 3px; }
+  .rpbar .rpx { font-size: 20px; font-weight: 500; }
+  .rpbar #rpBack, .rpbar #rpFwd { font-size: 17px; }
+  .rpbar .rpstw { position: relative; }
+  .rpbar .rpmenu { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; min-width: 130px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 8px 24px rgba(18,43,69,.16); }
+  .rpbar .rpmenu[hidden] { display: none; }
+  .rpbar .rpmenu .lb { font-size: 11px; color: var(--mute); padding: 4px 8px 2px; white-space: nowrap; }
+  .rpbar .rpmenu button { font: 600 13px Montserrat, system-ui, sans-serif; text-align: left; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  .rpbar .rpmenu button:hover, .rpbar .rpmenu button.on { background: var(--tint, #EEF4F9); }
   .mcharts.rppick .carea { cursor: crosshair; }
   .mbar .ctf button { padding: 1px 8px; font-size: 11.5px; }
   .wltoast { position: absolute; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: #122B45; color: #fff; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .2s; }
@@ -631,10 +637,12 @@
     .wlbtn { font-size: 19px !important; padding: 0 9px !important; line-height: 30px; min-width: 38px; }
     .wlpick { padding: 0 8px; }
     .mbar .mid { grid-column: 1 / -1; }               /* name, Details, D W M, Replay on their own row: no overlap */
-    .mbar .rpbtn .rpl, .rpbar .dk { display: none; }
-    .rpbar { left: 6px; right: 58px; transform: none; max-width: none; bottom: 30px; gap: 5px 6px; padding: 5px 6px; font-size: 12px; }
-    .rpbar button { min-height: 32px; padding: 0 8px; }
-    .rpbar .rpst button { min-width: 28px; padding: 0 4px; }
+    .mbar .rpbtn .rpl { display: none; }
+    .rpbar { left: 6px; right: 58px; transform: none; width: auto; max-width: none; bottom: 30px; justify-content: space-between; padding: 2px 4px; font-size: 12px; }
+    .rpbar .rphint { padding: 0 4px; }
+    .rpbar .rpwide { font-size: 0; min-width: 34px; }
+    .rpbar .rpwide .rpic { font-size: 13px; margin: 0; }
+    .rpbar .rpsep { margin: 4px 1px; }
     .wlbtn .wlt { display: none; }
     .wlbtn.on { color: #D99A00; }
     .mhead .cls .phn { display: inline; color: var(--ink); font-weight: 600; }
@@ -805,11 +813,15 @@
       <div class="mbar" id="mbar"></div>
       <div class="rpbar" id="rpBar" hidden>
         <span class="rphint" id="rpTxt"></span>
-        <button type="button" id="rpBack" title="Back (Shift + ←)">◀<span class="dk"> Back</span></button>
-        <button type="button" id="rpFwd" title="Forward (Shift + →)"><span class="dk">Forward </span>▶</button>
-        <span class="rpst" id="rpStep" title="How many candles each step moves">Step <button type="button" data-n="1">1</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></span>
-        <button type="button" id="rpPick" title="Pick another candle (R)">Pick<span class="dk"> candle</span></button>
-        <button type="button" class="rpx" id="rpExit" title="Leave replay: charts show up to today">Exit<span class="dk"> replay</span></button>
+        <span class="rpsep"></span>
+        <button type="button" class="rpi rpwide" id="rpPick" title="Pick another candle (R)"><span class="rpic">|←</span> Pick candle</button>
+        <span class="rpsep"></span>
+        <button type="button" class="rpi" id="rpBack" title="Back (Shift + ←)" aria-label="Back">◀</button>
+        <button type="button" class="rpi" id="rpFwd" title="Forward (Shift + →)" aria-label="Forward">▶</button>
+        <span class="rpstw"><button type="button" class="rpi" id="rpStepBtn" title="Candles per step: click to change" aria-haspopup="true"></button>
+          <span class="rpmenu" id="rpStep" hidden><span class="lb">Candles per step</span><button type="button" data-n="1">1</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button></span></span>
+        <span class="rpsep"></span>
+        <button type="button" class="rpi rpx" id="rpExit" title="Leave replay" aria-label="Leave replay">×</button>
       </div>
       <div class="pane"><div class="carea" id="chartIn"></div></div>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
@@ -2378,8 +2390,12 @@
     const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
     const ends = raw ? rpEnds(raw, S.tf) : [];
     let i = -1; if (on) { i = ends.length - 1; while (i >= 0 && ends[i] > S.rp.day) i--; }
-    $("rpTxt").innerHTML = !on && !S.rp.pick ? "" : S.rp.pick ? `<b>Click a candle</b> to replay from it${on ? "" : " · Esc to cancel"}`
-      : `<b>Replay · ${esc(fmtDate(dayIso(S.rp.day)))}</b>${S.tf !== "d" ? ` · ${TFN[S.tf].toLowerCase()} candle so far` : ""}`;
+    const dshort = (t) => new Date(t * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    $("rpTxt").innerHTML = !on && !S.rp.pick ? "" : S.rp.pick ? `<span class="rpdot"></span>Click a candle`
+      : `<span class="rpdot"></span>${esc(dshort(S.rp.day))}`;
+    $("rpTxt").title = on && !S.rp.pick ? `Replay: charts as of ${fmtDate(dayIso(S.rp.day))}${S.tf !== "d" ? `; the last ${TFN[S.tf].toLowerCase()} candle is the ${S.tf === "w" ? "week" : "month"} so far` : ""}` : "Click a candle on the chart · Esc to cancel";
+    $("rpStepBtn").textContent = S.rp.step;
+    $("rpStepBtn").title = `${S.rp.step} candle${S.rp.step > 1 ? "s" : ""} per step: click to change`;
     $("rpBack").disabled = !on || i <= 0;
     $("rpFwd").disabled = !on || i < 0 || i >= ends.length - 1;
     $("rpStep").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.n === S.rp.step));
@@ -2449,7 +2465,9 @@
   $("rpFwd").addEventListener("click", () => rpMove(1));
   $("rpPick").addEventListener("click", () => { S.rp.pick = !S.rp.pick; rpPaint(); });
   $("rpExit").addEventListener("click", () => rpExit());
-  $("rpStep").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (!b) return; S.rp.step = +b.dataset.n; store.set("mp.rpStep", String(S.rp.step)); rpPaint(); });
+  $("rpStepBtn").addEventListener("click", (e) => { e.stopPropagation(); $("rpStep").hidden = !$("rpStep").hidden; $("rpStepBtn").classList.toggle("on", !$("rpStep").hidden); });
+  $("rpStep").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-n]"); if (!b) return; S.rp.step = +b.dataset.n; store.set("mp.rpStep", String(S.rp.step)); $("rpStep").hidden = true; $("rpStepBtn").classList.remove("on"); rpPaint(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".rpstw") && !$("rpStep").hidden) { $("rpStep").hidden = true; $("rpStepBtn").classList.remove("on"); } });
 
   async function drawChart(m, s, keepView) {
     const prevRange = keepView && charts[0] && chartData ? (() => { const r = charts[0].timeScale().getVisibleLogicalRange(); return r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null; })() : null;
