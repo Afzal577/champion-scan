@@ -2371,7 +2371,7 @@
     const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
     const ends = raw ? rpEnds(raw, S.tf) : [];
     let i = -1; if (on) { i = ends.length - 1; while (i >= 0 && ends[i] > S.rp.day) i--; }
-    $("rpTxt").innerHTML = S.rp.pick ? `<b>Click a candle</b> to replay from it${on ? "" : " · Esc to cancel"}`
+    $("rpTxt").innerHTML = !on && !S.rp.pick ? "" : S.rp.pick ? `<b>Click a candle</b> to replay from it${on ? "" : " · Esc to cancel"}`
       : `<b>Replay · ${esc(fmtDate(dayIso(S.rp.day)))}</b>${S.tf !== "d" ? ` · ${TFN[S.tf].toLowerCase()} candle so far` : ""}`;
     $("rpBack").disabled = !on || i <= 0;
     $("rpFwd").disabled = !on || i < 0 || i >= ends.length - 1;
@@ -2380,7 +2380,40 @@
     const cd = curData();   // the as-of "what happened next" arrow has no meaning while replaying
     $("nextArrow").hidden = on || !(S.asOf && cd && cd.past);
   }
-  function rpRedraw() { if (S.chartStock) drawChart(S.market, S.chartStock, true); rpPaint(); }
+  // RS on the chart follow the replay day too (his ask, 5 Dec 2026): that day's stock RS, theme / industry RS and
+  // volume badge, from the history files. S.rpRs = { day, sym, d, s } once loaded; rsSrc() picks what to show.
+  S.rpRs = null;
+  const rsSrc = () => (rpOn() && S.rpRs && S.rpRs.day === S.rp.day && S.chartStock && S.rpRs.sym === S.chartStock.s && S.rpRs.d)
+    ? { d: S.rpRs.d, s: S.rpRs.s } : { d: curData(), s: S.chartStock };
+  function paintRs() {
+    const src = rsSrc(); if (!src.s || !$("mrs")) return;
+    $("mrs").innerHTML = src.s.none ? chartWin().map(([, l]) => `<span class="ml">${l}</span>${rsCell(null)}`).join("") : chartRsHtml(src.s);
+    $("mrs").title = rpOn() && S.rpRs && S.rpRs.d ? `RS as of ${fmtDate(S.rpRs.d.asOf)}` : "";
+    if (src.s.none) { const el = $("mth"); if (el) { el.innerHTML = `<span class="ml">${esc(src.s.none)}</span>`; el.hidden = false; } }
+    else themeRsLine(src.d, src.s);
+    const mid = $("mbar").querySelector(".mid"), old = mid && mid.querySelector(".vsb");
+    if (old) old.remove();
+    if (mid && sgLive(src.d) && !src.s.none) { const b = vsBadge(src.s); if (b) mid.querySelector(".n").insertAdjacentHTML("afterend", b); }
+  }
+  async function rpRs() {
+    if (!rpOn() || !S.chartStock) { if (S.rpRs) { S.rpRs = null; paintRs(); } return; }
+    const day = S.rp.day, sym = S.chartStock.s, m = S.market;
+    if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) { if (S.rpRs.d) paintRs(); return; }   // the bar may have been redrawn
+    S.rpRs = { day, sym, d: null };
+    try {
+      const h = await histBase(m), iso = dayIso(day);
+      let d, st;
+      if (!h.u.days.length || iso < h.u.days[0]) { d = curData(); st = { s: sym, none: `RS history starts ${fmtDate(h.u.days[0])}` }; }
+      else {
+        d = await loadAsOf(m, iso, S.data[m]);
+        st = d.stocks.find((x) => x.s === sym) || { s: sym, none: "Not rated on this day" };
+      }
+      if (!S.rpRs || S.rpRs.day !== day || S.rpRs.sym !== sym || !rpOn()) return;   // he moved on meanwhile
+      S.rpRs = { day, sym, d, s: st };
+      paintRs();
+    } catch (e) { if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) S.rpRs = null; }
+  }
+  function rpRedraw() { if (S.chartStock) drawChart(S.market, S.chartStock, true); rpPaint(); rpRs(); }
   function rpStart() { if (S.rq) return; S.rp.pick = !S.rp.pick; rpPaint(); }
   function rpSet(day) { S.rp.day = day; S.rp.pick = false; rpRedraw(); }
   function rpExit() { S.rp.day = null; S.rp.pick = false; rpRedraw(); }
@@ -2458,6 +2491,7 @@
     charts[0].subscribeClick((p) => { if (S.rp.pick && !S.rq && p && p.time != null) rpPickAt(p.time); });
     setLegend(k.asIdx ?? k.c.length - 1);
     rpPaint();
+    rpRs();
   }
 
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
@@ -2597,7 +2631,7 @@
       m.hidden = !m.hidden; return;
     }
     const tb = e.target.closest("#mth button[data-th]");
-    if (tb) { e.stopPropagation(); S.chartTheme = tb.dataset.th; themeRsLine(curData(), S.chartStock); return; }
+    if (tb) { e.stopPropagation(); S.chartTheme = tb.dataset.th; const src = rsSrc(); themeRsLine(src.d, src.s); return; }
     const b = e.target.closest("#crsMenu button[data-k]");
     if (b) {
       e.stopPropagation();
@@ -2606,7 +2640,7 @@
       S.chartRs = on ? S.chartRs.filter((x) => x !== k) : WIN.map(([x]) => x).filter((x) => x === k || S.chartRs.includes(x));
       store.set("mp.chartRs", JSON.stringify(S.chartRs));
       b.classList.toggle("on", !on);
-      if (S.chartStock) { $("mrs").innerHTML = chartRsHtml(S.chartStock); themeRsLine(curData(), S.chartStock); }
+      if (S.chartStock) paintRs();
     }
   });
   document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; });
