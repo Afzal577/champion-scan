@@ -1485,7 +1485,7 @@
   }
 
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
-  // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same with price down and below the SMA 150.
+  // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same volume and range rules with price down (no SMA 150 rule).
   const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd" }];
   S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
   S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)

@@ -4,8 +4,8 @@ Big Gainers (bo, history k) = his MarketInOut breakout scan:
     (cvol > avol(20) * 1.5 or cvol > avol(100) * 1.5 or cvol > avol(5) * 1.5)
     and (atr(1) > atr(20) * 1.5 or atr(1) > atr(100) * 1.5 or atr(1) > atr(5) * 1.5)
     and price > close[1] and price > sma(150)
-Big Losers (bd, history kd) = the same with the price conditions turned round (his ask, 5 Dec 2026):
-    price < close[1] and price < sma(150)
+Big Losers (bd, history kd) = the same volume and range conditions with price < close[1]; no SMA 150 condition
+    (his call, 5 Dec 2026: not relevant for the losers).
 avol(n) and atr(n) are simple averages over the last n days including today; atr(1) is today's true range.
 """
 import numpy as np
@@ -34,7 +34,7 @@ def breakout(h, l, c, v, down=False):
             vol |= v > 1.5 * _sma(v, k)
             rng |= tr > 1.5 * _sma(tr, k)
         if down:
-            move, side = c < pc, c < _sma(c, 150)
+            move, side = c < pc, True
         else:
             move, side = c > pc, c > _sma(c, 150)
     return vol & rng & move & side
