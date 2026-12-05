@@ -2580,7 +2580,7 @@
     }
     // 1 / 2 / 3: daily, weekly or monthly candles, on any page and on a chart (his ask, 4 Dec 2026)
     const tfk = { 1: "d", 2: "w", 3: "m" }[e.key];
-    if (tfk && $("rv").hidden && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) { e.preventDefault(); setTf(tfk); return; }
+    if (tfk && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) { e.preventDefault(); setTf(tfk); return; }
     if (!open && e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("gsearch").focus(); }
   });
 
