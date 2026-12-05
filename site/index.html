@@ -464,7 +464,14 @@
   .wlmenu .wlnew button { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 8px; padding: 0 10px; font-weight: 600; font-size: 13px; }
   .wlact { font-size: 12.5px; padding: 4px 11px; }
   .cvseg button { font-size: 12.5px; padding: 4px 10px; }
-  .cvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px; margin-top: 10px; }
+  .cvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 12px; margin-top: 10px; }
+  .cvgrid.n1 { grid-template-columns: 1fr; } .cvgrid.n2 { grid-template-columns: repeat(2, 1fr); }
+  .cvgrid.n3 { grid-template-columns: repeat(3, 1fr); } .cvgrid.n4 { grid-template-columns: repeat(4, 1fr); }
+  .cvgrid.n1 .cvc { height: 460px; } .cvgrid.n2 .cvc { height: 360px; } .cvgrid.n4 .cvc { height: 260px; }
+  body.cvwide .wrap { max-width: none; }
+  body.cvwide .card.narrow, body.cvwide #view > .toolbar { max-width: none; }
+  .cvopt { display: inline-flex; align-items: center; gap: 6px; }
+  .cvopt .lbl { font-size: 12px; color: var(--mute); }
   .cvcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); }
   .cvcard:hover { border-color: var(--blue-l); }
   .cvh { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; min-width: 0; }
@@ -479,7 +486,7 @@
   .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
   .cvtail { text-align: center; color: var(--mute); font-size: 12.5px; padding: 14px 0 6px; }
   .cvcard.seen .cvh .sym::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); margin-left: 5px; vertical-align: middle; opacity: .6; }
-  @media (max-width: 699px) { .cvgrid { grid-template-columns: 1fr; gap: 10px; } .cvc { height: 250px; } .cvh .nm { display: none; } }
+  @media (max-width: 699px) { .cvgrid, .cvgrid.n2, .cvgrid.n3, .cvgrid.n4 { grid-template-columns: 1fr; gap: 10px; } .cvc, .cvgrid .cvc { height: 250px; } .cvh .nm { display: none; } .cvcols { display: none; } }
   .wlsync.bad { color: #B42318; border-color: #F3B8B2; }
   .wsdlg { position: fixed; inset: 0; z-index: 60; background: rgba(10,20,35,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .wsdlg[hidden] { display: none; }
@@ -1901,7 +1908,7 @@
     const cs = ch.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false });
     cs.setData(R.map((j) => ({ time: tm(j), open: k.o[j], high: k.h[j], low: k.l[j], close: k.c[j] })));
     for (const [arr, col] of [[s20, SMA20_COLOR], [s30, SMA_COLOR], [s50, "#1565C0"], [s150, "#7B1FA2"]]) {
-      const ln = ch.addLineSeries({ color: col, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      const ln = ch.addLineSeries({ color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
       ln.setData(R.filter((j) => arr[j] != null).map((j) => ({ time: tm(j), value: arr[j] })));
     }
     cs.setMarkers([{ time: tm(i), position: "belowBar", color: "#2E7D32", shape: "arrowUp", size: 2 }]);
@@ -2131,6 +2138,16 @@
       const b = e.target.closest("button[data-cv]"); if (!b || (b.dataset.cv === "1") === S.cv) return;
       S.cv = b.dataset.cv === "1"; store.set("mp.cv", S.cv ? "1" : "0"); rerender();
     });
+    const cz = $("cvZoom");
+    if (cz) cz.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-z]"); if (!b || b.dataset.z === S.cvz) return;
+      S.cvz = b.dataset.z; store.set("mp.cvz", S.cvz); rerender();
+    });
+    const cc = $("cvCols");
+    if (cc) cc.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-c]"); if (!b || b.dataset.c === S.cvc) return;
+      S.cvc = b.dataset.c; store.set("mp.cvc", S.cvc); rerender();
+    });
     if (S.cv && cs) cvGrid(d, rows, tid, rerender); else cvClear();
   }
 
@@ -2139,13 +2156,26 @@
   // (watchlist sections become headings). Charts load as they scroll into view (24 at a time) and are dropped
   // again far out of view; the wheel and touch scroll the page, not the chart. Click a chart for the full chart.
   S.cv = store.get("mp.cv") === "1";
-  const cvBtn = () => `<div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">☰ List</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">▦ Charts</button></div>`;
+  // Zoom and charts per row for the chart view (his ask, 5 Dec 2026); the page goes full width in chart view
+  const CVZ = [["3", "3M"], ["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["60", "5Y"]];
+  S.cvz = CVZ.some(([k]) => k === store.get("mp.cvz")) ? store.get("mp.cvz") : "12";
+  S.cvc = ["0", "1", "2", "3", "4"].includes(store.get("mp.cvc")) ? store.get("mp.cvc") : "0";
+  const cvBtn = () => `<div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">☰ List</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">▦ Charts</button></div>` +
+    (S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="How much history each chart shows">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
+      <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "");
+  const cvBars = (k) => {   // candles in the zoom span, counted back from the last candle
+    const e = k.t.length - 1; if (e < 0) return 0;
+    const d = new Date(k.t[e] * 86400000), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - Number(S.cvz), d.getUTCDate()) / 86400000;
+    let i = e; while (i > 0 && k.t[i - 1] > from) i--;
+    return Math.max(e - i + 1, Math.min(k.t.length, 12));
+  };
   const cvCharts = new Map(), cvCache = new Map();
   let cvIO = null, cvMoreIO = null, cvQ = [], cvRun = 0, cvGen = 0;
   function cvClear() {
     cvGen++;
     if (cvIO) cvIO.disconnect(); if (cvMoreIO) cvMoreIO.disconnect(); cvIO = cvMoreIO = null; cvQ = [];
     cvCharts.forEach((c) => c.remove()); cvCharts.clear();
+    document.body.classList.remove("cvwide");
   }
   function cvRaw(m, sym) {   // the last 80 stocks' candles stay in memory
     const key = m + ":" + sym;
@@ -2190,7 +2220,7 @@
         if (!k) { box.innerHTML = `<div class="cvmsg">No candles on or before this date</div>`; return; }
         box.innerHTML = "";
         chartCur = d.currency || "USD";
-        cvCharts.set(el, makeChart(box, k, zoomBars(k), { legend: false, fixed: true }));
+        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true }));
       } catch (e) {
         if (box && el.isConnected) box.innerHTML = `<div class="cvmsg">${e.message === "nochart" || e.message === "nocharts" ? "Chart arrives with the next update" : "Couldn't load the chart"}</div>`;
       } finally { delete el.dataset.busy; }
@@ -2208,7 +2238,8 @@
     const list = items.filter((x) => x.s).map((x) => x.s);
     if (!list.length) return;   // keep the table's "no stocks" note
     const card = tb.closest(".card"); card.hidden = true;
-    const grid = document.createElement("div"); grid.className = "cvgrid"; grid.id = "cvGrid";
+    const grid = document.createElement("div"); grid.className = "cvgrid" + (S.cvc !== "0" ? " n" + S.cvc : ""); grid.id = "cvGrid";
+    document.body.classList.add("cvwide");
     const tail = document.createElement("div"); tail.className = "cvtail";
     card.after(grid); grid.after(tail);
     const SEEN = seenSet();
@@ -2680,8 +2711,8 @@
     const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
-    if (opt.sma20 !== false) ch.addLineSeries({ color: SMA20_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(k.sma20.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
-    const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    if (opt.sma20 !== false) ch.addLineSeries({ color: SMA20_COLOR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(k.sma20.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+    const line = ch.addLineSeries({ color: SMA_COLOR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     line.setData(k.sma.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     const n = k.c.length;
     if (k.asIdx != null) {   // "what happened next": the as-of day sits about two-thirds across, marked
