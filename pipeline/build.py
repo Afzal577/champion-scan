@@ -1443,6 +1443,20 @@ def main():
         r["ind"] = p.get("ind") or None
 
     themes = match_themes(args.market, rows + extra, stocks)
+    if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
+        try:
+            import study
+            ix = {}
+            got = fetch_prices({sym: {"symbol": sym, "mic": mic} for sym, mic, _ in study.INDEX[args.market]})
+            for sym, mic, nm in study.INDEX[args.market]:
+                if sym in got:
+                    ix[nm] = got[sym]
+            log(f"Theme study index proxies found: {', '.join(ix) or 'none'}")
+            study.discover(args.market, prices, ix, stocks, profiles, rows + extra, themes, cfg["value_divisor"], cfg["min_price"],
+                           os.path.join(STATE_DIR, f"study_{args.market}.sealed.json"), log)
+        except Exception as e:  # never stop the update for this
+            import traceback
+            log(f"Theme study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     if os.environ.get("EMERGING_TEST") == "1":   # emerging-themes back-test (pipeline/emerging.py): log only
         try:
             import emerging
