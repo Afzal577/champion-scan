@@ -1443,6 +1443,13 @@ def main():
         r["ind"] = p.get("ind") or None
 
     themes = match_themes(args.market, rows + extra, stocks)
+    if os.environ.get("EMERGING_TEST") == "1":   # emerging-themes back-test (pipeline/emerging.py): log only
+        try:
+            import emerging
+            emerging.backtest(args.market, prices, days, cfg["value_divisor"], cfg["min_price"], profiles, rows + extra, themes, log)
+        except Exception as e:  # never stop the update for this
+            import traceback
+            log(f"Emerging test skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     try:
         audit_groups(args.market, rows, prices, themes)
     except Exception as e:  # checks must never stop the update
