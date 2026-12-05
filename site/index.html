@@ -422,7 +422,12 @@
   .cvrs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .cvrs .ml { font-size: 10.5px; color: var(--mute); margin-left: 4px; }
   .cvrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
-  .cvc { aspect-ratio: 16 / 9; position: relative; }   /* same shape at every "per row" (his ask, 5 Dec 2026) */
+  .cvc { aspect-ratio: 16 / 9; position: relative; }
+  .msr { position: absolute; z-index: 3; pointer-events: none; background: rgba(41,98,255,.16); border: 1px solid rgba(41,98,255,.55); }
+  .msr.dn { background: rgba(201,54,62,.14); border-color: rgba(201,54,62,.55); }
+  .msrlab { position: absolute; z-index: 4; pointer-events: none; padding: 4px 8px; border-radius: 6px; background: #2962FF; color: #fff; font-size: 12px; line-height: 1.35; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .msrlab.dn { background: #C9363E; }
+  .msrlab span { opacity: .85; font-weight: 500; margin-left: 4px; }   /* same shape at every "per row" (his ask, 5 Dec 2026) */
   .cvmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 13px; }
   .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
   .cvsect.lv1 { font-size: 16px; padding: 18px 2px 4px; border-bottom: 2px solid var(--blue-l); color: var(--ink); }
@@ -771,7 +776,7 @@
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
     <div class="mfoot">
-      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note"> · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · , search</span>
+      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note"> · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · Shift + click measure · , search</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
@@ -2261,8 +2266,49 @@
     } else ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 4 });
     const rest = k.asIdx ?? n - 1;
     if (opt.legend !== false) ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? rest : Math.round(p.logical)));
+    measureTool(el, ch, candles, k);
     return ch;
   }
+
+  // Shift + click measures, like TradingView (his ask, 5 Dec 2026): Shift + click a start point, move, click to fix the
+  // end; the next click or Esc clears it. Shows % change, bars and calendar days.
+  let measureOff = null;
+  function measureTool(el, ch, series, k) {
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    const box = document.createElement("div"), lab = document.createElement("div");
+    box.className = "msr"; lab.className = "msrlab"; box.hidden = lab.hidden = true;
+    el.append(box, lab);
+    let a = null, b = null, live = false;
+    const ts = ch.timeScale();
+    const pt = (e) => { const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const lg = ts.coordinateToLogical(x), pr = series.coordinateToPrice(y);
+      return lg == null || pr == null ? null : { l: Math.round(lg), p: pr }; };
+    const draw = () => {
+      if (!a || !b) { box.hidden = lab.hidden = true; return; }
+      const x1 = ts.logicalToCoordinate(a.l), x2 = ts.logicalToCoordinate(b.l), y1 = series.priceToCoordinate(a.p), y2 = series.priceToCoordinate(b.p);
+      if ([x1, x2, y1, y2].some((v) => v == null)) { box.hidden = lab.hidden = true; return; }
+      const up = b.p >= a.p, pct = (b.p / a.p - 1) * 100, bars = b.l - a.l;
+      const ti = (l) => k.t[Math.max(0, Math.min(k.t.length - 1, l))], days = ti(b.l) - ti(a.l);
+      Object.assign(box.style, { left: Math.min(x1, x2) + "px", top: Math.min(y1, y2) + "px", width: Math.max(1, Math.abs(x2 - x1)) + "px", height: Math.max(1, Math.abs(y2 - y1)) + "px" });
+      box.classList.toggle("dn", !up); lab.classList.toggle("dn", !up);
+      const fmt = (v) => v.toLocaleString(chartCur === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+      lab.innerHTML = `<b>${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b> <span>${fmt(b.p - a.p)}</span><br>${Math.abs(bars)} bar${Math.abs(bars) === 1 ? "" : "s"} · ${Math.abs(days)}d`;
+      box.hidden = lab.hidden = false;
+      const lw = lab.offsetWidth, lh = lab.offsetHeight, cx = (x1 + x2) / 2;
+      lab.style.left = Math.max(2, Math.min(el.clientWidth - lw - 2, cx - lw / 2)) + "px";
+      lab.style.top = (up ? Math.max(2, Math.min(y1, y2) - lh - 6) : Math.min(el.clientHeight - lh - 2, Math.max(y1, y2) + 6)) + "px";
+    };
+    const clear = () => { a = b = null; live = false; draw(); if (measureOff === clear) measureOff = null; };
+    el.addEventListener("click", (e) => {
+      if (live) { const q = pt(e); if (q) b = q; live = false; draw(); e.stopPropagation(); return; }
+      if (e.shiftKey) { const q = pt(e); if (!q) return; if (measureOff && measureOff !== clear) measureOff();
+        a = b = q; live = true; measureOff = clear; draw(); e.stopPropagation(); e.preventDefault(); return; }
+      if (a) { clear(); e.stopPropagation(); }
+    }, true);
+    el.addEventListener("mousemove", (e) => { if (!live) return; const q = pt(e); if (q) { b = q; draw(); } });
+    ts.subscribeVisibleLogicalRangeChange(draw);
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && measureOff) { measureOff(); e.stopPropagation(); } }, true);
 
   // weekly / monthly candles: the stored older ones (pw / pm) followed by ones built from the daily candles
   function tfCandles(k, tf) {
