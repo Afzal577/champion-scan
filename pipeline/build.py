@@ -493,8 +493,12 @@ def compute_history(prices, cfg, start=HIST_START):
     for t in range(T):
         rated = ~np.isnan(V[t])
         shown = np.flatnonzero(rated & (V[t] >= cfg["group_min_value"]))
+        # rated but under the list floor that day: RS kept only for charts in replay (his ask, 5 Dec 2026:
+        # FILATEX on 3 Jul 2026 traded under 10 Cr a day, so its chart had no RS)
+        ri = np.flatnonzero(rated & (V[t] < cfg["group_min_value"]))
         snaps.append({"n": int(rated.sum()), "i": shown, "a": RS["r3"][t, shown], "b": RS["r6"][t, shown],
-                      "c": RS["r12"][t, shown], "w": RS["r5"][t, shown], "m": RS["r21"][t, shown], "v": np.round(V[t, shown], 1)})
+                      "c": RS["r12"][t, shown], "w": RS["r5"][t, shown], "m": RS["r21"][t, shown], "v": np.round(V[t, shown], 1),
+                      "ri": ri, "rr": np.stack([RS[k][t, ri] for k in ("r3", "r6", "r12", "r5", "r21")], 1)})
     log(f"History: {T} trading days from {days[0]} to {days[-1]}")
     return days, syms, snaps
 
@@ -827,7 +831,11 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     used = np.unique(np.concatenate([x["i"] for x in snaps])) if snaps else np.array([], int)
     remap = np.full(len(syms), -1, int)
     remap[used] = np.arange(len(used))
-    put("u.json", {"days": days, "stocks": [info[syms[j]] for j in used]})
+    # rated-only stocks (under the list floor on a day): symbols only, in rx; days carry r: [[rx index, r3, r6, r12, r5, r21]]
+    rused = np.unique(np.concatenate([x["ri"] for x in snaps if "ri" in x] or [np.array([], int)]))
+    rmap = np.full(len(syms), -1, int)
+    rmap[rused] = np.arange(len(rused))
+    put("u.json", {"days": days, "stocks": [info[syms[j]] for j in used], "rx": [syms[j] for j in rused]})
     months = {}
     for day, x in zip(days, snaps):
         m = months.setdefault(day[:7], {})
@@ -839,13 +847,15 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
             m[day]["e"] = [[int(remap[j]), cd, dd, gp] for j, cd, dd, gp in x["e"]]
         if "f" in x:     # big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm] (see hist_flags)
             m[day]["f"] = [[int(remap[j]), bits, sb, sbw, sbm, vm] for j, bits, sb, sbw, sbm, vm in x["f"]]
+        if "ri" in x and len(x["ri"]):   # rated, under the list floor: RS for replayed charts only
+            m[day]["r"] = [[int(rmap[j])] + [int(q) for q in rr] for j, rr in zip(x["ri"], x["rr"])]
     for month, body in months.items():
         put(f"{month}.json", body)
     # every Setup of the history in one small file, for Review Setups: {day: [[stock, label, score]]}
     put("e.json", {day: [[int(remap[j]), lb, sc] for j, lb, sc, _ in x["e"]] for day, x in zip(days, snaps) if x.get("e")})
     shutil.rmtree(final_dir, ignore_errors=True)
     os.rename(tmp_dir, final_dir)
-    log(f"Wrote history: {len(used)} stocks, {len(days)} days in {len(months)} month files")
+    log(f"Wrote history: {len(used)} stocks, {len(rused)} rated-only (chart RS), {len(days)} days in {len(months)} month files")
     return [syms[j] for j in used]
 
 

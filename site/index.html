@@ -977,7 +977,9 @@
           vg: (bits >> 3) & 3, vm });
       }
     }
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f) });
+    // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
+    const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -2388,7 +2390,7 @@
   function paintRs() {
     const src = rsSrc(); if (!src.s || !$("mrs")) return;
     $("mrs").innerHTML = src.s.none ? chartWin().map(([, l]) => `<span class="ml">${l}</span>${rsCell(null)}`).join("") : chartRsHtml(src.s);
-    $("mrs").title = rpOn() && S.rpRs && S.rpRs.d ? `RS as of ${fmtDate(S.rpRs.d.asOf)}` : "";
+    $("mrs").title = rpOn() && S.rpRs && S.rpRs.d ? `RS as of ${fmtDate(S.rpRs.d.asOf)}${src.s.thin ? "; it traded under the lists' value floor that day" : ""}` : "";
     if (src.s.none) { const el = $("mth"); if (el) { el.innerHTML = `<span class="ml">${esc(src.s.none)}</span>`; el.hidden = false; } }
     else themeRsLine(src.d, src.s);
     const mid = $("mbar").querySelector(".mid"), old = mid && mid.querySelector(".vsb");
@@ -2406,7 +2408,10 @@
       if (!h.u.days.length || iso < h.u.days[0]) { d = curData(); st = { s: sym, none: `RS history starts ${fmtDate(h.u.days[0])}` }; }
       else {
         d = await loadAsOf(m, iso, S.data[m]);
-        st = d.stocks.find((x) => x.s === sym) || { s: sym, none: "Not rated on this day" };
+        st = d.stocks.find((x) => x.s === sym);
+        const thin = !st && d.rsx && d.rsx.get(sym);
+        if (thin) st = Object.assign({}, S.chartStock, thin, { vg: 0, thin: true });   // under the list floor that day: RS only
+        if (!st) st = { s: sym, none: "Not rated on this day" };
       }
       if (!S.rpRs || S.rpRs.day !== day || S.rpRs.sym !== sym || !rpOn()) return;   // he moved on meanwhile
       S.rpRs = { day, sym, d, s: st };
