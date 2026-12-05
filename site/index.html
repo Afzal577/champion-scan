@@ -463,6 +463,23 @@
   .wlmenu .wlnew input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
   .wlmenu .wlnew button { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 8px; padding: 0 10px; font-weight: 600; font-size: 13px; }
   .wlact { font-size: 12.5px; padding: 4px 11px; }
+  .cvseg button { font-size: 12.5px; padding: 4px 10px; }
+  .cvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px; margin-top: 10px; }
+  .cvcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); }
+  .cvcard:hover { border-color: var(--blue-l); }
+  .cvh { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; min-width: 0; }
+  .cvh .star { font-size: 16px; padding: 0 2px; }
+  .cvh .sym { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .cvh .nm { color: var(--mute); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .cvrs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .cvrs .ml { font-size: 10.5px; color: var(--mute); margin-left: 4px; }
+  .cvrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
+  .cvc { height: 300px; position: relative; }
+  .cvmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 13px; }
+  .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
+  .cvtail { text-align: center; color: var(--mute); font-size: 12.5px; padding: 14px 0 6px; }
+  .cvcard.seen .cvh .sym::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); margin-left: 5px; vertical-align: middle; opacity: .6; }
+  @media (max-width: 699px) { .cvgrid { grid-template-columns: 1fr; gap: 10px; } .cvc { height: 250px; } .cvh .nm { display: none; } }
   .wlsync.bad { color: #B42318; border-color: #F3B8B2; }
   .wsdlg { position: fixed; inset: 0; z-index: 60; background: rgba(10,20,35,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .wsdlg[hidden] { display: none; }
@@ -1541,7 +1558,7 @@
         <select id="wShow"><option value="">All (${all})</option>${names.map((g) => `<option value="${esc(g)}" ${g === S.wShow ? "selected" : ""}>${esc(g)} (${secs.get(g).length})</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
-        ${copyBtn(rows.length)}
+        ${cvBtn()}${copyBtn(rows.length)}
       </div>
       ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
     if (rows.length) wireStockTable(d, rows, () => renderWatch(d));
@@ -2109,6 +2126,124 @@
       openChart(d, rows.find((s) => s.s === tr.dataset.s), rows);
     });
     wireCopy(rows);
+    const cs = $("cvSeg");
+    if (cs) cs.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cv]"); if (!b || (b.dataset.cv === "1") === S.cv) return;
+      S.cv = b.dataset.cv === "1"; store.set("mp.cv", S.cv ? "1" : "0"); rerender();
+    });
+    if (S.cv && cs) cvGrid(d, rows, tid, rerender); else cvClear();
+  }
+
+  // ---- Chart view (his ask, 5 Dec 2026, like MarketInOut's charts page): a theme / sector / industry list,
+  // All stocks and the Watchlist can show their stocks as a page of charts in the same order as the rows
+  // (watchlist sections become headings). Charts load as they scroll into view (24 at a time) and are dropped
+  // again far out of view; the wheel and touch scroll the page, not the chart. Click a chart for the full chart.
+  S.cv = store.get("mp.cv") === "1";
+  const cvBtn = () => `<div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">☰ List</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">▦ Charts</button></div>`;
+  const cvCharts = new Map(), cvCache = new Map();
+  let cvIO = null, cvMoreIO = null, cvQ = [], cvRun = 0, cvGen = 0;
+  function cvClear() {
+    cvGen++;
+    if (cvIO) cvIO.disconnect(); if (cvMoreIO) cvMoreIO.disconnect(); cvIO = cvMoreIO = null; cvQ = [];
+    cvCharts.forEach((c) => c.remove()); cvCharts.clear();
+  }
+  function cvRaw(m, sym) {   // the last 80 stocks' candles stay in memory
+    const key = m + ":" + sym;
+    let p = cvCache.get(key);
+    if (p) { cvCache.delete(key); cvCache.set(key, p); return p; }
+    p = loadCandles(m, sym); cvCache.set(key, p);
+    p.catch(() => cvCache.delete(key));
+    if (cvCache.size > 80) cvCache.delete(cvCache.keys().next().value);
+    return p;
+  }
+  function cvPrep(d, raw) {   // same candles as the full chart: cut at the page date, then the timeframe
+    let k = Object.assign({}, raw);
+    for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = raw[f].slice();
+    const lim = S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
+    if (lim != null) {
+      let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
+      if (i < 0) return null;
+      for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = k[f].slice(0, i + 1);
+    }
+    const zd = zoomBars(k);
+    if (S.tf !== "d") k = tfCandles(k, S.tf);
+    k.tf = S.tf; k.zoom = S.tf === "d" ? null : zd; k.asIdx = null;
+    k.sma = smaArr(k.c, SMA_LEN); k.sma20 = smaArr(k.c, 20);
+    return k;
+  }
+  function cvPump() {
+    while (cvRun < 6 && cvQ.length) {
+      const job = cvQ.shift(); cvRun++;
+      job().finally(() => { cvRun--; cvPump(); });
+    }
+  }
+  function cvDraw(el, d, gen) {
+    if (cvCharts.has(el) || el.dataset.busy) return;
+    el.dataset.busy = "1";
+    cvQ.push(async () => {
+      const box = el.querySelector(".cvc");
+      try {
+        if (gen !== cvGen || !el.dataset.vis) return;
+        const [raw] = await Promise.all([cvRaw(S.market, el.dataset.s), loadLib()]);
+        if (gen !== cvGen || !el.isConnected || !el.dataset.vis || cvCharts.has(el)) return;
+        const k = cvPrep(d, raw);
+        if (!k) { box.innerHTML = `<div class="cvmsg">No candles on or before this date</div>`; return; }
+        box.innerHTML = "";
+        chartCur = d.currency || "USD";
+        cvCharts.set(el, makeChart(box, k, zoomBars(k), { legend: false, fixed: true }));
+      } catch (e) {
+        if (box && el.isConnected) box.innerHTML = `<div class="cvmsg">${e.message === "nochart" || e.message === "nocharts" ? "Chart arrives with the next update" : "Couldn't load the chart"}</div>`;
+      } finally { delete el.dataset.busy; }
+    });
+    cvPump();
+  }
+  function cvGrid(d, rows, tid, rerender) {
+    cvClear();
+    const gen = cvGen, tb = $(tid); if (!tb) return;
+    const by = new Map(rows.map((x) => [x.s, x])), items = [];
+    for (const tr of tb.tBodies[0].rows) {
+      if (tr.classList.contains("sect")) items.push({ sect: tr.textContent.trim() });
+      else if (tr.dataset.s && by.has(tr.dataset.s)) items.push({ s: by.get(tr.dataset.s) });
+    }
+    const list = items.filter((x) => x.s).map((x) => x.s);
+    if (!list.length) return;   // keep the table's "no stocks" note
+    const card = tb.closest(".card"); card.hidden = true;
+    const grid = document.createElement("div"); grid.className = "cvgrid"; grid.id = "cvGrid";
+    const tail = document.createElement("div"); tail.className = "cvtail";
+    card.after(grid); grid.after(tail);
+    const SEEN = seenSet();
+    const one = (s) => `<div class="cvcard${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
+      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm">${esc(s.n || "")}</span><span class="cvrs">${chartRsHtml(s)}</span></div>
+      <div class="cvc"><div class="cvmsg">Loading…</div></div></div>`;
+    cvIO = new IntersectionObserver((ents) => {
+      for (const en of ents) {
+        const el = en.target;
+        if (en.isIntersecting) { el.dataset.vis = "1"; cvDraw(el, d, gen); }
+        else {
+          delete el.dataset.vis;
+          const ch = cvCharts.get(el);
+          if (ch) { ch.remove(); cvCharts.delete(el); el.querySelector(".cvc").innerHTML = `<div class="cvmsg">Loading…</div>`; }
+        }
+      }
+    }, { rootMargin: "900px 0px" });
+    let shown = 0;
+    const more = () => {
+      if (gen !== cvGen) return;
+      let n = 0, html = "";
+      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect">${esc(x.sect)}</div>` : one(x.s); }
+      grid.insertAdjacentHTML("beforeend", html);
+      grid.querySelectorAll(".cvcard:not([data-o])").forEach((el) => { el.dataset.o = "1"; cvIO.observe(el); });
+      tail.textContent = shown < items.length ? `Loading more charts…` : `${list.length} chart${list.length === 1 ? "" : "s"}`;
+    };
+    more();
+    cvMoreIO = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting) && shown < items.length) more(); }, { rootMargin: "1200px 0px" });
+    cvMoreIO.observe(tail);
+    grid.addEventListener("click", (e) => {
+      const st = e.target.closest("[data-star]");
+      if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); else wlPaint(st.dataset.star); return; }
+      const c = e.target.closest(".cvcard"); if (!c) return;
+      const s = by.get(c.dataset.s); if (s) openChart(d, s, list);
+    });
   }
   const copyBtn = (n) => n ? `<span class="copyw"><button class="ghost" id="copyBtn" type="button">Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button></span></span>` : "";
   function wireCopy(rows) {
@@ -2224,7 +2359,7 @@
           ${visWin().map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
         </div>
       </div>
-      <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${copyBtn(rows.length)}</div>
+      <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${cvBtn()}${copyBtn(rows.length)}</div>
 
       ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
     wireSg(() => renderStocks(d));
@@ -2257,7 +2392,7 @@
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note" title="${total > page.length ? `First ${page.length} shown; scroll down for more` : ""}">${total.toLocaleString()} stocks</span>
-        ${copyBtn(page.length)}
+        ${cvBtn()}${copyBtn(page.length)}
       </div>
 
       <div class="scanbar">
@@ -2290,6 +2425,7 @@
   let renderSeq = 0;
   async function render() {
     const seq = ++renderSeq;
+    cvClear();
     renderHeader(S.data[S.market]);
     if (!S.data[S.market]) $("view").innerHTML = `<div class="card empty">Loading…</div>`;
     let d;
@@ -2519,6 +2655,7 @@
   $("themeBtn").addEventListener("click", () => {
     const dark = !isDark(); document.documentElement.classList.toggle("dark", dark); store.set("mp.theme", dark ? "dark" : "light"); paintThemeBtn();
     if (chartData && charts.length) { const k = chartData; destroyCharts(); chartData = k; $("chartIn").innerHTML = ""; charts = [makeChart($("chartIn"), k, zoomBars(k))]; setLegend(k.c.length - 1); }
+    if ($("cvGrid")) render();
   });
   function destroyCharts() { charts.forEach((c) => c.remove()); charts = []; chartData = null; }
 
@@ -2534,6 +2671,7 @@
       localization: { priceFormatter: (p) => { const a = Math.abs(p), dec = a >= 100 ? 0 : a >= 10 ? 1 : 2;
         return p.toLocaleString(chartCur === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); } },
     });
+    if (opt.fixed) ch.applyOptions({ handleScroll: false, handleScale: false });   // chart view: the page scrolls, not the chart
     const time = (i) => k.t[i] * 86400;
     const candles = ch.addCandlestickSeries({
       upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false,
