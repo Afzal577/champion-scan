@@ -1442,17 +1442,41 @@ def main():
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
 
+    # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
+    study_rows, ix = None, None
+    try:
+        import study
+        url, cache = os.environ.get("STUDY_SHEET_CSV", "").strip(), os.path.join(STATE_DIR, "study_sheet.csv")
+        text = None
+        if url:
+            try:
+                rq = requests.get(url, timeout=30)
+                if rq.ok and "," in rq.text[:2000]:
+                    text = rq.text
+                    open(cache, "w").write(text)
+                else:
+                    log(f"Theme Study: the sheet link answered {rq.status_code}; using the last copy")
+            except Exception as e:
+                log(f"Theme Study: couldn't read the sheet ({type(e).__name__}); using the last copy")
+        if text is None and os.path.exists(cache):
+            text = open(cache).read()
+        if text or os.environ.get("STUDY_RUN") == "1":
+            got = fetch_prices({sym: {"symbol": sym, "mic": mic} for sym, mic, _ in study.INDEX[args.market]})
+            ix = {nm: got[sym] for sym, mic, nm in study.INDEX[args.market] if sym in got}
+        if text:
+            study_rows, need = study.sheet_themes(args.market, text, prices, ix or {}, {k: v["name"] for k, v in stocks.items()}, log)
+            have = {r["s"] for r in rows + extra}
+            extra += [{"s": s, "n": stocks[s]["name"], "x": stocks[s].get("x") or cfg["mics"][stocks[s]["mic"]], "v": 0}
+                      for s in sorted(need - have) if s in stocks and s in prices]
+    except Exception as e:  # never stop the update for this
+        import traceback
+        log(f"Theme Study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     themes = match_themes(args.market, rows + extra, stocks)
     if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
         try:
             import study
-            ix = {}
-            got = fetch_prices({sym: {"symbol": sym, "mic": mic} for sym, mic, _ in study.INDEX[args.market]})
-            for sym, mic, nm in study.INDEX[args.market]:
-                if sym in got:
-                    ix[nm] = got[sym]
-            log(f"Theme study index proxies found: {', '.join(ix) or 'none'}")
-            study.discover(args.market, prices, ix, stocks, profiles, rows + extra, themes, cfg["value_divisor"], cfg["min_price"],
+            log(f"Theme study index proxies found: {', '.join(ix or {}) or 'none'}")
+            study.discover(args.market, prices, ix or {}, stocks, profiles, rows + extra, themes, cfg["value_divisor"], cfg["min_price"],
                            os.path.join(STATE_DIR, f"study_{args.market}.sealed.json"), log)
         except Exception as e:  # never stop the update for this
             import traceback
@@ -1481,6 +1505,8 @@ def main():
         "stocks": rows,
         "themes": themes,
     }
+    if study_rows is not None:
+        payload["study"] = study_rows
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
     os.makedirs(STATE_DIR, exist_ok=True)

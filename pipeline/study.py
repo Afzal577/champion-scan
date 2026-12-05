@@ -405,3 +405,85 @@ def discover(market, prices, idx_prices, stocks, profiles, rows, themes, divisor
            "candidates_missing": {t: [s for s in syms.split() if s not in grid.col] for t, syms in CANDIDATES.get(market, {}).items()}}
     json.dump(seal_for(os.path.join(os.path.dirname(__file__), "study_pub.pem"), out), open(out_path, "w"))
     log(f"Theme study {market}: results sealed ({os.path.getsize(out_path) // 1024} KB)")
+
+
+# ---- Theme Study tab: themes come from his Google Sheet (Themes tab, CSV link kept in a GitHub secret) ----
+MARKET_WORDS = {"us": {"us", "usa", "united states", "america"}, "in": {"india", "in", "nse"}}
+
+
+def _date(text):
+    import datetime as dt
+    t = (text or "").strip()
+    for f in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y", "%d %B %Y", "%b %d, %Y", "%Y/%m/%d"):
+        try:
+            return dt.datetime.strptime(t, f).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
+def sheet_themes(market, csv_text, prices, idx_prices, names, log):
+    """The sheet's rows for this market, with each stock's move from the start to the end date (close to close),
+    its best close in between, the typical (median) move, and the index moves over the same dates."""
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(csv_text)))
+    if not rows:
+        return [], set()
+    head = None
+    for i, r in enumerate(rows[:10]):   # the header row: the one that names Market, Theme, Start, End and Stocks
+        low = [c.strip().lower() for c in r]
+        if {"market", "theme", "start", "end", "stocks"} <= set(low):
+            head, rows = low, rows[i + 1:]
+            break
+    if head is None:
+        log("Theme Study: the sheet has no header row with Market, Theme, Start, End, Stocks")
+        return [], set()
+    col = {k: head.index(k) for k in head if k}
+    get = lambda r, k: (r[col[k]].strip() if k in col and col[k] < len(r) else "")
+    drove_k = next((k for k in head if k.startswith("what drove")), None)
+    notes_k = next((k for k in head if k.startswith("notes")), None)
+    out, need, bad = [], set(), 0
+    for r in rows:
+        if get(r, "market").lower() not in MARKET_WORDS[market] or not get(r, "theme"):
+            continue
+        a, b = _date(get(r, "start")), _date(get(r, "end"))
+        syms = [s for s in re.split(r"[\s,;]+", get(r, "stocks").upper()) if s]
+        if not a or not syms:
+            bad += 1
+            continue
+        b = b or max(p["dates"][-1] for p in prices.values())
+        mem = []
+        for s in syms:
+            p = prices.get(s)
+            if not p:
+                mem.append({"s": s, "n": names.get(s, ""), "mv": None, "pk": None})
+                continue
+            d = p["dates"]
+            ia = max(0, _bisect(d, a) - 1) if d[0] <= a else 0
+            ib = _bisect(d, b) - 1
+            if ib <= ia:
+                mem.append({"s": s, "n": names.get(s, ""), "mv": None, "pk": None})
+                continue
+            c = np.asarray(p["close"], float)
+            mem.append({"s": s, "n": names.get(s, ""), "mv": round(float(c[ib] / c[ia] - 1), 4),
+                        "pk": round(float(c[ia:ib + 1].max() / c[ia] - 1), 4), "a": d[ia]})
+            need.add(s)
+        mv = [m["mv"] for m in mem if m["mv"] is not None]
+        idx = []
+        for name, p in idx_prices.items():
+            d = p["dates"]
+            ia, ib = max(0, _bisect(d, a) - 1), _bisect(d, b) - 1
+            if ib > ia:
+                idx.append([name, round(float(p["close"][ib] / p["close"][ia] - 1), 4)])
+        out.append({"name": get(r, "theme"), "start": a, "end": b, "drove": get(r, drove_k) if drove_k else "",
+                    "notes": get(r, notes_k) if notes_k else "", "med": round(float(np.median(mv)), 4) if mv else None,
+                    "stocks": sorted(mem, key=lambda m: -(m["mv"] if m["mv"] is not None else -9)), "idx": idx})
+    log(f"Theme Study {market}: {len(out)} themes from the sheet, {len(need)} stocks with prices"
+        + (f"; {bad} rows skipped (no start date or no stocks)" if bad else ""))
+    return out, need
+
+
+def _bisect(dates, day):
+    import bisect
+    return bisect.bisect_right(dates, day)

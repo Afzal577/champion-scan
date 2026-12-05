@@ -90,6 +90,7 @@ jobs:
           END_DATE: ${{ steps.pick.outputs.end || '' }}
           EMERGING_TEST: ${{ steps.pick.outputs.emerging || '0' }}
           STUDY_RUN: ${{ steps.pick.outputs.study || '0' }}
+          STUDY_SHEET_CSV: ${{ secrets.STUDY_SHEET_CSV }}   # his Theme Study sheet (CSV link of the Themes tab)
         run: |
           set -e
           if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
@@ -99,12 +100,13 @@ jobs:
 
       - name: Theme study results (sealed; only the study's private key opens them)
         if: always() && steps.pick.outputs.study == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: theme-study
-          path: state/study_*.sealed.json
-          if-no-files-found: ignore
-          retention-days: 7
+        run: |
+          for f in state/study_*.sealed.json; do
+            [ -f "$f" ] || continue
+            echo "STUDY_SEALED_BEGIN $(basename "$f")"
+            fold -w 3000 "$f" | sed 's/^/STUDY_SEALED|/'
+            echo "STUDY_SEALED_END"
+          done
 
       - name: Save labels and data for the next run
         if: always() && steps.pick.outputs.market != 'page'

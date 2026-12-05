@@ -430,6 +430,27 @@
   .descpop { position: fixed; z-index: 1000; background: var(--card); color: var(--body); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 12px 14px; font-size: 13.5px; line-height: 1.5; }
   .descpop .dh { font-weight: 700; color: var(--ink); margin-bottom: 4px; }
   .descpop .df { margin-top: 8px; font-size: 12px; color: var(--ind-ink); font-weight: 600; }
+  .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+  .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
+  .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+  .stcard header { display: flex; flex-direction: column; gap: 2px; }
+  .stcard h3 { margin: 0; font-size: 16px; color: var(--ink); }
+  .stper { font-size: 12px; color: var(--mute); }
+  .ststats { display: flex; gap: 18px; flex-wrap: wrap; }
+  .ststats div { display: flex; flex-direction: column; }
+  .ststats b { font-size: 19px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .ststats b.pos { color: #0C8F69; } .ststats b.neg { color: #C9363E; }
+  .ststats span { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+  .stidx { font-size: 12px; color: var(--ind-ink); }
+  .stdrove { margin: 0; font-size: 13px; color: var(--body); line-height: 1.45; }
+  .stnote { margin: 0; font-size: 12px; color: var(--mute); line-height: 1.4; }
+  .stchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stchip { font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .stchip b { font-weight: 600; margin-left: 2px; } .stchip b.pos { color: #0C8F69; } .stchip b.neg { color: #C9363E; }
+  .stchip:hover { border-color: var(--blue); }
+  .stchip.off { opacity: .5; cursor: default; }
+  .stq { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 220px; background: var(--card); color: var(--ink); }
+  @media (max-width: 700px) { .stgrid { grid-template-columns: 1fr; } .stq { min-width: 0; flex: 1; } }
   .msr { position: absolute; z-index: 3; pointer-events: none; background: rgba(41,98,255,.16); border: 1px solid rgba(41,98,255,.55); }
   .msr.dn { background: rgba(201,54,62,.14); border-color: rgba(201,54,62,.55); }
   .msrlab { position: absolute; z-index: 4; pointer-events: none; padding: 4px 8px; border-radius: 6px; background: #2962FF; color: #fff; font-size: 12px; line-height: 1.35; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
@@ -701,6 +722,17 @@
     .mhead .cls { font-size: 11px; }
     .sub { display: none; }
   }
+  /* touch screens (his ask, 6 Dec 2026): no keyboard hints; previous / next sit at the top right, not at the bottom */
+  @media (pointer: coarse) {
+    .mfoot .note { display: none !important; }
+    .mfoot .mfnav { display: none !important; }
+    #mprev, #mnext { display: inline-flex !important; align-items: center; justify-content: center; width: 42px; height: 36px; font-size: 20px; }
+    .mnav .pos { display: inline !important; font-size: 12px; color: var(--mute); min-width: 34px; text-align: center; }
+    .mnav { display: flex; align-items: center; gap: 6px; }
+  }
+  @media (pointer: coarse) and (max-width: 699px) { .mbox .mhead { padding-right: 178px !important; } }
+  .mav { font-size: 12px; color: var(--mute); white-space: nowrap; margin-left: 2px; }
+  .mav b { color: var(--ink); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -754,6 +786,7 @@
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="scans">Scans</button>
+      <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="watch">★ Watchlist</button>
     </div>
     <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
@@ -1499,6 +1532,69 @@
   const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd" }];
   S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
   S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)
+  // ---------------------------------------------------------------- Theme Study (his ask, 6 Dec 2026)
+  // Past theme runs from his Google Sheet (Themes tab), measured on our prices by the nightly run. Tapping a stock
+  // opens its chart framed on the theme's run, with the start and end marked.
+  S.stSort = store.get("mp.stSort") || "new";
+  S.stQ = "";
+  const pctTxt = (x) => x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toLocaleString("en-US", { maximumFractionDigits: Math.abs(x) >= 1 ? 0 : 1 })}%`;
+  const dayNum = (iso) => Math.round(Date.parse(iso + "T00:00:00Z") / 86400000);
+  const monYr = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  function renderStudy(d) {
+    const live = S.data[S.market] || d, list = live.study;
+    if (!Array.isArray(list)) {
+      $("view").innerHTML = `<div class="card empty">The Theme Study arrives with the next nightly update.</div>`;
+      return;
+    }
+    const q = S.stQ.trim().toLowerCase();
+    let rows = list.filter((t) => !q || t.name.toLowerCase().includes(q) || t.stocks.some((x) => x.s.toLowerCase() === q || (x.n || "").toLowerCase().includes(q)));
+    const len = (t) => dayNum(t.end) - dayNum(t.start);
+    rows = rows.slice().sort(S.stSort === "move" ? (a, b) => (b.med ?? -9) - (a.med ?? -9)
+      : S.stSort === "long" ? (a, b) => len(b) - len(a) : (a, b) => b.start.localeCompare(a.start));
+    const byStock = new Map(live.stocks.map((x) => [x.s, x]));
+    let html = "", year = null;
+    rows.forEach((t, ti) => {
+      const y = t.start.slice(0, 4);
+      if (S.stSort === "new" && y !== year) { year = y; html += `<div class="styear">${y}</div>`; }
+      const wk = Math.max(1, Math.round(len(t) / 7));
+      const main = t.idx[0], others = t.idx.slice(1);
+      const beat = main && t.med != null ? t.med - main[1] : null;
+      html += `<article class="stcard" data-i="${list.indexOf(t)}">
+        <header><h3>${esc(t.name)}</h3><span class="stper">${esc(monYr(t.start))} → ${esc(monYr(t.end))} · ${wk} week${wk === 1 ? "" : "s"}</span></header>
+        <div class="ststats">
+          <div><b class="${t.med >= 0 ? "pos" : "neg"}">${pctTxt(t.med)}</b><span>typical stock</span></div>
+          ${main ? `<div><b>${pctTxt(main[1])}</b><span>${esc(main[0])}</span></div>` : ""}
+          ${beat != null ? `<div><b class="${beat >= 0 ? "pos" : "neg"}">${beat >= 0 ? "+" : "−"}${Math.round(Math.abs(beat) * 100).toLocaleString("en-US")} pts</b><span>ahead of the index</span></div>` : ""}
+        </div>
+        ${others.length ? `<div class="stidx">${others.map(([n, v]) => `${esc(n)} ${pctTxt(v)}`).join(" · ")}</div>` : ""}
+        ${t.drove ? `<p class="stdrove">${esc(t.drove)}</p>` : ""}
+        <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
+        ${t.notes ? `<p class="stnote">${esc(t.notes)}</p>` : ""}
+      </article>`;
+    });
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Theme Study · ${rows.length} themes`)}">
+        <input type="search" id="stQ" class="stq" placeholder="Search a theme or stock" value="${esc(S.stQ)}">
+        <div class="seg" id="stSort">${[["new", "Newest"], ["move", "Biggest move"], ["long", "Longest"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.stSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="grow"></span>
+        <span class="note">${rows.length} theme${rows.length === 1 ? "" : "s"} · moves from the start to the end close</span>
+      </div>
+      ${rows.length ? `<div class="stgrid">${html}</div>` : `<div class="card empty">${list.length ? "No theme matches that search." : "No themes in the sheet for this market yet."}</div>`}`;
+    const qi = $("stQ");
+    qi.addEventListener("input", () => { S.stQ = qi.value; const at = qi.selectionStart; renderStudy(d); const n = $("stQ"); n.focus(); n.setSelectionRange(at, at); });
+    qi.addEventListener("keydown", (e) => e.stopPropagation());
+    $("stSort").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.stSort = b.dataset.k; store.set("mp.stSort", S.stSort); renderStudy(d); });
+    $("view").querySelector(".stgrid")?.addEventListener("click", (e) => {
+      const b = e.target.closest(".stchip"); if (!b) return;
+      const t = list[Number(b.closest(".stcard").dataset.i)];
+      const objs = t.stocks.filter((x) => x.mv != null).map((x) => byStock.get(x.s) || { s: x.s, n: x.n || x.s, x: "" });
+      const s = objs.find((o) => o.s === b.dataset.s);
+      if (!s) return;
+      S.focusPending = { a: dayNum(t.start), b: dayNum(t.end), syms: new Set(objs.map((o) => o.s)), name: t.name };
+      openChart(live, s, objs);
+    });
+  }
+
   S.scDays = Math.min(60, Math.max(1, Number(store.get("mp.scDays")) || 1));   // last N trading days (his ask, 5 Dec 2026)
   let scanTok = 0;
   // stocks that showed up in a scan on any of the last n trading days up to `end`: Map symbol -> latest day
@@ -1534,7 +1630,8 @@
         for (const s of d.stocks) s.sd = base.has(s.s) ? base.get(s.s) : null;
       }
     } else live = !(d && d.past) || d[sc.hist];
-    const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal;
+    const SEEN = seenSet();
+    const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal && (!S.hideSeen || !SEEN.has(s.s));
     const nr = live ? nestRows(d, d.stocks.filter(pass)) : { rows: [], heads: new Map() };
     const rows = nr.rows;
     const extra = multi ? [{ label: "Last seen", key: "sd", cls: "sdcol", fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
@@ -1545,12 +1642,14 @@
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
         <span class="lbl">Avg Vol ≥</span>
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
         <span class="grow"></span>
         <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} · ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>
         ${cvBtn()}${copyBtn(rows.length)}
       </div>
       ${stockTable(d, rows, null, null, nr.heads, extra)}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
+    $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
     const dIn = $("scDays");
     const setDays = () => { const n = Math.min(60, Math.max(1, Math.round(Number(dIn.value)) || 1)); dIn.value = n; if (n !== S.scDays) { S.scDays = n; store.set("mp.scDays", n); renderScans(d); } };
     dIn.addEventListener("change", setDays);
@@ -1999,8 +2098,10 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
+    $("rsPick").style.visibility = S.view === "study" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
+    else if (S.view === "study") renderStudy(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
@@ -2012,7 +2113,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "study", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -2022,7 +2123,19 @@
     window.scrollTo(0, 0);
     render();
   }
-  window.addEventListener("popstate", () => { closeChart(true); stateFromHash(); render(); });
+  window.addEventListener("popstate", (e) => {
+    const back = e.state && e.state.chart;
+    closeChart(true); stateFromHash();
+    Promise.resolve(render()).then(() => {
+      if (!back) return;
+      const d = curData(); if (!d) return;
+      const by = new Map(d.stocks.map((x) => [x.s, x]));
+      const list = back.nav.map((x) => by.get(x)).filter(Boolean);
+      const s = by.get(back.s) || list.find((x) => x.s === back.s) || { s: back.s, n: back.n || back.s, x: "" };
+      if (back.focus) S.focusPending = { a: back.focus.a, b: back.focus.b, syms: new Set(back.focus.syms) };
+      openChart(d, s, list.length ? list : undefined);
+    });
+  });
 
   function paintRsPick() {
     const html = `<span class="lb">RS columns</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.rsCols.includes(k) ? "on" : ""}">${l}</button>`).join("");
@@ -2298,6 +2411,7 @@
     const rest = k.asIdx ?? n - 1;
     if (opt.legend !== false) ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? rest : Math.round(p.logical)));
     measureTool(el, ch, candles, k);
+    ch._candles = candles;
     return ch;
   }
 
@@ -2466,7 +2580,9 @@
   document.addEventListener("click", (e) => { if (!e.target.closest(".rpstw") && !$("rpStep").hidden) { $("rpStep").hidden = true; $("rpStepBtn").classList.remove("on"); } });
 
   async function drawChart(m, s, keepView) {
-    const prevRange = keepView && charts[0] && chartData ? (() => { const r = charts[0].timeScale().getVisibleLogicalRange(); return r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null; })() : null;
+    let prevRange = keepView && charts[0] && chartData ? (() => { const r = charts[0].timeScale().getVisibleLogicalRange(); return r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null; })() : null;
+    if (!prevRange && S.zoomKeep) prevRange = S.zoomKeep;
+    S.zoomKeep = null;
     destroyCharts();
     chartCur = (S.data[m] || {}).currency || "USD";
     $("chartLegend").innerHTML = "";
@@ -2518,6 +2634,17 @@
       if (to < n - 1 + 1 || to - prevRange.w > n - 1) to = n - 1 + 4;
       charts[0].timeScale().setVisibleLogicalRange({ from: to - prevRange.w, to });
     }
+    if (S.focus && S.focus.syms.has(s.s) && !rp) {   // Theme Study: frame the run and mark its start and end
+      const at = (day) => { let i = k.t.length - 1; while (i > 0 && k.t[i] > day) i--; return i; };
+      const i0 = at(S.focus.a), i1 = at(S.focus.b);
+      if (i1 > i0) {
+        const pad = Math.max(15, Math.round((i1 - i0) * 0.45));
+        charts[0].timeScale().setVisibleLogicalRange({ from: i0 - pad, to: Math.min(k.c.length - 1 + 4, i1 + pad) });
+        charts[0]._candles.setMarkers([
+          { time: k.t[i0] * 86400, position: "belowBar", color: "#1DA1F2", shape: "arrowUp", text: "Theme start" },
+          { time: k.t[i1] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: "Theme end" }]);
+      }
+    }
     charts[0].subscribeClick((p) => { if (S.rp.pick && p && p.time != null) rpPickAt(p.time); });
     setLegend(k.asIdx ?? k.c.length - 1);
     rpPaint();
@@ -2527,6 +2654,9 @@
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
   function openChart(d, s, list) {
     if (!s) return;
+    // a chart opened from the Theme Study keeps the theme's dates while stepping through its stocks
+    if (S.focusPending) { S.focus = S.focusPending; S.focusPending = null; }
+    else if (list || !(S.focus && S.focus.syms.has(s.s))) S.focus = null;
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
     else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
     S.chartStock = s;
@@ -2543,7 +2673,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${num(s.v, 0)}</b> ${esc((S.data[S.market] || {}).valueUnit || "")}</span>` : ""}${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
@@ -2615,6 +2745,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".descpop")) { descClose(); e.stopPropagation(); } }, true);
   function stepChart(dir) {
     const n = S.navList.length; if (n < 2 || !S.chartStock) return;
+    // the next chart opens with the same zoom (his ask, 6 Dec 2026)
+    const r = charts[0] && chartData ? charts[0].timeScale().getVisibleLogicalRange() : null;
+    S.zoomKeep = r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null;
     S.navIdx = (S.navIdx + dir + n) % n;
     openChart(curData(), S.navList[S.navIdx]);
   }
@@ -2626,7 +2759,9 @@
   // 5 Dec 2026); the replay itself stays on for the charts opened from there.
   function goFromChart(change) {
     const rp = rpOn() ? dayIso(S.rp.day) : null;
+    const back = S.chartStock ? { s: S.chartStock.s, n: S.chartStock.n, nav: S.navList.map((x) => x.s), focus: S.focus ? { a: S.focus.a, b: S.focus.b, syms: [...S.focus.syms] } : null } : null;
     closeChart(false, true);
+    if (back) history.replaceState({ mp: 1, chart: back }, "", location.href);   // Back comes here and reopens this chart
     if (rp) {
       if (!("rpListPrev" in S)) S.rpListPrev = S.asOf;   // the lists' own date, restored when the chart closes
       const today = S.data[S.market];
@@ -2744,6 +2879,7 @@
   function closeChart(silent, keepReplay) {
     descClose();
     if (!$("modal").classList.contains("open")) return;
+    if (history.state && history.state.chart) history.replaceState({ mp: 1 }, "", location.href);   // closed by hand: Back won't reopen it
     $("modal").classList.remove("open");
     document.body.style.overflow = "";
     S.chartStock = null;
