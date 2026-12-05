@@ -462,6 +462,19 @@
   .wlmenu .wlnew input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
   .wlmenu .wlnew button { border: 1px solid var(--blue-l); background: var(--tint); color: var(--blue-d); border-radius: 8px; padding: 0 10px; font-weight: 600; font-size: 13px; }
   .wlact { font-size: 12.5px; padding: 4px 11px; }
+  .wlsync.bad { color: #B42318; border-color: #F3B8B2; }
+  .wsdlg { position: fixed; inset: 0; z-index: 60; background: rgba(10,20,35,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .wsdlg[hidden] { display: none; }
+  .wsbox { position: relative; background: var(--card, #fff); color: inherit; border-radius: 12px; max-width: 520px; width: 100%; padding: 18px 20px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25); font-size: 14px; line-height: 1.45; max-height: 92vh; overflow: auto; }
+  .wsbox h3 { margin: 0 0 8px; font-size: 17px; }
+  .wsbox ol { padding-left: 20px; margin: 8px 0 12px; }
+  .wsbox li { margin: 4px 0; }
+  .wsx { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; cursor: pointer; color: inherit; }
+  .wsform { display: flex; gap: 8px; }
+  .wsform input { flex: 1; min-width: 0; padding: 7px 9px; font-size: 14px; }
+  .wsstat { margin: 10px 0 4px; font-weight: 600; }
+  .wsnote { margin: 4px 0 0; font-size: 12.5px; opacity: .8; }
+  .linkbtn { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
   /* scan memory: seen dot before the symbol, Hide seen / Start new scan on All stocks */
   #view > .scanbar { max-width: 920px; margin: -2px auto 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
   .scanbtn { font-size: 12.5px; padding: 4px 12px; }
@@ -745,6 +758,7 @@
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
         <div class="srow"><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
         <div class="srow"><span class="slab">As of</span><input type="date" id="asOfIn2" class="asofin2"></div>
+        <div class="srow"><span class="slab">Watchlists</span><button class="ghost wlact" id="wsBtn2" type="button">⇄ Sync devices</button></div>
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
     </header>
@@ -1253,7 +1267,7 @@
     if (!w.lists.some((l) => l.id === w.view)) w.view = w.lists[0].id;
     return w;
   }
-  const wlsSave = (w, m = S.market) => store.set(wlsKey(m), JSON.stringify(w));
+  const wlsSave = (w, m = S.market) => { wmNote(w, m); store.set(wlsKey(m), JSON.stringify(w)); wsSoon(); };
   const wlList = (w, id) => w.lists.find((l) => l.id === id) || w.lists[0];
   const wlActiveId = (w) => S.view === "watch" && !$("modal").classList.contains("open") ? w.view : w.add;   // the ☆ in a table
   function wlGet(m = S.market) { const w = wlsLoad(m); return wlList(w, wlActiveId(w)).syms.slice(); }
@@ -1323,6 +1337,166 @@
     const b = document.querySelector('#tabs button[data-v="watch"]');
     if (b) { const w = wlsLoad(), n = w.lists.reduce((a, l) => a + l.syms.length, 0); b.innerHTML = `★ Watchlist${n ? ` <span class="wlc">${n}</span>` : ""}`; }
   }
+
+  // ---------------------------------------------------------------- watchlist sync across devices (his ask, 5 Dec 2026)
+  // Every change is recorded with its time in mp.wlm.<market>: per stock added / removed, per list its name and deletion.
+  // With a GitHub token on a device, the record of every market is kept in the repo file sync/watchlists.enc.json,
+  // encrypted with the scanner password. Each device merges it with its own record (the later change wins) and writes back.
+  const WS_REPO = "Afzal577/champion-scan", WS_PATH = "sync/watchlists.enc.json", WS_ITER = 250000;
+  const wmKey = (m) => "mp.wlm." + m;
+  function wmLoad(m) {
+    try { const M = JSON.parse(store.get(wmKey(m)) || "null"); if (M && M.L) return M; } catch (e) {}
+    let w = null;   // lists made before sync: dated 1, so any real change on another device wins
+    try { w = JSON.parse(store.get(wlsKey(m)) || "null"); } catch (e) {}
+    const L = {};
+    ((w && Array.isArray(w.lists)) ? w.lists : []).forEach((l, k) => {
+      L[l.id] = { c: k + 1, n: [l.name, 1], d: 0, s: Object.fromEntries(l.syms.map((s, i) => [s, [1 + i / 1e4, 1]])) };
+    });
+    return { L };
+  }
+  function wmNote(w, m) {   // record what changed between the saved record and the lists about to be saved
+    const M = wmLoad(m), now = Date.now();
+    for (const l of w.lists) {
+      const r = M.L[l.id] || (M.L[l.id] = { c: now, n: [l.name, now], d: 0, s: {} });
+      if (r.n[0] !== l.name) r.n = [l.name, now];
+      const has = new Set(l.syms);
+      l.syms.forEach((s, i) => { if (!(r.s[s] && r.s[s][1])) r.s[s] = [now + i / 1e4, 1]; });
+      for (const [s, v] of Object.entries(r.s)) if (v[1] && !has.has(s)) r.s[s] = [now, 0];
+    }
+    for (const [id, r] of Object.entries(M.L)) if (!r.d && !w.lists.some((l) => l.id === id)) r.d = now;
+    store.set(wmKey(m), JSON.stringify(M));
+  }
+  function wmMerge(a, b) {
+    const L = {};
+    for (const id of new Set([...Object.keys(a.L || {}), ...Object.keys(b.L || {})])) {
+      const x = (a.L || {})[id], y = (b.L || {})[id];
+      if (!x || !y) { L[id] = JSON.parse(JSON.stringify(x || y)); continue; }
+      const s = { ...x.s };
+      for (const [k, v] of Object.entries(y.s)) if (!s[k] || v[0] > s[k][0] || (v[0] === s[k][0] && v[1] > s[k][1])) s[k] = v;
+      L[id] = { c: Math.min(x.c, y.c), n: y.n[1] > x.n[1] ? y.n : x.n, d: Math.max(x.d || 0, y.d || 0), s };
+    }
+    return { L };
+  }
+  function wmApply(M, m) {   // rebuild this device's lists from a merged record (keeps its own "add to" and "shown" choices)
+    let cur = null;
+    try { cur = JSON.parse(store.get(wlsKey(m)) || "null"); } catch (e) {}
+    const lists = Object.entries(M.L).filter(([, r]) => !r.d).sort((a, b) => a[1].c - b[1].c)
+      .map(([id, r]) => ({ id, name: r.n[0], syms: Object.entries(r.s).filter(([, v]) => v[1]).sort((a, b) => a[1][0] - b[1][0]).map(([s]) => s) }));
+    store.set(wmKey(m), JSON.stringify(M));
+    if (lists.length) store.set(wlsKey(m), JSON.stringify({ lists, add: cur && cur.add, view: cur && cur.view }));
+  }
+  const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]`
+    : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v);
+  const wsB64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const wsTok = () => store.get("mp.ghtok") || "";
+  let wsKeyC = null, wsBusy = false, wsAgain = false, wsTimer = 0;
+  const WS = { t: 0, err: "" };
+  async function wsKey(salt) {
+    if (wsKeyC && wsKeyC.salt === salt && wsKeyC.pw === S.password) return wsKeyC.key;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(S.password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(salt), iterations: WS_ITER, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    wsKeyC = { salt, pw: S.password, key };
+    return key;
+  }
+  const wsApi = (method, body) => fetch(`https://api.github.com/repos/${WS_REPO}/contents/${WS_PATH}${method === "GET" ? "?ref=main" : ""}`, {
+    method, cache: "no-store", body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+  function wsSoon(ms = 2000) { if (!wsTok()) return; clearTimeout(wsTimer); wsTimer = setTimeout(wsSync, ms); }
+  async function wsSync() {
+    if (!wsTok() || !S.password) return;
+    if (wsBusy) { wsAgain = true; return; }
+    wsBusy = true;
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const g = await wsApi("GET");
+        let sha = null, salt = null, remote = {};
+        if (g.status === 200) {
+          const j = await g.json();
+          sha = j.sha;
+          const enc = JSON.parse(atob(String(j.content).replace(/\s/g, "")));
+          salt = enc.salt;
+          let plain;
+          try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, await wsKey(salt), b64(enc.data)); }
+          catch (e) { throw new Error("The synced lists were saved with a different scanner password."); }
+          remote = JSON.parse(new TextDecoder().decode(plain));
+        } else if (g.status === 401 || g.status === 403) throw new Error("GitHub didn't accept the token (check it has Contents: Read and write on champion-scan).");
+        else if (g.status !== 404) throw new Error(`GitHub answered ${g.status}.`);
+        const doc = {};
+        let push = !sha, local = false;
+        for (const m of Object.keys(MKN)) {
+          const loc = wmLoad(m), rem = remote[m] || { L: {} }, mg = wmMerge(loc, rem);
+          doc[m] = mg;
+          if (canon(mg) !== canon(loc)) { wmApply(mg, m); local = true; }
+          if (canon(mg) !== canon(rem)) push = true;
+        }
+        if (local) wsRefresh();
+        if (!push) break;
+        if (!salt) salt = wsB64(crypto.getRandomValues(new Uint8Array(16)));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await wsKey(salt), new TextEncoder().encode(JSON.stringify(doc))));
+        const content = btoa(JSON.stringify({ v: 1, salt, iter: WS_ITER, iv: wsB64(iv), data: wsB64(data) }));
+        const p = await wsApi("PUT", { message: "Watchlists synced from a device", content, branch: "main", ...(sha ? { sha } : {}) });
+        if (p.status === 200 || p.status === 201) break;
+        if ((p.status === 409 || p.status === 422) && attempt < 3) continue;   // another device wrote first: merge again
+        if (p.status === 401 || p.status === 403 || p.status === 404) throw new Error("GitHub didn't let this token save (it needs Contents: Read and write on champion-scan).");
+        throw new Error(`GitHub answered ${p.status} when saving.`);
+      }
+      WS.t = Date.now(); WS.err = "";
+    } catch (e) {
+      WS.err = e.message || "Sync failed.";
+    } finally {
+      wsBusy = false;
+      wsPaint();
+      if (wsAgain) { wsAgain = false; wsSoon(500); }
+    }
+  }
+  function wsRefresh() {
+    updateWlTab();
+    const d = curData();
+    if (S.view === "watch" && d && !$("modal").classList.contains("open")) renderWatch(d);
+    document.querySelectorAll(".star[data-star]").forEach((b) => wlPaint(b.dataset.star));
+  }
+  const wsLabel = () => !wsTok() ? "⇄ Sync devices" : WS.err ? "⇄ Sync: problem" : WS.t ? "⇄ Synced" : "⇄ Syncing…";
+  function wsPaint() {
+    const b = $("wlSync");
+    for (const x of [b, $("wsBtn2")]) if (x) { x.textContent = wsLabel(); x.classList.toggle("bad", !!(wsTok() && WS.err)); }
+    const st = $("wsStat");
+    if (st) st.textContent = !wsTok() ? "Sync is off on this device." : WS.err ? WS.err
+      : WS.t ? `Synced at ${new Date(WS.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "Syncing…";
+  }
+  function wsDialog() {
+    let dlg = $("wsDlg");
+    if (!dlg) {
+      dlg = document.createElement("div"); dlg.id = "wsDlg"; dlg.className = "wsdlg";
+      dlg.innerHTML = `<div class="wsbox" role="dialog" aria-label="Sync watchlists">
+        <button class="wsx" type="button" aria-label="Close">×</button>
+        <h3>Same watchlists on every device</h3>
+        <p>Your lists are kept encrypted (with the scanner password) in your GitHub repo, and every device with a token reads and saves them there.</p>
+        <ol>
+          <li>On GitHub open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained tokens → Generate new token</a>.</li>
+          <li>Repository access: <b>Only select repositories → champion-scan</b>. Permissions: <b>Contents → Read and write</b>. Expiration: up to a year.</li>
+          <li>Generate, copy the token and paste it below. Do this once on each device: the same token works everywhere.</li>
+        </ol>
+        <form class="wsform"><input id="wsTokIn" type="password" autocomplete="off" placeholder="Paste the token (github_pat_…)"><button type="submit">Save</button></form>
+        <p class="wsstat" id="wsStat"></p>
+        <p class="wsnote">The token stays in this browser only. Use <button class="linkbtn" type="button" id="wsOff">Turn sync off on this device</button> on a shared computer.</p>
+      </div>`;
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest(".wsx")) dlg.hidden = true; });
+      dlg.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") dlg.hidden = true; });
+      dlg.querySelector(".wsform").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const t = $("wsTokIn").value.trim(); if (!t) return;
+        store.set("mp.ghtok", t); $("wsTokIn").value = ""; WS.t = 0; WS.err = ""; wsPaint(); wsSync();
+      });
+      $("wsOff").addEventListener("click", () => { store.del("mp.ghtok"); WS.t = 0; WS.err = ""; wsPaint(); });
+    }
+    dlg.hidden = false; wsPaint();
+    setTimeout(() => $("wsTokIn").focus(), 50);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wsSoon(300); });
+  setInterval(() => { if (!document.hidden) wsSoon(0); }, 120000);
   function renderWatch(d) {
     const W = wlsLoad(), VL = wlList(W, W.view);
     const list = VL.syms.slice();
@@ -1357,6 +1531,7 @@
         <button class="ghost wlact" id="wlNew" type="button" title="Make a new watchlist">+ New</button>
         <button class="ghost wlact" id="wlRen" type="button" title="Rename this watchlist">Rename</button>
         <button class="ghost wlact" id="wlDel" type="button" title="Delete this watchlist" ${W.lists.length > 1 ? "" : "disabled"}>Delete</button>
+        <button class="ghost wlact wlsync ${wsTok() && WS.err ? "bad" : ""}" id="wlSync" type="button" title="Keep these watchlists the same on every device">${wsLabel()}</button>
         <span class="brk"></span>
         <span class="lbl">Group by</span>
         <div class="seg" id="wgSeg">${[["theme", "Theme"], ["industry", "Industry"], ["sector", "Sector"]].map(([k, l]) => `<button data-wg="${k}" class="${S.wGroup === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -1366,7 +1541,7 @@
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
         ${copyBtn(rows.length)}
       </div>
-      ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. The US and India lists are kept separately in this browser.</div></div>`}`;
+      ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
     if (rows.length) wireStockTable(d, rows, () => renderWatch(d));
     $("wgSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-wg]"); if (!b) return;
       S.wGroup = b.dataset.wg; store.set("mp.wGroup", S.wGroup); S.wShow = ""; renderWatch(d); });
@@ -1377,6 +1552,7 @@
       const w = wlsLoad(), id = "w" + Date.now().toString(36);
       w.lists.push({ id, name, syms: [] }); w.view = id; w.add = id; wlsSave(w); S.wShow = ""; renderWatch(d); updateWlTab();
     });
+    $("wlSync").addEventListener("click", wsDialog);
     $("wlRen").addEventListener("click", () => {
       const w = wlsLoad(), l = wlList(w, w.view);
       const name = (prompt("New name", l.name) || "").trim().slice(0, 40); if (!name) return;
@@ -2230,6 +2406,7 @@
     go({ market: b.dataset.m, group: null, q: "" });
   });
   $("setBtn").addEventListener("click", (e) => { e.stopPropagation(); $("setMenu").hidden = !$("setMenu").hidden; });
+  $("wsBtn2").addEventListener("click", () => { $("setMenu").hidden = true; wsDialog(); });
   $("setMenu").addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", () => { $("setMenu").hidden = true; });
   $("srchBtn").addEventListener("click", (e) => {
@@ -2863,6 +3040,7 @@
     $("app").hidden = false;
     history.replaceState({ mp: 1 }, "", hashFromState());
     render();
+    wsSoon(300);
   }
 
   $("lockForm").addEventListener("submit", async (e) => {
