@@ -218,6 +218,7 @@
   .mbar .mth[hidden] { display: none; }
   .mbar .mth button { border: 1px solid var(--line); background: var(--card); color: var(--body); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mbar .mth button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  .mbar .mth button.on::after { content: " ›"; }
   .mbar .mthrs { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
   .mbar .mthrs .rs { font-size: 12.5px; padding: 1px 7px; min-width: 30px; border-radius: 7px; }
   .nextarrow { position: absolute; z-index: 7; right: 74px; top: 42%; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #E3A008; background: #FFF6DB; color: #7A4B00; font-size: 24px; line-height: 1; font-weight: 700; box-shadow: 0 4px 12px rgba(18,43,69,.15); }
@@ -642,8 +643,9 @@
     .mbar .mrs .ml { margin-left: 2px; font-size: 10px; }
     .mbar .mrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
     .crsbtn { padding: 1px 7px !important; font-size: 11px !important; }
-    .mbar .mth button { display: none; }
-    .mbar .mth > .ml:first-child { display: inline; font-size: 10px; }
+    .mbar .mth button:not(.on) { display: none; }   /* phone: only the shown theme, tap it to open its page */
+    .mbar .mth button.on { max-width: 140px; }
+    .mbar .mth > .ml:first-child { display: none; }
     .mbar .mthrs { margin-left: 0; }
     .mbar .mthrs .rs { font-size: 11px; padding: 0 4px; min-width: 24px; }
     .mbar .mleg { font-size: 10px !important; line-height: 1.3; }
@@ -2914,7 +2916,7 @@
     el.hidden = false;
     const cur = opts.find((o) => o.id === S.chartTheme) || opts[0];
     el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : innerWidth < 700 ? "Theme" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
-      opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? "" : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
+      opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? `Open the ${esc(o.name)} ${o.ind ? "industry" : "theme"} page` : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
       `<span class="mthrs">${chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(cur.g[k] == null ? null : Math.round(cur.g[k]))}`).join("")}</span>`;
   }
   $("mbar").addEventListener("click", (e) => {
@@ -2925,7 +2927,12 @@
       m.hidden = !m.hidden; return;
     }
     const tb = e.target.closest("#mth button[data-th]");
-    if (tb) { e.stopPropagation(); S.chartTheme = tb.dataset.th; const src = rsSrc(); themeRsLine(src.d, src.s); return; }
+    if (tb) {   // the shown theme opens its page (his ask, 5 Dec 2026); another one switches the RS shown
+      e.stopPropagation();
+      const id = tb.dataset.th;
+      if (tb.classList.contains("on")) { goFromChart({ view: id.startsWith("i:") ? "industries" : "themes", group: id.slice(2), q: "" }); return; }
+      S.chartTheme = id; const src = rsSrc(); themeRsLine(src.d, src.s); return;
+    }
     const b = e.target.closest("#crsMenu button[data-k]");
     if (b) {
       e.stopPropagation();
