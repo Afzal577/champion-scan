@@ -436,6 +436,9 @@
   tr.sect.lv1 td { background: var(--tint2); color: var(--ink); font-size: 13.5px; letter-spacing: .01em; padding-top: 11px; padding-bottom: 9px; border-top: 10px solid var(--bg); }
   tr.sect.lv2 td { background: var(--tint); color: var(--blue-d); font-size: 12px; font-weight: 600; padding-left: 26px !important; }
   tr.sect:first-child.lv1 td { border-top: 0; }
+  tr.sect.lv1, .cvsect.lv1 { cursor: pointer; user-select: none; }
+  tr.sect.lv1 td::before, .cvsect.lv1::before { content: "▾"; display: inline-block; width: 16px; color: var(--mute); transition: transform .15s; }
+  tr.sect.lv1.coll td::before, .cvsect.lv1.coll::before { transform: rotate(-90deg); }
   .cvmeta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 0 10px 6px; font-size: 12px; color: var(--mute); }
   .cvmeta b { color: var(--ink); font-weight: 700; }
   .cvmeta .cvind { color: var(--body); font-weight: 600; }
@@ -736,7 +739,6 @@
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
     </header>
-    <p class="sub">RS ranks each stock's 5-day, 21-day, 3, 6 and 12 month return 1 to 99 against all rated stocks in the market. Group RS counts only liquid stocks (₹10 Cr+ a day in India, $20M+ in the US, $5M+ in Taiwan), weighted by traded value. Breadth is the share of those liquid stocks with RS 70+.</p>
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
@@ -1587,7 +1589,7 @@
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
     const SEEN = seenSet();
     const head2 = (h) => typeof h === "string" ? `<tr class="sect"><td colspan="${ncol}">${esc(h)}</td></tr>`
-      : `${h.sec ? `<tr class="sect lv1"><td colspan="${ncol}">${esc(h.sec)}<span class="scnt">${h.secN}</span></td></tr>` : ""}<tr class="sect lv2"><td colspan="${ncol}">${esc(h.ind)}<span class="scnt">${h.indN}</span></td></tr>`;
+      : `${h.sec ? `<tr class="sect lv1" data-sec="${esc(h.sec)}" title="Click to collapse or expand"><td colspan="${ncol}">${esc(h.sec)}<span class="scnt">${h.secN}</span></td></tr>` : ""}<tr class="sect lv2"><td colspan="${ncol}">${esc(h.ind)}<span class="scnt">${h.indN}</span></td></tr>`;
     const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? head2(sectionAt.get(s.s)) : ""}
       <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm" title="${esc(s.n)}">${esc(shortName(s.n))}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
@@ -1597,7 +1599,18 @@
       </tr>`).join("") : `<tr><td colspan="${ncol}" class="empty">${extra.length ? "No stocks in this list." : "No stocks match these filters."}</td></tr>`;
     return `<div class="card narrow"><div class="scroll"><table id="${tid}" class="w${visWin().length}${extra.length ? ` x${extra.length}` : ""}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   }
+  // sectors he has folded away in the Sector > Industry lists (his ask, 5 Dec 2026); kept between visits
+  S.coll = new Set((() => { try { return JSON.parse(store.get("mp.coll") || "[]"); } catch (e) { return []; } })());
+  const toggleColl = (sec) => { S.coll.has(sec) ? S.coll.delete(sec) : S.coll.add(sec); store.set("mp.coll", JSON.stringify([...S.coll])); };
+  function applyColl(tb) {
+    let off = false;
+    for (const tr of tb.tBodies[0].rows) {
+      if (tr.classList.contains("lv1")) { off = S.coll.has(tr.dataset.sec); tr.classList.toggle("coll", off); continue; }
+      if (off) tr.hidden = true;
+    }
+  }
   function wireStockTable(d, rows, rerender, tid = "st") {
+    applyColl($(tid));
     $(tid).querySelector("thead").addEventListener("click", (e) => {
       const t = e.target.closest("th"); if (!t) return;
       const k = t.dataset.k;
@@ -1605,6 +1618,8 @@
       rerender();
     });
     $(tid).querySelector("tbody").addEventListener("click", (e) => {
+      const sh = e.target.closest("tr.lv1[data-sec]");
+      if (sh) { toggleColl(sh.dataset.sec); applyColl($(tid)); for (const tr of $(tid).tBodies[0].rows) if (!tr.classList.contains("lv1")) tr.hidden = false; applyColl($(tid)); return; }
       const st = e.target.closest("[data-star]");
       if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); return; }
       const tag = e.target.closest("[data-t]");
@@ -1713,7 +1728,8 @@
     const gen = cvGen, tb = $(tid); if (!tb) return;
     const by = new Map(rows.map((x) => [x.s, x])), items = [];
     for (const tr of tb.tBodies[0].rows) {
-      if (tr.classList.contains("sect")) items.push({ sect: tr.cells[0].firstChild ? tr.cells[0].firstChild.textContent.trim() : tr.textContent.trim(), n: tr.querySelector(".scnt")?.textContent || "", lv: tr.classList.contains("lv2") ? 2 : 1 });
+      if (tr.hidden) continue;   // inside a folded sector
+      if (tr.classList.contains("sect")) items.push({ sect: tr.cells[0].firstChild ? tr.cells[0].firstChild.textContent.trim() : tr.textContent.trim(), n: tr.querySelector(".scnt")?.textContent || "", lv: tr.classList.contains("lv2") ? 2 : 1, sec: tr.dataset.sec, coll: tr.classList.contains("coll") });
       else if (tr.dataset.s && by.has(tr.dataset.s)) items.push({ s: by.get(tr.dataset.s) });
     }
     const list = items.filter((x) => x.s).map((x) => x.s);
@@ -1743,7 +1759,7 @@
     const more = () => {
       if (gen !== cvGen) return;
       let n = 0, html = "";
-      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect lv${x.lv}">${esc(x.sect)}${x.n ? `<span class="scnt">${esc(x.n)}</span>` : ""}</div>` : one(x.s); }
+      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect lv${x.lv}${x.coll ? " coll" : ""}"${x.sec ? ` data-sec="${esc(x.sec)}" title="Click to collapse or expand"` : ""}>${esc(x.sect)}${x.n ? `<span class="scnt">${esc(x.n)}</span>` : ""}</div>` : one(x.s); }
       grid.insertAdjacentHTML("beforeend", html);
       grid.querySelectorAll(".cvcard:not([data-o])").forEach((el) => { el.dataset.o = "1"; cvIO.observe(el); });
       tail.textContent = shown < items.length ? `Loading more charts…` : `${list.length} chart${list.length === 1 ? "" : "s"}`;
@@ -1756,6 +1772,8 @@
       if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); else wlPaint(st.dataset.star); return; }
       const tg = e.target.closest("[data-t]");
       if (tg) { go({ view: "themes", group: tg.dataset.t, q: "" }); return; }
+      const sh = e.target.closest(".cvsect[data-sec]");
+      if (sh) { toggleColl(sh.dataset.sec); rerender(); return; }
       const c = e.target.closest(".cvcard"); if (!c) return;
       const s = by.get(c.dataset.s); if (s) openChart(d, s, list);
     });
@@ -1863,7 +1881,8 @@
     const g = groups.find((x) => x.key === S.group);
     if (!g) { S.group = null; return renderGroups(d); }
     const isTh = S.view === "themes";
-    let rows = sortBy(g.stocks.filter((s) => sgOk(d, s)), S.sSort);
+    if (!valSteps(d).includes(S.gVal)) S.gVal = 0;
+    let rows = sortBy(g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal), S.sSort);
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
@@ -1874,15 +1893,19 @@
           ${visWin().map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}
         </div>
       </div>
-      <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${cvBtn()}${copyBtn(rows.length)}</div>
+      <div class="toolbar"><span class="lbl">Avg Vol ≥</span>
+        <select id="gVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.gVal ? "selected" : ""}>${n ? `${n} (${esc(d.valueUnit)})` : "Any"}</option>`).join("")}</select>
+        <span class="note">${rows.length} of ${g.stocks.length} stocks</span><span class="grow"></span>${cvBtn()}${copyBtn(rows.length)}</div>
 
       ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
+    $("gVal").addEventListener("change", (e) => { S.gVal = Number(e.target.value); store.set("mp.gVal", S.gVal); renderStocks(d); });
     wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
     wireStockTable(d, rows, () => renderStocks(d));
   }
 
   // every rated stock, with filters: a leaders list across the whole market
+  S.gVal = Number(store.get("mp.gVal")) || 0;   // Avg Vol floor on an industry / theme / sector page (his ask, 5 Dec 2026)
   function valSteps(d) { return d.currency === "INR" ? [0, 10, 25, 50, 100, 250] : [0, 10, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
