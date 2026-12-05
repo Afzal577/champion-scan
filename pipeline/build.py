@@ -1323,6 +1323,11 @@ def main():
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     split_check(args.market, prices)
+    try:   # fresh-uptrend watchlist (pipeline/fresh.py): counts and symbols in the log only, no page change yet
+        import fresh
+        fresh.report(args.market, prices, rows, days, hsyms, snaps, log)
+    except Exception as e:  # never stop the update for this
+        log(f"Fresh list report skipped: {type(e).__name__}")
     astats = None
     try:   # Afzal's A+ setup: broad list, each stock rated A+ / Possible / Not A+ (pipeline/aplus.py)
         import aplus
