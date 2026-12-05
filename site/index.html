@@ -1151,7 +1151,7 @@
     for (const id of ["asOfIn", "asOfIn2"]) {
       const el = $(id);
       if (h) { el.min = h.from; el.max = h.to; }
-      el.value = S.asOf && d ? d.asOf : "";
+      if (document.activeElement !== el) el.value = S.asOf && d ? d.asOf : "";   // never rewrite it under his cursor
       el.disabled = !h;
       el.title = h ? `Any trading day from ${fmtDate(h.from)}` : "Past dates arrive with the next nightly update";
     }
@@ -2180,7 +2180,25 @@
     $("setMenu").hidden = true;
     render();
   }
-  for (const id of ["asOfIn", "asOfIn2"]) $(id).addEventListener("change", (e) => setAsOf(e.target.value));
+  // Typing a date (his report, 5 Dec 2026): each partial date fired "change" and jumped the page while he
+  // typed. Typed dates now apply on Enter or when he leaves the box; a date picked in the calendar applies at once.
+  for (const id of ["asOfIn", "asOfIn2"]) {
+    const el = $(id);
+    const apply = () => {
+      el.dataset.typing = "";
+      let v = el.value;
+      const h = (S.data[S.market] || {}).hist;
+      if (v && h && v < h.from) v = h.from;           // before the history: its first day
+      if ((v || null) !== (S.asOf || null)) setAsOf(v); else render();
+    };
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); apply(); el.blur(); return; }
+      if (e.key === "Escape") { el.dataset.typing = ""; el.blur(); render(); return; }
+      if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete" || e.key === "ArrowUp" || e.key === "ArrowDown") el.dataset.typing = "1";
+    });
+    el.addEventListener("change", () => { if (!el.dataset.typing) apply(); });   // calendar pick
+    el.addEventListener("blur", () => { if (el.dataset.typing) apply(); });
+  }
   function stepDay(dir) {
     if (!S.asOf) return;
     const d = curData(), days = S.histDays[S.market] || [];
