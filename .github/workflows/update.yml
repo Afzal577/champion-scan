@@ -64,6 +64,8 @@ jobs:
             ev=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('eval') else 0)")
             ed=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('end_date',''))")
             echo "end=$ed" >> "$GITHUB_OUTPUT"
+            desc=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('descriptions',0))")
+            echo "desc=$desc" >> "$GITHUB_OUTPUT"
             echo "eval=$ev" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "47 10 * * 1-5" ] || [ "${{ github.event.schedule }}" = "47 11 * * 1-5" ]; then
             m=in; pm=60
@@ -86,7 +88,7 @@ jobs:
           set -e
           if [ "${{ steps.pick.outputs.market }}" = "both" ]; then list="in us"; else list="${{ steps.pick.outputs.market }}"; fi
           for m in $list; do
-            python pipeline/build.py --market "$m" --profile-minutes "${{ steps.pick.outputs.pm }}"
+            python pipeline/build.py --market "$m" --profile-minutes "${{ steps.pick.outputs.pm }}" --descriptions "${{ steps.pick.outputs.desc || 0 }}"
           done
 
       - name: Save labels and data for the next run

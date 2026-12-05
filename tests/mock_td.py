@@ -103,7 +103,8 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/profile":
             m = META.get(q["symbol"], {})
             body = {"symbol": q["symbol"], "sector": m.get("sec", "") if m.get("labelled") else "",
-                    "industry": m.get("ind", "") if m.get("labelled") else ""}
+                    "industry": m.get("ind", "") if m.get("labelled") else "",
+                    "description": f"{q['symbol']} Holdings Inc. designs, makes and sells {(m.get('ind') or 'assorted').lower()} products and services in the United States and internationally. The company was founded in 1990 and is based in Testville."}
         else:
             body = {"code": 404, "status": "error"}
         data = json.dumps(body).encode()

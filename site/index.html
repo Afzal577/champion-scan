@@ -425,6 +425,11 @@
   .cvrs .ml { font-size: 10.5px; color: var(--mute); margin-left: 4px; }
   .cvrs .rs { font-size: 12px; padding: 0 5px; min-width: 26px; }
   .cvc { aspect-ratio: 16 / 9; position: relative; }
+  .mname { cursor: pointer; text-decoration: underline dotted var(--mute); text-underline-offset: 3px; }
+  .mname:hover { color: var(--ink); text-decoration-color: var(--blue); }
+  .descpop { position: fixed; z-index: 1000; background: var(--card); color: var(--body); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 12px 14px; font-size: 13.5px; line-height: 1.5; }
+  .descpop .dh { font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .descpop .df { margin-top: 8px; font-size: 12px; color: var(--ind-ink); font-weight: 600; }
   .msr { position: absolute; z-index: 3; pointer-events: none; background: rgba(41,98,255,.16); border: 1px solid rgba(41,98,255,.55); }
   .msr.dn { background: rgba(201,54,62,.14); border-color: rgba(201,54,62,.55); }
   .msrlab { position: absolute; z-index: 4; pointer-events: none; padding: 4px 8px; border-radius: 6px; background: #2962FF; color: #fff; font-size: 12px; line-height: 1.35; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
@@ -2481,6 +2486,8 @@
       return;
     }
     if (S.chartStock !== s) return;
+    S.chartDesc = (rawCache && rawCache.sym === s.s && rawCache.k.d) || "";
+    { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = S.chartDesc || "No description for this company yet. It arrives with a later update."; }
     const d = curData();
     const rp = rpOn();
     const lim = rp ? S.rp.day : S.rp.off ? null : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
@@ -2529,7 +2536,7 @@
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     $("mhead").innerHTML = `
       <div>${wlButton(s)}</div>
-      <div class="cls"><span class="phn">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
+      <div class="cls"><span class="phn mname" title="What does the company do?">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
         <span class="pos">${n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : ""}</span>
@@ -2537,12 +2544,14 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
+    descClose(); S.chartDesc = null;
+    for (const el of document.querySelectorAll("#mhead .mname, #mbar .mname")) el.addEventListener("click", (e) => { e.stopPropagation(); descOpen(el, s); });
     // Review Setups: the chart is shown blind (no name, theme, date or rating) until he taps ▾ (his ask, 4 Dec 2026)
     $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
@@ -2590,6 +2599,21 @@
     $("nextBtn").innerHTML = S.showNext ? `<span class="dk3">Hide what happened next</span><span class="ph3">Hide after</span>` : `<span class="dk3">Show what happened next</span><span class="ph3">Show after ▸</span>`;
     drawChart(S.market, s);
   }
+  // what the company does, one line from its profile (his ask, 5 Dec 2026): tap the full name on the chart
+  function descClose() { document.querySelectorAll(".descpop").forEach((x) => x.remove()); }
+  function descOpen(el, s) {
+    const had = document.querySelector(".descpop"); descClose(); if (had) return;
+    const box = document.createElement("div"); box.className = "descpop";
+    const txt = S.chartDesc == null ? "Loading…" : S.chartDesc || "No description for this company yet. It arrives with a later update.";
+    box.innerHTML = `<div class="dh">${esc(s.n || s.s)}</div><div class="dt">${esc(txt)}</div>${s.ind ? `<div class="df">${esc([s.sec, s.ind].filter(Boolean).join(" · "))}</div>` : ""}`;
+    document.body.append(box);
+    const r = el.getBoundingClientRect(), w = Math.min(420, innerWidth - 24);
+    box.style.width = w + "px";
+    box.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left)) + "px";
+    box.style.top = (r.bottom + 8) + "px";
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest(".descpop")) descClose(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".descpop")) { descClose(); e.stopPropagation(); } }, true);
   function stepChart(dir) {
     const n = S.navList.length; if (n < 2 || !S.chartStock) return;
     S.navIdx = (S.navIdx + dir + n) % n;
@@ -2719,6 +2743,7 @@
   });
   document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; });
   function closeChart(silent, keepReplay) {
+    descClose();
     if (!$("modal").classList.contains("open")) return;
     $("modal").classList.remove("open");
     document.body.style.overflow = "";

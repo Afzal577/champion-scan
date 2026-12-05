@@ -874,6 +874,67 @@ def save_profiles(market, profiles):
         json.dump(profiles, f, separators=(",", ":"))
 
 
+_ABBR = r"(?:Inc|Corp|Co|Cos|Ltd|Plc|PLC|No|Nos|St|Mr|Dr|Jr|Sr|Bros|Pvt|Bhd|Pte|approx|vs|etc|U\.S|S\.A|N\.V|L\.P|e\.g|i\.e)"
+
+
+def one_line(text, limit=230):
+    """The first sentence of a company description (two if the first is very short), cut at `limit` characters,
+    so the chart can show what the company does in one line (his ask, 5 Dec 2026)."""
+    t = " ".join((text or "").split())
+    if not t:
+        return ""
+    ends = [m.start() + 1 for m in re.finditer(r"\.\s+(?=[A-Z0-9])", t)
+            if not re.search(r"(?:\b" + _ABBR + r"|\b[A-Z])$", t[:m.start()])]
+    ends.append(len(t))
+    out = t[:ends[0]] if ends else t
+    if ends and len(out) < 90 and len(ends) > 1 and ends[1] <= limit:
+        out = t[:ends[1]]
+    if len(out) > limit:
+        out = out[:limit].rsplit(" ", 1)[0].rstrip(",;:-") + "…"
+    return out
+
+
+def update_descriptions(market, rows, stocks, profiles, minutes):
+    """One-line company descriptions for rated stocks that have none yet, busiest first (Twelve Data /profile,
+    10 credits each). Only on runs that ask for it, so the daily runs stay quick."""
+    need = [r["s"] for r in sorted(rows, key=lambda r: -r["v"]) if "d" not in (profiles.get(r["s"]) or {})]
+    if not need or minutes <= 0:
+        log(f"Descriptions: {sum(1 for r in rows if (profiles.get(r['s']) or {}).get('d'))} of {len(rows)} rated stocks have one; {len(need)} to fetch")
+        return profiles
+    deadline = time.monotonic() + minutes * 60
+    log(f"Fetching descriptions for up to {len(need)} stocks ({minutes:.0f} min budget)")
+    today = dt.date.today().isoformat()
+    got = blank = forbidden = 0
+
+    def one(sym):
+        if time.monotonic() > deadline:
+            return sym, "skip"
+        return sym, td_get("/profile", {"symbol": sym, "mic_code": stocks[sym]["mic"]}, credits=10)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for f in as_completed([pool.submit(one, x) for x in need]):
+            sym, data = f.result()
+            if data == "skip":
+                continue
+            if isinstance(data, dict) and data.get("_forbidden"):
+                forbidden += 1
+                continue
+            data = data or {}
+            p = profiles.setdefault(sym, {"sec": "", "ind": "", "t": today})
+            p["d"] = one_line(data.get("description"))
+            if not p.get("sec") and (data.get("sector") or "").strip():
+                p["sec"], p["ind"], p["t"] = data["sector"].strip(), (data.get("industry") or "").strip(), today
+            got += 1
+            blank += not p["d"]
+            if got % 250 == 0:
+                save_profiles(market, profiles)
+    save_profiles(market, profiles)
+    have = sum(1 for r in rows if (profiles.get(r["s"]) or {}).get("d"))
+    log(f"Descriptions fetched this run: {got} ({blank} empty); {have} of {len(rows)} rated stocks have one"
+        + (f"; {forbidden} not on plan" if forbidden else ""))
+    return profiles
+
+
 def update_profiles(market, rows, stocks, profiles, minutes):
     """Fetch sector / industry for stocks that don't have it yet, most liquid first."""
     today = dt.date.today()
@@ -913,6 +974,7 @@ def update_profiles(market, rows, stocks, profiles, minutes):
                 "sec": (data.get("sector") or "").strip(),
                 "ind": (data.get("industry") or "").strip(),
                 "t": today.isoformat(),
+                "d": one_line(data.get("description")),
             }
             fetched += 1
             if fetched % 250 == 0:
@@ -1163,7 +1225,7 @@ def audit_groups(market, rows, prices, themes):
     log(f"Name check: {len(same)} company names used by more than one symbol (SAMENAME lines)")
 
 
-def write_charts(market, rows, prices, password, encrypted=True, longd=None):
+def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None):
     """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
     the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
     import shutil
@@ -1187,6 +1249,8 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None):
             "c": [round(float(x), 2) for x in p["close"][sl]],
             "v": [int(x) for x in p["volume"][sl]],
         }
+        if (descs or {}).get(r["s"]):
+            payload["d"] = descs[r["s"]]   # what the company does, one line
         for tf in ("w", "m"):
             bars, n_old = tf_series(p, (longd or {}).get(r["s"]), tf)
             if n_old:
@@ -1211,6 +1275,7 @@ def main():
     ap.add_argument("--market", choices=list(MARKETS), required=True)
     ap.add_argument("--no-encrypt", action="store_true", help="write plain JSON (local testing only)")
     ap.add_argument("--profile-minutes", type=float, default=PROFILE_MINUTES)
+    ap.add_argument("--descriptions", type=float, default=0, help="minutes to spend fetching company descriptions")
     args = ap.parse_args()
 
     if not API_KEY:
@@ -1370,6 +1435,7 @@ def main():
     left = args.profile_minutes - (time.monotonic() - t_prof) / 60
     if extra and left > 1:   # then stocks that only qualified in the past, busiest first
         profiles = update_profiles(args.market, [{"s": e["s"], "v": peak[e["s"]]} for e in extra], stocks, profiles, left)
+    profiles = update_descriptions(args.market, rows, stocks, profiles, args.descriptions)
     for r in rows + extra:
         p = profiles.get(r["s"]) or {}
         r["sec"] = p.get("sec") or None
@@ -1408,7 +1474,8 @@ def main():
     info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
     if days:
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
-    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd)
+    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd,
+                 descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")})
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")
