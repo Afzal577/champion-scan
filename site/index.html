@@ -1971,7 +1971,12 @@
   const vgOk = (s) => S.vg === "any" || (S.vg === "exc" ? s.vg === 2 : S.vg === "clr" ? s.vg === 1 : s.vg >= 1);
   const vsTip = (s) => `Volume shift: ${VGN[s.vg]}. Since its volume step, a typical day has traded ${s.vm >= 999 ? "over 100" : s.vm}x the typical day before it`;
   const vsBadge = (s) => s.vg ? `<span class="vsb v${s.vg}" title="${esc(vsTip(s))}">${s.vg === 2 ? "Vol ▲▲" : "Vol ▲"}</span>` : "";
+  // Big movers and Volume shift filters removed from every page (his call, 5 Dec 2026): nothing filters on
+  // them, and any saved setting is cleared so no list stays filtered.
+  S.sg = "off"; S.vg = "any";
+  for (const k of ["mp.sg", "mp.sbl", "mp.vg"]) { try { localStorage.removeItem(k); } catch (e) {} }
   function sgOk(d, s) {
+    return true;
     if (!sgLive(d)) return true;
     if (!vgOk(s)) return false;
     if (S.sg === "off") return true;
@@ -2042,7 +2047,7 @@
         </div>
       </div>
       <div class="toolbar"><span class="note">${rows.length} stocks</span><span class="grow"></span>${copyBtn(rows.length)}</div>
-      ${sgBar(d, g.stocks)}
+
       ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
     wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
@@ -2064,7 +2069,7 @@
     S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"}${S.sg !== "off" && sgLive(d) ? ` · Big movers ${S.sg === "all" ? "all" : `in a base${S.sbl !== "any" ? ` (${S.sbl})` : ""}`}` : ""}${S.vg !== "any" && sgLive(d) ? ` · Volume ${S.vg === "exc" ? "exceptional" : S.vg === "clr" ? "clear" : "exceptional or clear"}` : ""} · ${total.toLocaleString()} stocks`)}">
+      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}RS ${winL} ≥ ${S.fRs || "Any"} · Avg Vol ≥ ${S.fVal || "Any"} · ${total.toLocaleString()} stocks`)}">
         <input type="search" id="q" placeholder="Filter by symbol, name, theme…" value="${esc(S.q)}">
         <span class="lbl">RS</span>
         <div class="seg" id="fWinSeg">${visWin().map(([k, l]) => `<button data-w="${k}" class="${S.fWin === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -2076,7 +2081,7 @@
         <span class="note" title="${total > page.length ? `First ${page.length} shown; scroll down for more` : ""}">${total.toLocaleString()} stocks</span>
         ${copyBtn(page.length)}
       </div>
-      ${sgBar(d, d.stocks)}
+
       <div class="scanbar">
         <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
         <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
