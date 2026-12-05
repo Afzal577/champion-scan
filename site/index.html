@@ -2419,13 +2419,18 @@
     $("rpStep").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.n === S.rp.step));
     $("rpPick").classList.toggle("on", S.rp.pick);
     const cd = curData();   // the as-of "what happened next" arrow has no meaning while replaying
-    $("nextArrow").hidden = on || !(S.asOf && cd && cd.past);
+    $("nextArrow").hidden = on || !S.rq || !(S.asOf && cd && cd.past);   // Review Setups only; elsewhere the replay bar
   }
   // RS on the chart follow the replay day too (his ask, 5 Dec 2026): that day's stock RS, theme / industry RS and
   // volume badge, from the history files. S.rpRs = { day, sym, d, s } once loaded; rsSrc() picks what to show.
   S.rpRs = null;
-  const rsSrc = () => (rpOn() && S.rpRs && S.rpRs.day === S.rp.day && S.chartStock && S.rpRs.sym === S.chartStock.s && S.rpRs.d)
-    ? { d: S.rpRs.d, s: S.rpRs.s } : { d: curData(), s: S.chartStock };
+  const rsSrc = () => {
+    if (rpOn() && S.rpRs && S.rpRs.day === S.rp.day && S.chartStock && S.rpRs.sym === S.chartStock.s && S.rpRs.d) return { d: S.rpRs.d, s: S.rpRs.s };
+    if (S.rp.off && S.chartStock && S.data[S.market]) {   // replay left on a past page date: the chart is today's
+      const td = S.data[S.market]; return { d: td, s: td.stocks.find((x) => x.s === S.chartStock.s) || S.chartStock };
+    }
+    return { d: curData(), s: S.chartStock };
+  };
   function paintRs() {
     const src = rsSrc(); if (!src.s || !$("mrs")) return;
     $("mrs").innerHTML = src.s.none ? chartWin().map(([, l]) => `<span class="ml">${l}</span>${rsCell(null)}`).join("") : chartRsHtml(src.s);
@@ -2437,7 +2442,7 @@
     if (mid && sgLive(src.d) && !src.s.none) { const b = vsBadge(src.s); if (b) mid.querySelector(".n").insertAdjacentHTML("afterend", b); }
   }
   async function rpRs() {
-    if (!rpOn() || !S.chartStock) { if (S.rpRs) { S.rpRs = null; paintRs(); } return; }
+    if (!rpOn() || !S.chartStock) { if (S.rpRs || S.rp.off) { S.rpRs = null; paintRs(); } return; }
     const day = S.rp.day, sym = S.chartStock.s, m = S.market;
     if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) { if (S.rpRs.d) paintRs(); return; }   // the bar may have been redrawn
     S.rpRs = { day, sym, d: null };
@@ -2459,8 +2464,12 @@
   }
   function rpRedraw() { if (S.chartStock) drawChart(S.market, S.chartStock, true); rpPaint(); rpRs(); }
   function rpStart() { if (S.rq) return; S.rp.pick = !S.rp.pick; rpPaint(); }
-  function rpSet(day) { S.rp.day = day; S.rp.pick = false; rpRedraw(); }
-  function rpExit() { S.rp.day = null; S.rp.pick = false; rpRedraw(); }
+  function rpSet(day) { S.rp.day = day; S.rp.pick = false; S.rp.off = false; rpRedraw(); }
+  function rpExit() {
+    S.rp.day = null; S.rp.pick = false;
+    const cd = curData(); if (S.asOf && cd && cd.past) S.rp.off = true;   // on a past page date: the chart goes to today
+    rpRedraw();
+  }
   function rpMove(dir) {
     if (!rpOn() || !rawCache || !S.chartStock || rawCache.sym !== S.chartStock.s) return;
     const ends = rpEnds(rawCache.k, S.tf);
@@ -2509,7 +2518,7 @@
     if (S.chartStock !== s) return;
     const d = curData();
     const rp = rpOn();
-    const lim = rp ? S.rp.day : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
+    const lim = rp ? S.rp.day : S.rp.off ? null : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
     if (lim != null && (rp || !S.showNext)) {   // cut the daily candles at the as-of day, then build the timeframe's candles
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
       if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(rp ? dayIso(lim) : d.asOf))}.</div>`; rpPaint(); return; }
@@ -2606,7 +2615,11 @@
     $("mhead").scrollLeft = 0; $("mrel").scrollLeft = 0;
     const past = S.asOf && d && d.past;
     $("nextBtn").hidden = true;
-    $("nextArrow").hidden = !past;
+    $("nextArrow").hidden = !past || !S.rq;   // outside Review Setups a past date opens the chart in replay (below)
+    // A past page date opens the chart in replay at that day (his call, 5 Dec 2026): Shift + arrows step it,
+    // the replay bar shows, and closing the chart ends it (the page keeps its date). S.rp.off: he left the
+    // replay on this chart with ×, so it shows up to today until the chart closes.
+    if (!S.rq && past && S.rp.day == null && !S.rp.pick && !S.rp.off) S.rp.day = Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000);
     $("nextArrow").classList.toggle("on", S.showNext);
     $("nextArrow").textContent = S.showNext ? "‹" : "›";
     $("nextArrow").title = S.showNext ? "Hide what happened next" : "Show what happened next";
@@ -2752,8 +2765,8 @@
     }
     // Closing the chart ends the replay, and lists opened from a replayed chart go back to the date they had
     // before (his call, 5 Dec 2026). Not when the chart closes to open such a list (keepReplay).
-    if (!keepReplay && (S.rp.day != null || S.rp.pick || "rpListPrev" in S)) {
-      S.rp.day = null; S.rp.pick = false; S.rpRs = null;
+    if (!keepReplay && (S.rp.day != null || S.rp.pick || S.rp.off || "rpListPrev" in S)) {
+      S.rp.day = null; S.rp.pick = false; S.rpRs = null; S.rp.off = false;
       if ("rpListPrev" in S) { S.asOf = S.rpListPrev; delete S.rpListPrev; S.showNext = false; S.shown = 200; if (!silent) render(); }
     }
   }
