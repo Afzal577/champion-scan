@@ -63,7 +63,8 @@ MARKETS = {
         "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (50-day avg)
         "group_min_value": 10,  # only stocks trading ₹10 Cr+ a day count toward group RS, breadth and trend
     },
-    "tw": {   # added 4 Dec 2026 (Afzal: "Try Taiwan"); first Asian market
+    "tw": {   # added 4 Dec 2026 (Afzal: "Try Taiwan"); taken off the page 5 Dec 2026 at his call. Kept here, unused,
+              # in case he wants it back: no run builds it and the page doesn't publish it.
         "label": "Taiwan",
         # Twelve Data files Taipei Exchange (TPEx) stocks under XTAI too; taiwan_boards() sets TWSE / TPEX per stock
         "mics": {"XTAI": "TWSE"},

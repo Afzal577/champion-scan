@@ -727,7 +727,6 @@
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
         <button data-m="in">India</button>
-        <button data-m="tw">Taiwan</button>
       </div>
       <div class="seg tfseg" id="tfSeg" title="Timeframe: which candles the Big movers lists and charts use (keys 1, 2, 3)">
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
@@ -739,7 +738,7 @@
       <button class="iconbtn" id="srchBtn" type="button" aria-label="Search">⌕</button>
       <button class="iconbtn" id="setBtn" type="button" aria-label="Settings">⚙</button>
       <div class="setmenu" id="setMenu" hidden>
-        <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button><button data-m="tw">Taiwan</button></div></div>
+        <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button></div></div>
         <div class="srow"><span class="slab">Timeframe</span><div class="seg tfseg" id="tfSeg2"><button data-tf="d">Daily</button><button data-tf="w">Weekly</button><button data-tf="m">Monthly</button></div></div>
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
         <div class="srow"><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
@@ -805,7 +804,7 @@
   const rsHead = (l) => `<span class="dk2">RS </span>${l}`;
   const STRONG = 70;
   const ATTR_THEMES = new Set(["PSU", "Data and AI beneficiaries"]);   // label themes, not a line of business
-  const MKN = { us: "US", in: "India", tw: "Taiwan" };   // markets on the page (Taiwan added 4 Dec 2026)
+  const MKN = { us: "US", in: "India" };   // markets on the page (Taiwan added 4 Dec 2026, removed 5 Dec 2026 at his call)
   const mkName = (m) => MKN[m] || m;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -820,7 +819,7 @@
     asOf: null,                   // "YYYY-MM-DD" when looking at a past day
     histDays: {},                 // market -> trading days available for "as of"
     showNext: false,              // chart: show the candles after the "as of" date
-    market: store.get("mp.market") || "us",
+    market: MKN[store.get("mp.market")] ? store.get("mp.market") : "us",
     view: store.get("mp.view") || "industries", // sectors | industries | themes
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
