@@ -842,7 +842,7 @@
       </div>
     </div>
     <div class="mfoot">
-      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step</span>
+      <span class="note"><span style="color:#E9B200;font-weight:700">━</span> SMA 20 <span style="color:#F08A24;font-weight:700">━</span> SMA 30 · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · , search</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <button class="ghost cmpbtn" id="cmpBtn" type="button" title="See this chart mixed in among your A+ examples">Compare<span class="cmpw"> with A+</span></button>
@@ -2542,7 +2542,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t${S.rq ? "" : " srch"}" id="mSym" ${S.rq ? "" : `title="Click to search another stock" tabindex="0"`}>${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
+      <div class="mid"><button class="unblind" id="unblind" type="button" title="Show / hide this stock's details">${S.rq && !S.rqShow ? "▾" : "▴"}</button><span class="t${S.rq ? "" : " srch"}" id="mSym" ${S.rq ? "" : `title="Click or press , to search another stock" tabindex="0"`}>${esc(s.s)}</span><span class="n">${esc(s.n)}</span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span>${S.rq ? "" : `<button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button>`}</div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
@@ -2746,6 +2746,7 @@
     const typing = e.target.closest("input, textarea, select");
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !S.rq) { e.preventDefault(); rpStart(); return; }
+    if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !S.rq) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
       e.preventDefault();
