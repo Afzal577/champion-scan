@@ -843,8 +843,9 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
-        if "k" in x:   # Breakout scan that day (stock indices; [] = scanned, none)
-            m[day]["k"] = remap[np.asarray(x["k"])].tolist()
+        for hk in ("k", "kd"):   # Big Gainers / Big Losers that day (stock indices; [] = scanned, none)
+            if hk in x:
+                m[day][hk] = remap[np.asarray(x[hk])].tolist()
         if "f" in x:     # big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm] (see hist_flags)
             m[day]["f"] = [[int(remap[j]), bits, sb, sbw, sbm, vm] for j, bits, sb, sbw, sbm, vm in x["f"]]
         if "ri" in x and len(x["ri"]):   # rated, under the list floor: RS for replayed charts only
@@ -1267,10 +1268,11 @@ def main():
     astats = None   # the A+ setup and Review Setups were removed (his call, 5 Dec 2026)
     try:   # Scans tab: Breakout (pipeline/scans.py), today and every history day
         import scans
-        n_bo, n_bod = scans.apply(prices, rows, days, hsyms, snaps, latest)
-        log(f"Breakout scan {args.market} on {latest}: {n_bo} stocks; {n_bod} of {len(days)} history days have at least one")
+        res = scans.apply(prices, rows, days, hsyms, snaps, latest)
+        for f, name in (("bo", "Big Gainers"), ("bd", "Big Losers")):
+            log(f"{name} scan {args.market} on {latest}: {res[f][0]} stocks; {res[f][1]} of {len(days)} history days have at least one")
     except Exception as e:  # never stop the update for this
-        log(f"Breakout scan skipped: {type(e).__name__}")
+        log(f"Scans skipped: {type(e).__name__}")
     try:
         longd = fetch_long(args.market, [r["s"] for r in rows], stocks)
     except Exception as e:  # never stop the update for this

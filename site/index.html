@@ -152,6 +152,7 @@
     #view > .toolbar .lbl, #view > .toolbar .note, #view > .toolbar button { white-space: nowrap; }
     #view > .toolbar .grow { flex: 0 0 0; }
     #view > .toolbar .note { margin-left: auto; }
+    #view > .toolbar:has(#cvCols) { flex-wrap: wrap; }   /* chart controls make it too long for one line */
   }
   .themebtn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
   .themebtn:hover { border-color: var(--blue); }
@@ -424,6 +425,19 @@
   .cvc { aspect-ratio: 16 / 9; position: relative; }   /* same shape at every "per row" (his ask, 5 Dec 2026) */
   .cvmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 13px; }
   .cvsect { grid-column: 1 / -1; font-weight: 700; color: var(--ink); padding: 8px 2px 0; border-bottom: 1px solid var(--line); }
+  .cvsect.lv1 { font-size: 16px; padding: 18px 2px 4px; border-bottom: 2px solid var(--blue-l); color: var(--ink); }
+  .cvsect.lv2 { font-size: 13px; color: var(--blue-d); padding: 4px 2px 2px; border-bottom: 1px dashed var(--line); }
+  .scnt { display: inline-block; margin-left: 8px; min-width: 20px; padding: 0 7px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--mute); font-size: 11px; font-weight: 600; text-align: center; vertical-align: 1px; }
+  tr.sect.lv1 td { background: var(--tint2); color: var(--ink); font-size: 13.5px; letter-spacing: .01em; padding-top: 11px; padding-bottom: 9px; border-top: 10px solid var(--bg); }
+  tr.sect.lv2 td { background: var(--tint); color: var(--blue-d); font-size: 12px; font-weight: 600; padding-left: 26px !important; }
+  tr.sect:first-child.lv1 td { border-top: 0; }
+  .cvmeta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 0 10px 6px; font-size: 12px; color: var(--mute); }
+  .cvmeta b { color: var(--ink); font-weight: 700; }
+  .cvmeta .cvind { color: var(--body); font-weight: 600; }
+  .cvmeta .tag { margin: 0; }
+  .cvgrid.n1 .cvcard { width: 100%; max-width: calc((100vh - 120px) * 16 / 9); justify-self: center; }   /* one per row: the chart fits the screen height */
+  .scdays { width: 58px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--card); color: var(--ink); }
+  :is(#st,#st2) td.sdcol, :is(#st,#st2) th.sdcol { white-space: nowrap; }
   .cvtail { text-align: center; color: var(--mute); font-size: 12.5px; padding: 14px 0 6px; }
   .cvcard.seen .cvh .sym::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); margin-left: 5px; vertical-align: middle; opacity: .6; }
   @media (max-width: 699px) { .cvgrid, .cvgrid.n2, .cvgrid.n3, .cvgrid.n4 { grid-template-columns: 1fr; gap: 10px; } .cvc { aspect-ratio: 4 / 3; } .cvh .nm { display: none; } .cvcols { display: none; } }
@@ -800,7 +814,7 @@
     q: "",
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
     lead: store.get("mp.lead") === "1",      // stock lists: RS 3M of 70 or above only
-    fRs: Number(store.get("mp.fRs") || 0), fWin: store.get("mp.fWin") || "r3", wGroup: store.get("mp.wGroup") || "theme", wShow: "", fOpen: false, fVal: Number(store.get("mp.fVal") || 0), shown: 200,
+    fRs: Number(store.get("mp.fRs") || 0), fWin: store.get("mp.fWin") || "r3", wGroup: store.get("mp.wGroup") || "secind", wShow: "", fOpen: false, fVal: Number(store.get("mp.fVal") || 0), shown: 200,
     gSort: { k: "r3", d: -1 },   // columns: name, r3, r6, r12, b, tt
     sSort: { k: "r3", d: -1 },
     chartStock: null,
@@ -885,9 +899,9 @@
       const u = h.u.stocks[ix];
       return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j] };
     });
-    if (Array.isArray(x.k)) {   // Breakout scan that day
+    for (const [hk, f] of [["k", "bo"], ["kd", "bd"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers that day
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
-      for (const ix of x.k) { const j = pos.get(ix); if (j != null) stocks[j].bo = 1; }
+      for (const ix of x[hk]) { const j = pos.get(ix); if (j != null) stocks[j][f] = 1; }
     }
     if (Array.isArray(x.f)) {   // big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm]
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
@@ -900,7 +914,7 @@
     }
     // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
     const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), rsx });
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -1395,6 +1409,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wsSoon(300); });
   setInterval(() => { if (!document.hidden) wsSoon(0); }, 120000);
   function renderWatch(d) {
+    if (!["secind", "theme", "industry"].includes(S.wGroup)) S.wGroup = "secind";
     const W = wlsLoad(), VL = wlList(W, W.view);
     const list = VL.syms.slice();
     const bySym = new Map(d.stocks.map((x) => [x.s, x]));
@@ -1403,7 +1418,7 @@
     // group by business theme (never PSU-style label themes), industry or sector
     const NC = "Not classified";
     const groupOf = (x) => {
-      if (S.wGroup === "sector") return x.sec || NC;
+      if (S.wGroup === "sector" || S.wGroup === "secind") return x.sec || NC;
       if (S.wGroup === "industry") return x.ind || NC;
       const t = stockThemes(d, x).find((y) => !ATTR_THEMES.has(y.t.name));
       return t ? t.t.name : (x.ind || NC);
@@ -1418,9 +1433,10 @@
     const inGroup = (arr) => S.wGroup !== "sector" ? sortBy(arr, S.sSort)
       : [...new Set(arr.map((x) => x.ind || NC))].sort((a, b) => (a === NC) - (b === NC) || a.localeCompare(b))
           .flatMap((ind) => sortBy(arr.filter((x) => (x.ind || NC) === ind), S.sSort));
-    rows = shownNames.flatMap((g) => inGroup(secs.get(g)));
-    const sectionAt = new Map(shownNames.map((g) => [inGroup(secs.get(g))[0].s, g]));
-    const gLabel = { theme: "Theme", industry: "Industry", sector: "Sector" }[S.wGroup];
+    let sectionAt;
+    if (S.wGroup === "secind") { const nr = nestRows(d, shownNames.flatMap((g) => secs.get(g))); rows = nr.rows; sectionAt = nr.heads; }
+    else { rows = shownNames.flatMap((g) => inGroup(secs.get(g))); sectionAt = new Map(shownNames.map((g) => [inGroup(secs.get(g))[0].s, g])); }
+    const gLabel = { secind: "Sector › Industry", theme: "Theme", industry: "Industry", sector: "Sector" }[S.wGroup] || "Sector › Industry";
     $("view").innerHTML = `
       <div class="toolbar wltb" data-sum="${esc(`${VL.name} · by ${gLabel.toLowerCase()} · ${S.wShow || "All"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
         <span class="lbl">List</span>
@@ -1431,7 +1447,7 @@
         <button class="ghost wlact wlsync ${wsTok() && WS.err ? "bad" : ""}" id="wlSync" type="button" title="Keep these watchlists the same on every device">${wsLabel()}</button>
         <span class="brk"></span>
         <span class="lbl">Group by</span>
-        <div class="seg" id="wgSeg">${[["theme", "Theme"], ["industry", "Industry"], ["sector", "Sector"]].map(([k, l]) => `<button data-wg="${k}" class="${S.wGroup === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="seg" id="wgSeg">${[["secind", "Sector › Industry"], ["theme", "Theme"], ["industry", "Industry"]].map(([k, l]) => `<button data-wg="${k}" class="${S.wGroup === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <span class="lbl">Show</span>
         <select id="wShow"><option value="">All (${all})</option>${names.map((g) => `<option value="${esc(g)}" ${g === S.wShow ? "selected" : ""}>${esc(g)} (${secs.get(g).length})</option>`).join("")}</select>
         <span class="grow"></span>
@@ -1464,33 +1480,97 @@
   }
 
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
-  // (pipeline/scans.py). Breakout is his MarketInOut breakout scan.
-  const SCANS = [{ id: "breakout", name: "Breakout", key: "bo",
-    rule: "Volume today above 1.5× its 5, 20 or 100-day average · today's true range above 1.5× its 5, 20 or 100-day average · close up on the day · close above the 150-day SMA" }];
+  // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same with price down and below the SMA 150.
+  const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd" }];
   S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
   S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)
-  function renderScans(d) {
+  S.scDays = Math.min(60, Math.max(1, Number(store.get("mp.scDays")) || 1));   // last N trading days (his ask, 5 Dec 2026)
+  let scanTok = 0;
+  // stocks that showed up in a scan on any of the last n trading days up to `end`: Map symbol -> latest day
+  async function scanHits(m, end, n, hk) {
+    const h = await histBase(m);
+    const days = h.u.days, e = days.indexOf(tradingDay(days, end));
+    if (e < 0) return null;
+    const pick = days.slice(Math.max(0, e - n + 1), e + 1), hits = new Map();
+    for (const day of pick) {
+      const month = day.slice(0, 7);
+      if (!h.months[month]) h.months[month] = histFile(h, m, month + ".json").catch((err) => { delete h.months[month]; throw err; });
+      const x = (await h.months[month])[day];
+      if (!x || !Array.isArray(x[hk])) return null;   // not in the scan history yet
+      for (const ix of x[hk]) hits.set(h.u.stocks[ix].s, day);
+    }
+    return { hits, from: pick[0], to: pick[pick.length - 1] };
+  }
+  const shortDay = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  async function renderScans(d) {
+    const tok = ++scanTok;
     const sc = SCANS.find((x) => x.id === S.scan) || SCANS[0];
-    const live = !(d && d.past) || d.hasK;
     if (!valSteps(d).includes(S.scVal)) S.scVal = 0;
-    const rows = live ? sortBy(d.stocks.filter((s) => s[sc.key] && (s.v ?? 0) >= S.scVal), S.sSort) : [];
-    const vu = esc(d.valueUnit);
+    const vu = esc(d.valueUnit), multi = S.scDays > 1, hk = sc.key === "bo" ? "k" : "kd";
+    let base = null, live = true, span = "";
+    if (multi) {
+      $("view").innerHTML = `<div class="card empty">Loading the last ${S.scDays} days…</div>`;
+      let r = null;
+      try { r = await scanHits(S.market, d.asOf, S.scDays, hk); } catch (e) { r = null; }
+      if (tok !== scanTok || S.view !== "scans") return;
+      if (!r) live = false;
+      else {
+        base = r.hits; span = `${shortDay(r.from)} to ${shortDay(r.to)}`;
+        for (const s of d.stocks) s.sd = base.has(s.s) ? base.get(s.s) : null;
+      }
+    } else live = !(d && d.past) || d[sc.hist];
+    const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal;
+    const nr = live ? nestRows(d, d.stocks.filter(pass)) : { rows: [], heads: new Map() };
+    const rows = nr.rows;
+    const extra = multi ? [{ label: "Last seen", key: "sd", cls: "sdcol", fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${sc.name} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+      <div class="toolbar" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
         <div class="seg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x === sc ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
+        <span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
+        <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
         <span class="lbl">Avg Vol ≥</span>
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
-        <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} on ${esc(fmtDate(d.asOf))}` : "This date isn't in the scan history yet"}</span>
+        <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} · ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>
         ${cvBtn()}${copyBtn(rows.length)}
       </div>
-      ${stockTable(d, rows)}`;
+      ${stockTable(d, rows, null, null, nr.heads, extra)}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
+    const dIn = $("scDays");
+    const setDays = () => { const n = Math.min(60, Math.max(1, Math.round(Number(dIn.value)) || 1)); dIn.value = n; if (n !== S.scDays) { S.scDays = n; store.set("mp.scDays", n); renderScans(d); } };
+    dIn.addEventListener("change", setDays);
+    dIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") setDays(); });
     $("scanSeg").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-k]"); if (!b || b.dataset.k === S.scan) return;
       S.scan = b.dataset.k; store.set("mp.scan", S.scan); renderScans(d);
     });
     wireStockTable(d, rows, () => renderScans(d));
+  }
+
+
+  // Sector > industry grouping (his ask, 5 Dec 2026): sectors A to Z, industries A to Z inside, then stocks by their
+  // business theme (A to Z) and the chosen column sort. Returns the ordered rows and the heading rows to put above them.
+  const NCL = "Not classified";
+  const bizTheme = (d, x) => { const t = stockThemes(d, x).find((y) => !ATTR_THEMES.has(y.t.name)); return t ? t.t.name : "~"; };
+  function nestRows(d, rows) {
+    const az = (a, b) => (a === NCL) - (b === NCL) || a.localeCompare(b);
+    const out = [], heads = new Map();
+    const bySec = new Map();
+    for (const x of rows) { const k = x.sec || NCL; if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(x); }
+    for (const sec of [...bySec.keys()].sort(az)) {
+      const inSec = bySec.get(sec), byInd = new Map();
+      for (const x of inSec) { const k = x.ind || NCL; if (!byInd.has(k)) byInd.set(k, []); byInd.get(k).push(x); }
+      let first = true;
+      for (const ind of [...byInd.keys()].sort(az)) {
+        const g = sortBy(byInd.get(ind), S.sSort);
+        const th = new Map(g.map((x) => [x, bizTheme(d, x)]));
+        g.sort((a, b) => th.get(a).localeCompare(th.get(b)));   // stable: the column sort stays inside each theme
+        heads.set(g[0].s, { sec: first ? sec : null, secN: inSec.length, ind, indN: g.length });
+        first = false;
+        out.push(...g);
+      }
+    }
+    return { rows: out, heads };
   }
 
   // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
@@ -1501,7 +1581,9 @@
       ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol " + (x.cls || ""))).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
       ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
     const SEEN = seenSet();
-    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? `<tr class="sect"><td colspan="${ncol}">${esc(sectionAt.get(s.s))}</td></tr>` : ""}
+    const head2 = (h) => typeof h === "string" ? `<tr class="sect"><td colspan="${ncol}">${esc(h)}</td></tr>`
+      : `${h.sec ? `<tr class="sect lv1"><td colspan="${ncol}">${esc(h.sec)}<span class="scnt">${h.secN}</span></td></tr>` : ""}<tr class="sect lv2"><td colspan="${ncol}">${esc(h.ind)}<span class="scnt">${h.indN}</span></td></tr>`;
+    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? head2(sectionAt.get(s.s)) : ""}
       <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
         <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm" title="${esc(s.n)}">${esc(shortName(s.n))}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
         ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
@@ -1626,7 +1708,7 @@
     const gen = cvGen, tb = $(tid); if (!tb) return;
     const by = new Map(rows.map((x) => [x.s, x])), items = [];
     for (const tr of tb.tBodies[0].rows) {
-      if (tr.classList.contains("sect")) items.push({ sect: tr.textContent.trim() });
+      if (tr.classList.contains("sect")) items.push({ sect: tr.cells[0].firstChild ? tr.cells[0].firstChild.textContent.trim() : tr.textContent.trim(), n: tr.querySelector(".scnt")?.textContent || "", lv: tr.classList.contains("lv2") ? 2 : 1 });
       else if (tr.dataset.s && by.has(tr.dataset.s)) items.push({ s: by.get(tr.dataset.s) });
     }
     const list = items.filter((x) => x.s).map((x) => x.s);
@@ -1638,7 +1720,8 @@
     card.after(grid); grid.after(tail);
     const SEEN = seenSet();
     const one = (s) => `<div class="cvcard${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cvrs">${chartRsHtml(s)}</span></div>
+      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span></div>
+      <div class="cvmeta"><span class="cvv">Avg Vol <b>${num(s.v, 0)}</b> ${esc(d.valueUnit)}</span>${s.ind ? `<span class="cvind">${esc(s.ind)}</span>` : ""}${stockThemes(d, s).slice(0, 3).map((x) => `<span class="tag ${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("")}</div>
       <div class="cvc"><div class="cvmsg">Loading…</div></div></div>`;
     cvIO = new IntersectionObserver((ents) => {
       for (const en of ents) {
@@ -1655,7 +1738,7 @@
     const more = () => {
       if (gen !== cvGen) return;
       let n = 0, html = "";
-      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect">${esc(x.sect)}</div>` : one(x.s); }
+      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect lv${x.lv}">${esc(x.sect)}${x.n ? `<span class="scnt">${esc(x.n)}</span>` : ""}</div>` : one(x.s); }
       grid.insertAdjacentHTML("beforeend", html);
       grid.querySelectorAll(".cvcard:not([data-o])").forEach((el) => { el.dataset.o = "1"; cvIO.observe(el); });
       tail.textContent = shown < items.length ? `Loading more charts…` : `${list.length} chart${list.length === 1 ? "" : "s"}`;
@@ -1666,6 +1749,8 @@
     grid.addEventListener("click", (e) => {
       const st = e.target.closest("[data-star]");
       if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); else wlPaint(st.dataset.star); return; }
+      const tg = e.target.closest("[data-t]");
+      if (tg) { go({ view: "themes", group: tg.dataset.t, q: "" }); return; }
       const c = e.target.closest(".cvcard"); if (!c) return;
       const s = by.get(c.dataset.s); if (s) openChart(d, s, list);
     });
