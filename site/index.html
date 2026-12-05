@@ -1970,7 +1970,7 @@
   const VGN = { 2: "Exceptional", 1: "Clear" };
   const vgOk = (s) => S.vg === "any" || (S.vg === "exc" ? s.vg === 2 : S.vg === "clr" ? s.vg === 1 : s.vg >= 1);
   const vsTip = (s) => `Volume shift: ${VGN[s.vg]}. Since its volume step, a typical day has traded ${s.vm >= 999 ? "over 100" : s.vm}x the typical day before it`;
-  const vsBadge = (s) => s.vg ? `<span class="vsb v${s.vg}" title="${esc(vsTip(s))}">${s.vg === 2 ? "Vol ▲▲" : "Vol ▲"}</span>` : "";
+  const vsBadge = (s) => "";   // Vol badges removed (his call, 5 Dec 2026)
   // Big movers and Volume shift filters removed from every page (his call, 5 Dec 2026): nothing filters on
   // them, and any saved setting is cleared so no list stays filtered.
   S.sg = "off"; S.vg = "any";

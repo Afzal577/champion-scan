@@ -87,6 +87,7 @@ HIST_RS = {}   # RS 1-99 per window for every history day (T x N), kept for the 
 
 PRICE_START = "2021-01-01"  # daily prices from here (1 credit per stock however long the history)
 HIST_START = "2022-01-01"   # first date for the "as of" view: needs a year of prices before it for RS 12M
+SCAN_FLAGS = False         # Big movers / Volume shift calculations: off (his call, 5 Dec 2026; filters and badges removed)
 HISTORY_BARS = 5000         # Twelve Data maximum; start_date decides the real length
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
@@ -1342,7 +1343,8 @@ def main():
                 aplus.adv_report(astats, days, args.market, log)
                 mk0 = load_marks(args.market) or {}
                 aplus.rule_report(astats, days, args.market, log, mk0.get("invalid") or [], (mk0.get("great") or []) + (mk0.get("good") or []))
-                aplus.vshift_report(astats, days, args.market, log)
+                if SCAN_FLAGS:
+                    aplus.vshift_report(astats, days, args.market, log)
                 mkp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feedback", f"marks_{args.market}.json")
                 mkj = load_marks(args.market)   # his Setup marks: great, good, invalid
                 if mkj:
@@ -1376,66 +1378,68 @@ def main():
     except Exception as e:  # never stop the update for this
         longd = {}
         log(f"Long history skipped: {type(e).__name__}")
-    try:   # Big movers filter (his advance criteria, base / no base, base length) + volume shift: latest day
-        feats = (astats or {}).get("feats") or {}
-        d_last = np.datetime64(latest)
-        n_ok = n_base = 0
-        n_tf = {"w": [0, 0], "m": [0, 0]}
-        n_vg, n_vgs = [0, 0, 0], [0, 0, 0]
-        for r in rows:
-            fd = feats.get(r["s"])
-            if fd:
-                f, d64 = fd
-            else:
-                pr = prices.get(r["s"])
-                if not pr or len(pr["close"]) < aplus.MIN_BARS + 5:
+    if SCAN_FLAGS:
+        try:   # Big movers filter (his advance criteria, base / no base, base length) + volume shift: latest day
+            feats = (astats or {}).get("feats") or {}
+            d_last = np.datetime64(latest)
+            n_ok = n_base = 0
+            n_tf = {"w": [0, 0], "m": [0, 0]}
+            n_vg, n_vgs = [0, 0, 0], [0, 0, 0]
+            for r in rows:
+                fd = feats.get(r["s"])
+                if fd:
+                    f, d64 = fd
+                else:
+                    pr = prices.get(r["s"])
+                    if not pr or len(pr["close"]) < aplus.MIN_BARS + 5:
+                        continue
+                    f = aplus.arrays(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
+                    d64 = np.array(pr["dates"], dtype="datetime64[D]")
+                b = int(np.searchsorted(d64, d_last, side="right")) - 1
+                if b < 0:
                     continue
-                f = aplus.arrays(pr["open"], pr["high"], pr["low"], pr["close"], pr["volume"])
-                d64 = np.array(pr["dates"], dtype="datetime64[D]")
-            b = int(np.searchsorted(d64, d_last, side="right")) - 1
-            if b < 0:
-                continue
-            vs = aplus.vol_shift(f["v"], f["h"], b + 1)        # volume transition up to and including today
-            if vs and vs["grade"]:
-                r["vg"] = int(vs["grade"])                     # 2 Exceptional, 1 Clear
-                r["vm"] = round(vs["move"], 1) if vs["move"] < 1000 else 999
-                n_vg[vs["grade"]] += 1
-            st = aplus.strength(f, b)
-            if st["ok"]:
-                r["sg"] = 1
-                n_ok += 1
+                vs = aplus.vol_shift(f["v"], f["h"], b + 1)        # volume transition up to and including today
                 if vs and vs["grade"]:
-                    n_vgs[vs["grade"]] += 1
-                if st["base"] is not None:
-                    r["sb"] = int(st["base"])
-                    n_base += 1
-            pr = prices.get(r["s"])
-            if not pr:
-                continue
-            pcut = {k: (v[:int(np.searchsorted(np.array(pr["dates"], dtype="datetime64[D]"), d_last, side="right"))]) for k, v in pr.items()}
-            for tf in ("w", "m"):
-                bars, _ = tf_series(pcut, longd.get(r["s"]), tf)
-                if len(bars["dates"]) < 10:
-                    continue
-                ft = aplus.arrays(bars["open"], bars["high"], bars["low"], bars["close"], bars["volume"])
-                st = aplus.strength(ft, len(bars["dates"]) - 1, tf)
+                    r["vg"] = int(vs["grade"])                     # 2 Exceptional, 1 Clear
+                    r["vm"] = round(vs["move"], 1) if vs["move"] < 1000 else 999
+                    n_vg[vs["grade"]] += 1
+                st = aplus.strength(f, b)
                 if st["ok"]:
-                    r["sg" + tf] = 1
-                    n_tf[tf][0] += 1
+                    r["sg"] = 1
+                    n_ok += 1
+                    if vs and vs["grade"]:
+                        n_vgs[vs["grade"]] += 1
                     if st["base"] is not None:
-                        r["sb" + tf] = int(st["base"])
-                        n_tf[tf][1] += 1
-        log(f"Big movers {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
-            f" | monthly {n_tf['m'][0]} ({n_tf['m'][1]} in a base)")
-        log(f"Volume shift {args.market}: exceptional {n_vg[2]}, clear {n_vg[1]} of {len(rows)} shown | "
-            f"among daily big movers: exceptional {n_vgs[2]}, clear {n_vgs[1]} of {n_ok}")
-    except Exception as e:  # never stop the update for this
-        log(f"Big-movers filter skipped: {e}")
-    try:
-        if snaps:
-            hist_flags(prices, days, hsyms, snaps, (astats or {}).get("feats"), longd)
-    except Exception as e:  # never stop the update for this
-        log(f"History flags skipped: {type(e).__name__}: {e}")
+                        r["sb"] = int(st["base"])
+                        n_base += 1
+                pr = prices.get(r["s"])
+                if not pr:
+                    continue
+                pcut = {k: (v[:int(np.searchsorted(np.array(pr["dates"], dtype="datetime64[D]"), d_last, side="right"))]) for k, v in pr.items()}
+                for tf in ("w", "m"):
+                    bars, _ = tf_series(pcut, longd.get(r["s"]), tf)
+                    if len(bars["dates"]) < 10:
+                        continue
+                    ft = aplus.arrays(bars["open"], bars["high"], bars["low"], bars["close"], bars["volume"])
+                    st = aplus.strength(ft, len(bars["dates"]) - 1, tf)
+                    if st["ok"]:
+                        r["sg" + tf] = 1
+                        n_tf[tf][0] += 1
+                        if st["base"] is not None:
+                            r["sb" + tf] = int(st["base"])
+                            n_tf[tf][1] += 1
+            log(f"Big movers {args.market}: daily {n_ok} of {len(rows)} ({n_base} in a base) | weekly {n_tf['w'][0]} ({n_tf['w'][1]} in a base)"
+                f" | monthly {n_tf['m'][0]} ({n_tf['m'][1]} in a base)")
+            log(f"Volume shift {args.market}: exceptional {n_vg[2]}, clear {n_vg[1]} of {len(rows)} shown | "
+                f"among daily big movers: exceptional {n_vgs[2]}, clear {n_vgs[1]} of {n_ok}")
+        except Exception as e:  # never stop the update for this
+            log(f"Big-movers filter skipped: {e}")
+    if SCAN_FLAGS:
+        try:
+            if snaps:
+                hist_flags(prices, days, hsyms, snaps, (astats or {}).get("feats"), longd)
+        except Exception as e:  # never stop the update for this
+            log(f"History flags skipped: {type(e).__name__}: {e}")
     try:
         stock_check(args.market, stocks, prices, days, hsyms, snaps, cfg)
     except Exception as e:  # checks must never stop the update
