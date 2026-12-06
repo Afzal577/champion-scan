@@ -230,6 +230,10 @@
   html.dark .nextarrow { background: #3A2F10; color: #F0C75E; border-color: #7A6020; }
   .mbar { display: grid; grid-template-columns: auto auto auto; justify-content: start; }
   .mbar .mleg { grid-column: 1 / -1; }
+  .mbar .mth, .mbar .mleg { width: 0; min-width: 100%; flex-basis: auto !important; }   /* box as wide as its top row (his ask, 6 Dec 2026) */
+  .mbar .mav { font-variant-numeric: tabular-nums; }
+  .mbar .mav.hov { color: #0C86D0; }
+  .mbar .mav .mavd { font-size: 11px; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .mbar .t { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
   .mbar .t.srch { cursor: text; border-bottom: 1px dashed transparent; }
@@ -2367,6 +2371,14 @@
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     $("chartLegend").innerHTML = `${d} &nbsp; <span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`;
+    // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 50-day average, else the last bar's
+    const av = document.querySelector("#mbar .mav"); if (!av) return;
+    const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
+    av.querySelector("b").textContent = v == null ? "·" : num(chartCur === "INR" ? v / 1e7 : v / 1e6, 0);
+    const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
+    if (dl) dl.textContent = last ? "" : " · " + short;
+    av.classList.toggle("hov", !last);
+    av.title = `50-day average traded value on ${d}`;
   }
   const isDark = () => document.documentElement.classList.contains("dark");
   function paintThemeBtn() { const b = $("themeBtn"); b.textContent = isDark() ? "☀ Light" : "☾ Dark"; b.title = isDark() ? "Switch to light mode" : "Switch to dark mode";
@@ -2514,6 +2526,7 @@
   S.rpRs = null;
   const rsSrc = () => {
     if (rpOn() && S.rpRs && S.rpRs.day === S.rp.day && S.chartStock && S.rpRs.sym === S.chartStock.s && S.rpRs.d) return { d: S.rpRs.d, s: S.rpRs.s };
+    if (rpOn() && S.chartStock && !(curData().past && curData().asOf === dayIso(S.rp.day))) return { d: curData(), s: { s: S.chartStock.s, none: "Loading that day's RS…" } };   // never today's RS on a replayed day
     if (S.rp.off && S.chartStock && S.data[S.market]) {   // replay left on a past page date: the chart is today's
       const td = S.data[S.market]; return { d: td, s: td.stocks.find((x) => x.s === S.chartStock.s) || S.chartStock };
     }
@@ -2535,11 +2548,15 @@
     if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) { if (S.rpRs.d) paintRs(); return; }   // the bar may have been redrawn
     S.rpRs = { day, sym, d: null };
     try {
-      const h = await histBase(m), iso = dayIso(day);
+      let h = await histBase(m); const iso = dayIso(day);
       let d, st;
       if (!h.u.days.length || iso < h.u.days[0]) { d = curData(); st = { s: sym, none: `RS history starts ${fmtDate(h.u.days[0])}` }; }
       else {
-        d = await loadAsOf(m, iso, S.data[m]);
+        try { d = await loadAsOf(m, iso, S.data[m]); }
+        catch (e) {   // history replaced by a newer update since the page loaded: reload it once
+          delete HIST[m]; for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];
+          h = await histBase(m); d = await loadAsOf(m, iso, S.data[m]);
+        }
         st = d.stocks.find((x) => x.s === sym);
         const thin = !st && d.rsx && d.rsx.get(sym);
         if (thin) st = Object.assign({}, S.chartStock, thin, { vg: 0, thin: true });   // under the list floor that day: RS only
@@ -2548,7 +2565,9 @@
       if (!S.rpRs || S.rpRs.day !== day || S.rpRs.sym !== sym || !rpOn()) return;   // he moved on meanwhile
       S.rpRs = { day, sym, d, s: st };
       paintRs();
-    } catch (e) { if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) S.rpRs = null; }
+    } catch (e) {   // show that the day's RS could not load, not today's RS (his UCOBANK question, 6 Dec 2026)
+      if (S.rpRs && S.rpRs.day === day && S.rpRs.sym === sym) { S.rpRs = { day, sym, d: curData(), s: { s: sym, none: "RS for this day didn't load. Reload the page" } }; paintRs(); }
+    }
   }
   function rpRedraw(mode) { if (S.chartStock) drawChart(S.market, S.chartStock, mode || true); rpPaint(); rpRs(); }
   function rpStart() { S.rp.pick = !S.rp.pick; rpPaint(); }
@@ -2678,7 +2697,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${num(s.v, 0)}</b> ${esc((S.data[S.market] || {}).valueUnit || "")}</span>` : ""}${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${num(s.v, 0)}</b> ${esc((S.data[S.market] || {}).valueUnit || "")}<span class="mavd"></span></span>` : ""}${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mth" id="mth"></span>
