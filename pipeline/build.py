@@ -380,6 +380,11 @@ def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
 RATED = [0]
 
 
+SMA_SCAN = (10, 20, 50, 150, 200)
+SMA_RISE_CAP = 250   # "rising for N candles" is counted up to this
+ADR_DAYS = 30        # ADR % window (his call, 6 Dec 2026)
+
+
 def compute(stocks, prices, cfg):
     latest = max(p["dates"][-1] for p in prices.values())
     latest_d = dt.date.fromisoformat(latest)
@@ -411,6 +416,28 @@ def compute(stocks, prices, cfg):
         row["v200"] = round(v200, 2)
         for key, n in WINDOWS.items():
             row["_" + key] = (c / float(close[-1 - n]) - 1) if len(close) > n and close[-1 - n] > 0 else None
+        # Daily SMAs for his scans, today only (his call, 6 Dec 2026: not in the history): ma<n> = % the close is above
+        # the SMA, mu<n> = how many candles in a row the SMA has risen (each candle's SMA above the one before)
+        cl = np.asarray(close, float)
+        cs = np.concatenate([[0.0], np.cumsum(cl)])
+        for n in SMA_SCAN:
+            if len(cl) < n:
+                continue
+            sma = (cs[n:] - cs[:-n]) / n                      # SMA ending on each candle from the n-th on
+            if sma[-1] > 0:
+                row[f"ma{n}"] = round(float((c / sma[-1] - 1) * 100), 1)
+            up = np.diff(sma[-(SMA_RISE_CAP + 1):]) > 0
+            row[f"mu{n}"] = int(len(up) - (np.flatnonzero(~up)[-1] + 1)) if (~up).any() else int(len(up))
+        # ADR %, today only (his call, 6 Dec 2026): the average of each day's high / low - 1 over the last 30 days
+        if "high" in p and len(cl) >= ADR_DAYS:
+            k = ADR_DAYS + 2                                   # bad-tick spikes cut the same way as on the charts
+            n0 = CLIPPED[0]
+            _, hi, lo, _ = clip_wicks(p["open"][-k:], p["high"][-k:], p["low"][-k:], close[-k:], "d", cfg.get("_market"))
+            CLIPPED[0] = n0
+            hi, lo = hi[-ADR_DAYS:], lo[-ADR_DAYS:]
+            ok = lo > 0
+            if ok.sum() >= ADR_DAYS // 2:
+                row["adr"] = round(float(np.mean(hi[ok] / lo[ok] - 1) * 100), 1)
         rows.append(row)
 
     # Percentile rank 1-99 within the market, per window
@@ -1378,7 +1405,7 @@ def main():
     if not args.no_encrypt and not password:
         raise SystemExit("SITE_PASSWORD is not set")
 
-    cfg = MARKETS[args.market]
+    cfg = {**MARKETS[args.market], "_market": args.market}
     t0 = time.monotonic()
     log(f"Market Pulse build: {cfg['label']} (pacing {CREDITS_PER_MIN:.0f} credits/min)")
 

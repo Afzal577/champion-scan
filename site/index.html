@@ -77,6 +77,8 @@
   .tabs button { border: 0; background: none; padding: 8px 0 10px; color: var(--mute); font-weight: 600; font-size: 14px;
     border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tabs button.on { color: var(--ink); border-color: var(--blue); }
+  .tabs .rspick button { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin: 0; font-size: 12px; color: var(--mute); background: var(--card); }
+  .tabs .rspick button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
 
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 10px; }
   .toolbar .lbl { color: var(--mute); font-size: 13px; }
@@ -205,7 +207,8 @@
   html.dark .nextbtn.on { background: #3A2F10; color: #F0C75E; }
   /* RS column picker */
   .rspick { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  #rsPick { max-width: 920px; margin: -10px auto 14px; justify-content: flex-end; }
+  #rsPick { margin: 0 0 0 auto; align-self: center; justify-content: flex-end; }
+  @media (min-width: 700px) { .tabs { flex-wrap: wrap; } }
   .rspick .lb { font-size: 11px; color: var(--mute); font-weight: 600; margin-right: 2px; }
   .rspick button { border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
   .rspick button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
@@ -232,7 +235,8 @@
   .mbar .mleg { grid-column: 1 / -1; }
   .mbar .mth, .mbar .mleg { width: 0; min-width: 100%; flex-basis: auto !important; }   /* box as wide as its top row (his ask, 6 Dec 2026) */
   .mbar .mav { font-variant-numeric: tabular-nums; min-width: 10.5em; }   /* room for the hovered date, so the buttons do not shift */
-  .mbar .mav.hov { color: #0C86D0; }
+  .mbar .mav, .mbar .mav.hov, .mbar .mav b, .mbar .madr, .mbar .madr b { color: var(--ink); }   /* all black, no ₹ (his ask, 6 Dec 2026) */
+  .mbar .madr { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 6.2em; } .mbar .madr b { font-weight: 700; }
   .mbar .mav .mavd { font-size: 11px; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .mbar .t { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
@@ -482,6 +486,9 @@
   .pin .phd .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
   .pin .phd .c { font-size: 11px; color: var(--mute); margin-left: auto; }
   .pin .prow, .pin .pcols { display: grid; grid-template-columns: minmax(0, 1fr) 52px repeat(var(--pk, 2), 38px); align-items: center; gap: 6px; padding: 3px 0; }
+  .pin.padr .prow, .pin.padr .pcols { grid-template-columns: minmax(0, 1fr) 52px 44px repeat(var(--pk, 2), 38px); }
+  .pin .pcols .phs { cursor: pointer; user-select: none; white-space: nowrap; } .pin .pcols .phs:hover { color: var(--blue-d); }
+  .pin .pcols .phs.on { color: #A8530A; }
   .pin .pcols { font-size: 10.5px; color: var(--mute); font-weight: 700; text-align: right; padding-top: 6px; }
   .pin .prow { border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
   .pin .prow.me { background: var(--tint); border-radius: 6px; }
@@ -515,8 +522,23 @@
   .lpager button:disabled { opacity: .4; cursor: default; }
   .lpager .gap { padding: 0 3px; }
   .lpager .lshow { margin-left: 8px; font-weight: 600; color: var(--body); }
-  .lpager .lpsz { margin-left: auto; }
-  .lpager .lpsz select { font-size: 12.5px; padding: 2px 4px; }
+  .lbar .lpager.top { margin: 0; }
+  .lpsz { font-size: 12.5px; color: var(--mute); white-space: nowrap; }
+  .lpsz select { font-size: 12.5px; padding: 2px 4px; }
+  .card.lcard.fit, .card.lcard.fit > .scroll { overflow: visible; }
+  .card.lcard.fit table.lt thead th { position: sticky; top: 0; z-index: 3; background: var(--card); box-shadow: inset 0 -1px 0 var(--line); }
+  .card.lcard.fit table.lt thead th.sorted { background: color-mix(in srgb, #F5A623 16%, var(--card)); }
+  /* Compact rows (his ask, 6 Dec 2026: 50 rows on one screen like MarketInOut) */
+  body.dense table.lt th { padding: 4px 8px; font-size: 12.5px; }
+  body.dense table.lt td { padding: 0 8px; font-size: 12.5px; line-height: 18px; height: 18px; }
+  body.dense table.lt td .sym { line-height: 18px; vertical-align: top; font-size: 13px; }
+  body.dense table.lt .c-th .tags { display: inline-flex; gap: 3px; vertical-align: middle; line-height: 13px; }
+  body.dense table.lt td.hc { padding: 0 !important; }
+  body.dense table.lt td.hc .rs { font-size: 12.5px; line-height: 18px; }
+  body.dense table.lt td.lsym .star { line-height: 18px; vertical-align: top; }
+  body.dense table.lt .star { font-size: 13px; padding-right: 3px; }
+  body.dense table.lt .c-th .tag { font-size: 10px; line-height: 13px; padding: 0 5px; margin: 0 3px 0 0; vertical-align: 1px; }
+  body.dense table.lt .role { font-size: 10px; line-height: 14px; padding: 0 5px; }
   .card.lcard { max-width: none; padding: 0; }
   table.lt th, table.lt td { padding: 6px 10px; font-size: 12.8px; }
   table.lt th { white-space: nowrap; color: var(--blue-d); font-weight: 700; cursor: pointer; user-select: none; position: relative; }
@@ -530,6 +552,7 @@
   table.lt .c-th { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
   table.lt .c-th .tag { border-radius: 999px; padding: 0 7px; margin-bottom: 0; }
   table.lt .c-v { font-weight: 700; color: var(--ink); }
+  table.lt .c-a { color: var(--body); font-variant-numeric: tabular-nums; }
   table.lt th .u { font-weight: 600; color: var(--mute); font-size: 11px; }
   table.lt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--tint) 45%, transparent); }
   table.lt tbody tr { cursor: pointer; } table.lt tbody tr:hover td { background: var(--tint); }
@@ -550,31 +573,28 @@
   .lpop .lcr { display: flex; align-items: center; gap: 4px; padding: 2px 0; } .lpop .lcr label { flex: 1; cursor: pointer; } .lpop .lcr.off { opacity: .6; }
   .lpop .lcr button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; width: 26px; height: 24px; cursor: pointer; }
   .lgrid { display: flex; flex-wrap: wrap; gap: 10px; --gap: 10px; --tile: 0px; }
-  .lgrid.grouped { --tile: 150px; }
+  .lgrid.grouped { --tile: 0px; }
   .lgrid .lcc { width: calc((100% - var(--tile) - var(--gap) * var(--n, 3)) / var(--n, 3)); flex: 0 0 auto; }
   .lgrid .lcc .cvc { aspect-ratio: 16 / 10; }
   .lgrid.one .lcc { width: 100%; } .lgrid.one .lcc .cvc { aspect-ratio: auto; height: calc(100vh - 230px); min-height: 320px; }
-  .lgrid .cvh .cr { margin-left: auto; white-space: nowrap; font-size: 13px; color: var(--ink); }
+  .lgrid .cvh .nm { flex: 0 1 auto; }
+  .lgrid .cvh .cr { white-space: nowrap; font-size: 13px; color: var(--ink); }
+  .lgrid .cvh .adr { white-space: nowrap; font-size: 12px; color: var(--mute); } .lgrid .cvh .adr b { color: var(--ink); }
+  .lgrid .cvh .grow { flex: 1 0 4px; }
   .lgrid .cvmeta .rs2 { font-size: 11px; font-weight: 700; color: var(--mute); }
   .lgrid .cvmeta .rs2 .rs { font-size: 11px; padding: 0 5px; min-width: 0; }
-  .lsec { width: 100%; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 800; color: var(--ink); margin: 14px 0 2px; }
+  .lsec { width: 100%; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 800; color: var(--ink); margin: 16px 0 0; }
+  .lind-s { width: 100%; display: flex; flex-wrap: wrap; gap: var(--gap); }
+  .lind { width: 100%; position: sticky; top: 4px; z-index: 5; display: flex; justify-content: center; pointer-events: none; }
+  .lind .pill { background: color-mix(in srgb, var(--tint) 70%, var(--card)); color: var(--blue-d); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 3px 14px; border: 1px solid color-mix(in srgb, var(--blue-l) 60%, transparent); }
   .lsec::before, .lsec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
   .lsec .c { font-size: 12.5px; font-weight: 600; color: var(--mute); order: 0; }
-  .ltile { width: var(--tile); flex: 0 0 auto; border-radius: 12px; border: 1px solid var(--blue-l); background: linear-gradient(160deg, var(--tint), var(--card)); display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 14px 10px; gap: 4px; }
-  .ltile .k { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
-  .ltile .t { font-size: 15px; font-weight: 800; color: var(--blue-d); line-height: 1.25; }
-  .ltile .c { font-size: 11.5px; color: var(--mute); }
-  .lband-s { width: 100%; display: flex; flex-direction: column; gap: 10px; }
-  .lband { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--card); border: 1px solid var(--blue-l); border-radius: 10px; padding: 8px 16px; box-shadow: 0 4px 14px rgba(18,43,69,.10); font-size: 15px; }
-  .lband .se { color: var(--mute); font-weight: 700; } .lband .ar { color: var(--mute); } .lband .in { color: var(--blue-d); font-weight: 800; font-size: 17px; }
-  .lband .c { color: var(--mute); font-size: 12.5px; font-weight: 600; }
-  .lband .pos { position: absolute; right: 16px; font-size: 12px; color: var(--mute); font-weight: 600; }
   @media (max-width: 699px) {
-    .lgrid .lcc { width: 100%; } .lgrid.grouped { --tile: 0px; } .ltile { width: 100%; flex-direction: row; justify-content: center; gap: 10px; padding: 8px; }
-    .lband .pos { display: none; } .lband { font-size: 13px; } .lband .in { font-size: 15px; }
+    .lgrid .lcc { width: 100%; }
     table.lt th, table.lt td { padding: 6px 7px; font-size: 12.5px; }
     .lpager .lpsz { margin-left: 0; }
   }
+  .scnote { font-size: 12px; color: #A8530A; margin-top: 6px; }
   .scseg { flex-wrap: wrap; } .scseg .scnew { color: var(--blue-d); }
   .scanhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
   .scanhead .scnm { font-weight: 800; font-size: 15px; color: var(--ink); } .scanhead .scnm .sub { font-weight: 500; font-size: 12px; color: var(--mute); }
@@ -602,11 +622,11 @@
   .mwl .wlbtn { padding: 7px 14px; font-size: 14px; box-shadow: 0 2px 10px rgba(18,43,69,.12); }
   .mwl .wlpick { box-shadow: 0 2px 10px rgba(18,43,69,.12); padding: 0 12px; font-size: 13px; }
   .lgrid .cvwrap { position: relative; }
-  .cwl { position: absolute; top: 6px; right: 40px; z-index: 4; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--blue-d);
-    border-radius: 999px; padding: 5px 12px; font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(18,43,69,.10); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cwl { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--blue-d);
+    border-radius: 999px; padding: 3px 11px; font: 600 12px Montserrat, system-ui, sans-serif; cursor: pointer; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cwl:hover { border-color: #F0B429; }
   .cwl.on { background: #FFF6DD; border-color: #F0B429; color: #8A6100; } html.dark .cwl.on { background: #3A2F10; color: #F0C75E; }
-  @media (max-width: 699px) { .mwl { top: 6px; right: 58px; } .mwl .wlt { display: none; } .cwl { padding: 6px 12px; } }
+  @media (max-width: 699px) { .mwl { top: 6px; right: 58px; } .mwl .wlt { display: none; } .cwl { padding: 5px 12px; } }
   .lvtabs button .c { font-weight: 600; opacity: .7; margin-left: 4px; }
   .lvhelp { font-size: 12.5px; color: var(--body); margin: 0 0 12px; line-height: 1.5; }
   .lvcard .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
@@ -961,8 +981,8 @@
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="watch">★ Watchlist</button>
+      <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     </div>
-    <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
 
     <div id="view"></div>
@@ -1287,7 +1307,7 @@
   // ---------------------------------------------------------------- render
   function renderHeader(d) {
     document.querySelectorAll("#mktSeg button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
-    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.view));
+    document.querySelectorAll("#tabs > button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.view));
     $("meta").innerHTML = d
       ? `End of day <b>${esc(fmtDate(d.asOf))}</b> · ${d.stocks.length.toLocaleString()} rated stocks`
       : "";
@@ -1836,13 +1856,13 @@
   // ---- His own scans (his ask, 6 Dec 2026): conditions on RS 5D / 21D / 3M / 6M / 12M, Avg Vol, sector, industry and
   // theme; OR inside a group, AND between groups; run once (unsaved) or saved and renamed. Saved per market, synced
   // across devices with the watchlists. They run on the page's date, so a past date shows what the scan caught then.
-  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "sec", "ind", "th"];
+  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th"];   // + the SMA fields, added where they are defined
   const scSaved = (m = S.market) => ((xsGet().scans || {})[m] || []).filter((x) => x && x.id && Array.isArray(x.g));
   function scSave(list, m = S.market) { const x = xsGet(); x.scans = x.scans || {}; x.scans[m] = list; xsSet(x); }
   const scTmp = () => { try { const v = JSON.parse(store.get("mp.sctmp." + S.market) || "null"); if (v && Array.isArray(v.g)) return v; } catch (e) {} return null; };
   const scTmpSet = (v) => store.set("mp.sctmp." + S.market, JSON.stringify(v));
   const scFind = (id) => id === "tmp" ? scTmp() : scSaved().find((x) => x.id === id);
-  const scClean = (def) => ({ ...def, g: def.g.map((g) => g.filter((c) => LCOL[c.k] && (LCOL[c.k].f === "cat" ? c.vals && c.vals.length : Number.isFinite(c.a) && (c.op !== "bt" || Number.isFinite(c.b))))).filter((g) => g.length) });
+  const scClean = (def) => ({ ...def, g: def.g.map((g) => g.filter((c) => LCOL[c.k] && (LCOL[c.k].f === "pos" || LCOL[c.k].f === "yes" || (LCOL[c.k].f === "cat" ? c.vals && c.vals.length : Number.isFinite(c.a) && (c.op !== "bt" || Number.isFinite(c.b)))))).filter((g) => g.length) });
   const scMatch = (d, s, def) => def.g.every((g) => g.some((c) => lPass(d, s, c)));
   const scWords = (def) => def.g.length ? def.g.map((g) => g.length > 1 ? `( ${g.map((c) => esc(lFiltTxt(c))).join(" <i>or</i> ")} )` : esc(lFiltTxt(g[0]))).join(" <i>and</i> ") : "No conditions yet";
   function scanFromChips(m) {
@@ -1859,11 +1879,14 @@
     const vals = (k) => { const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
     const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `AVOL (${d.valueUnit})` : LCOL[k].l;
     const row = (c, gi, ci) => {
-      const cat = LCOL[c.k].f === "cat";
+      const cat = LCOL[c.k].f === "cat", noVal = LCOL[c.k].f === "pos" || LCOL[c.k].f === "yes";
+      const ops = cat ? [["is", "is"], ["not", "is not"]] : LCOL[c.k].f === "pos" ? [["above", "above"], ["below", "below"]] : LCOL[c.k].f === "yes" ? [["yes", "yes"], ["no", "no"]]
+        : LCOL[c.k].cnt ? [["gt", "at least"], ["lt", "at most"], ["bt", "between"]] : [["gt", "above"], ["lt", "below"], ["bt", "between"]];
+      const opt = (k) => `<option value="${k}" ${k === c.k ? "selected" : ""}>${esc(fl(k))}</option>`;
       return `<div class="scc" data-g="${gi}" data-c="${ci}">${ci ? `<span class="or">or</span>` : ""}
-        <select class="scf">${SCF.map((k) => `<option value="${k}" ${k === c.k ? "selected" : ""}>${esc(fl(k))}</option>`).join("")}</select>
-        <select class="sco">${(cat ? [["is", "is"], ["not", "is not"]] : [["gt", "above"], ["lt", "below"], ["bt", "between"]]).map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
-        ${cat ? `<button type="button" class="ghost scv">${c.vals && c.vals.length ? esc(c.vals.length > 2 ? c.vals.slice(0, 2).join(", ") + ` +${c.vals.length - 2}` : c.vals.join(", ")) : "Choose…"} ▾</button>`
+        <select class="scf"><optgroup label="RS, volume, range">${["r5", "r21", "r3", "r6", "r12", "v", "adr"].map(opt).join("")}</optgroup><optgroup label="Sector, industry, theme">${["sec", "ind", "th"].map(opt).join("")}</optgroup><optgroup label="Moving averages (daily, today only)">${LSMA.map((x) => opt(x.k)).join("")}</optgroup></select>
+        <select class="sco">${ops.map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${noVal ? "" : cat ? `<button type="button" class="ghost scv">${c.vals && c.vals.length ? esc(c.vals.length > 2 ? c.vals.slice(0, 2).join(", ") + ` +${c.vals.length - 2}` : c.vals.join(", ")) : "Choose…"} ▾</button>`
           : `<input type="number" class="sca" value="${c.a ?? ""}" step="any">${c.op === "bt" ? `<span class="and">and</span><input type="number" class="scb" value="${c.b ?? ""}" step="any">` : ""}`}
         <button type="button" class="scx" title="Remove this condition" aria-label="Remove">×</button></div>`;
     };
@@ -1873,6 +1896,7 @@
         ${ed.g.map((g, gi) => `${gi ? `<div class="scand">and</div>` : ""}<div class="scg" data-g="${gi}">${g.map((c, ci) => row(c, gi, ci)).join("")}
           <button type="button" class="ghost scor" data-g="${gi}">+ or</button></div>`).join("")}
         <button type="button" class="ghost scadd">+ and</button>
+        ${d.past && ed.g.some((g) => g.some((c) => LCOL[c.k] && LCOL[c.k].today)) ? `<div class="scnote">Moving-average and ADR conditions use today's prices only, so on a past date they match nothing.</div>` : ""}
         <div class="scfoot"><span class="scn"><b>${n.toLocaleString()}</b> stock${n === 1 ? "" : "s"} match${n === 1 ? "es" : ""}${d.past ? ` on ${esc(fmtDate(d.asOf))}` : ""}</span><span class="grow"></span>
           <button type="button" class="ghost" id="scCancel">Cancel</button>
           <button type="button" class="ghost" id="scRun" title="Show the result without saving">Run</button>
@@ -1881,7 +1905,11 @@
     const cond = (el) => { const r = el.closest(".scc"); return r ? ed.g[Number(r.dataset.g)][Number(r.dataset.c)] : null; };
     box.onchange = (e) => {
       const c = cond(e.target); if (!c) return;
-      if (e.target.classList.contains("scf")) { const k = e.target.value, cat = LCOL[k].f === "cat"; Object.assign(c, { k, op: cat ? "is" : "gt", a: cat ? null : (LCOL[k].t === "rs" ? 80 : 10), b: null, vals: [] }); paint(); return; }
+      if (e.target.classList.contains("scf")) {
+        const k = e.target.value, f = LCOL[k].f;
+        Object.assign(c, { k, op: { cat: "is", pos: "above", yes: "yes" }[f] || "gt", a: f === "num" ? (LCOL[k].t === "rs" ? 80 : LCOL[k].cnt ? 10 : LCOL[k].t === "sma" ? 0 : LCOL[k].t === "a" ? 4 : 10) : null, b: null, vals: [] });
+        paint(); return;
+      }
       if (e.target.classList.contains("sco")) { c.op = e.target.value; paint(); return; }
       if (e.target.classList.contains("sca")) c.a = e.target.value === "" ? null : Number(e.target.value);
       if (e.target.classList.contains("scb")) c.b = e.target.value === "" ? null : Number(e.target.value);
@@ -1932,7 +1960,7 @@
       $("view").innerHTML = `
         <div class="toolbar">${segs}</div>
         <div class="scanhead"><div class="scnm">${esc(S.scan === "new" ? "New scan" : def.name)}${saved ? `<span class="sub"> · saved scan</span>` : S.scan === "new" ? "" : `<span class="sub"> · not saved</span>`}</div>
-          <div class="scwords">${scWords(def)}</div>
+          <div class="scwords">${scWords(def)}${d.past && def.g.some((g) => g.some((c) => LCOL[c.k] && LCOL[c.k].today)) ? `<div class="scnote">Moving-average and ADR conditions use today's prices only, so on a past date they match nothing.</div>` : ""}</div>
           <div class="scbtns"><button type="button" class="ghost" id="scEdit">✎ Edit scan</button>${saved ? `<button type="button" class="ghost" id="scRen">Rename</button><button type="button" class="ghost" id="scDel">Delete</button>` : ""}
             <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button></div></div>
         <div id="scEd"></div>
@@ -2096,17 +2124,28 @@
   const LCOLS = [
     { k: "n", l: "Name", t: "s" }, { k: "ind", l: "Industry", t: "s", f: "cat" }, { k: "sec", l: "Sector", t: "s", f: "cat" },
     { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "AVOL", t: "v", f: "num" },
+    { k: "adr", l: "ADR %", t: "a", f: "num", today: true },   // 30-day average daily range (his ask, 6 Dec 2026), today only
     { k: "d1", l: "Day %", t: "p", f: "num" }, { k: "w1", l: "Week %", t: "p", f: "num" },
     { k: "r5", l: "5D", t: "rs", f: "num" }, { k: "r21", l: "21D", t: "rs", f: "num" }, { k: "r3", l: "3M", t: "rs", f: "num" },
     { k: "r6", l: "6M", t: "rs", f: "num" }, { k: "r12", l: "12M", t: "rs", f: "num" },
   ];
-  const LCOL = Object.fromEntries(LCOLS.map((c) => [c.k, c]));
-  const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "d1", "w1", "r21", "r3", "r6", "r12"] };
+  // daily SMAs (his ask, 6 Dec 2026), scan builder only and today only (not in the history): price above / below,
+  // % from the SMA, candles in a row the SMA has risen (each candle's SMA above the one before), 50 > 150 > 200
+  const SMA_N = [10, 20, 50, 150, 200];
+  const LSMA = [...SMA_N.map((n) => ({ k: "pa" + n, l: `Price vs ${n} SMA`, t: "sma", f: "pos", src: "ma" + n, today: true })),
+    ...SMA_N.map((n) => ({ k: "ma" + n, l: `% from ${n} SMA`, t: "sma", f: "num", today: true })),
+    ...SMA_N.map((n) => ({ k: "mu" + n, l: `${n} SMA rising (candles)`, t: "sma", f: "num", cnt: true, today: true })),
+    { k: "stk", l: "SMAs stacked 50 › 150 › 200", t: "sma", f: "yes", today: true }];
+  const LCOL = Object.fromEntries([...LCOLS, ...LSMA].map((c) => [c.k, c]));
+  SCF.push(...LSMA.map((c) => c.k));
+  const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "adr", "d1", "w1", "r21", "r3", "r6", "r12"] };
   const LMODE_NAME = { d: "this screen size (desktop / tablet)", p: "phone, upright", l: "phone, sideways" };
   // extras that sync with the watchlists (columns and saved scans): last write wins
   function xsGet() { try { const x = JSON.parse(store.get("mp.xs") || "null"); if (x && typeof x === "object") return x; } catch (e) {} return { t: 0, cols: {}, scans: {} }; }
   function xsSet(x) { x.t = Date.now(); store.set("mp.xs", JSON.stringify(x)); if (typeof wsSoon === "function") wsSoon(); }
   const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
+  { const x = xsGet();   // ADR % joins the saved column sets once, after AVOL
+    if (x.cols && !x.adrIn) { for (const m of Object.keys(x.cols)) { if (m === "p") continue; const c = x.cols[m]; if (Array.isArray(c) && !c.includes("adr")) { const i = c.indexOf("v"); c.splice(i < 0 ? c.length : i + 1, 0, "adr"); } } x.adrIn = 1; xsSet(x); } }
   function lCols() {
     const m = lMode(), c = (xsGet().cols || {})[m];
     const v = Array.isArray(c) ? c.filter((k) => LCOL[k]) : null;
@@ -2118,6 +2157,8 @@
   const lGet = (name, key, def) => { try { const v = JSON.parse(store.get(`mp.l${name}.${key}`) || "null"); return v ?? def; } catch (e) { return def; } };
   const lSet = (name, key, v) => store.set(`mp.l${name}.${key}`, JSON.stringify(v));
   S.psz = [25, 50, 100].includes(Number(store.get("mp.psz"))) ? Number(store.get("mp.psz")) : 50;
+  // table rows: Compact (MarketInOut-like, 50 rows on one screen) or Comfortable (his call, 6 Dec 2026); phones start Comfortable
+  S.dens = ["c", "f"].includes(store.get("mp.dens")) ? store.get("mp.dens") : (lMode() === "d" ? "c" : "f");
   S.lpg = (() => { try { return JSON.parse(store.get("mp.lpg") || "{}") || {}; } catch (e) { return {}; } })();
   const lPgSet = (pk, n) => { S.lpg[pk] = n; store.set("mp.lpg", JSON.stringify(S.lpg)); };
   const LGROUP_DEF = { all: false, scan: true, watch: true, sectors: true, themes: true, industries: false };
@@ -2143,6 +2184,12 @@
   }
   function lPass(d, s, f) {
     const c = LCOL[f.k];
+    if (c && c.f === "pos") { const x = s[c.src]; return x == null ? false : f.op === "below" ? x < 0 : x > 0; }
+    if (c && c.f === "yes") {   // close / SMA ratios: SMA50 > SMA150 > SMA200 when ma50 < ma150 < ma200
+      if (s.ma50 == null || s.ma150 == null || s.ma200 == null) return false;
+      const st = s.ma50 < s.ma150 && s.ma150 < s.ma200;
+      return f.op === "no" ? !st : st;
+    }
     if (c && c.f === "cat") {
       const vals = f.k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[f.k] || NCL];
       const hit = vals.some((v) => f.vals.includes(v));
@@ -2156,6 +2203,9 @@
   }
   const lFiltTxt = (f) => {
     const c = LCOL[f.k], l = c.t === "rs" ? "RS " + c.l : c.l;
+    if (c.f === "pos") return `Price ${f.op === "below" ? "below" : "above"} ${c.src.slice(2)} SMA`;
+    if (c.f === "yes") return f.op === "no" ? "SMAs not stacked 50 › 150 › 200" : "SMAs stacked 50 › 150 › 200";
+    if (c.cnt) { const n = c.k.slice(2); return f.op === "gt" ? `${n} SMA rising ≥ ${f.a} candles` : f.op === "lt" ? `${n} SMA rising ≤ ${f.a} candles` : `${n} SMA rising ${Math.min(f.a, f.b)}–${Math.max(f.a, f.b)} candles`; }
     if (c.f === "cat") return `${l} ${f.op === "not" ? "is not" : "is"} ${f.vals.length > 2 ? f.vals.slice(0, 2).join(", ") + ` +${f.vals.length - 2}` : f.vals.join(", ")}`;
     return f.op === "gt" ? `${l} ≥ ${f.a}` : f.op === "lt" ? `${l} ≤ ${f.a}` : `${l} ${Math.min(f.a, f.b)}–${Math.max(f.a, f.b)}`;
   };
@@ -2187,7 +2237,7 @@
     const from = m.pg * S.psz + 1, to = Math.min(m.all.length, (m.pg + 1) * S.psz);
     return `<div class="lpager ${where}">${n > 1 ? `<button type="button" data-pg="${cur - 1}" ${cur ? "" : "disabled"} title="Previous page ( [ )">‹</button>${nums.map((i) => i === "…" ? `<span class="gap">…</span>` : `<button type="button" data-pg="${i}" class="${i === cur ? "on" : ""}">${i + 1}</button>`).join("")}<button type="button" data-pg="${cur + 1}" ${cur < n - 1 ? "" : "disabled"} title="Next page ( ] )">›</button>` : ""}
       <span class="lshow">${from === 1 && to === m.all.length ? `${m.all.length.toLocaleString()} stock${m.all.length === 1 ? "" : "s"}` : `${from.toLocaleString()}–${to.toLocaleString()} of ${m.all.length.toLocaleString()}`}</span>
-      ${where === "top" ? `<span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>` : ""}</div>`;
+      </div>`;
   };
   const pctCell = (v) => v == null ? `<td class="lp na">·</td>` : `<td class="lp ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
   function lTable(m) {
@@ -2204,6 +2254,7 @@
       if (c.t === "s") return `<td class="c-s"><a href="#" class="lg" data-gv="${k === "sec" ? "sectors" : "industries"}" data-gk="${esc(k === "sec" ? (s.sec || "") : (s.sec || "") + " | " + (s.ind || ""))}">${esc(s[k] || "")}</a></td>`;
       if (c.t === "th") return `<td class="c-th">${o.markCore && o.markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}${tagsHtml(d, s, 3, o.skipTheme)}</td>`;
       if (c.t === "v") return `<td class="c-v">${num(s.v, 0)}</td>`;
+      if (c.t === "a") return `<td class="c-a">${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</td>`;
       if (c.t === "p") return pctCell(s[k]);
       return rsTd(s[k]);
     };
@@ -2219,27 +2270,28 @@
   function lCharts(m) {
     const { d } = m, SEEN = seenSet();
     const card = (s) => `<div class="cvcard lcc${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh"><span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span></div>
+      <div class="cvh"><span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span>${s.adr != null ? `<span class="adr" title="Average daily range, last 30 days">ADR <b>${s.adr.toFixed(1)}%</b></span>` : ""}<span class="grow"></span>${cwlBtn(s)}</div>
       <div class="cvmeta"><span class="rs2">3M ${rsCell(s.r3)}</span><span class="rs2">6M ${rsCell(s.r6)}</span>${tagsHtml(d, s, 3, m.o.skipTheme)}</div>
-      <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div>${cwlBtn(s)}</div></div>`;
+      <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div></div></div>`;
     if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
     if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
-    // grouped: sector headings across the page; each industry starts with a tile (or a pinned band at 1 per row)
-    const one = lPerRow() === 1, cnt = (f) => m.all.filter(f).length;
+    // grouped (his pick, 6 Dec 2026): a centred sector heading between two lines, then each industry as a centred pill
+    // that stays pinned at the top while its charts scroll by
+    const cnt = (f) => m.all.filter(f).length;
     let html = "", sec = null, ind = null, open = false;
     m.page.forEach((s, i) => {
       const se = s.sec || NCL, in_ = s.ind || NCL;
       if (se !== sec) {
         if (open) { html += "</section>"; open = false; }
-        if (m.key !== "industries") html += `<div class="lsec">${esc(se)}<span class="c">${cnt((x) => (x.sec || NCL) === se)} stocks</span></div>`;
+        if (m.key !== "industries") html += `<div class="lsec">${esc(se)}</div>`;
         sec = se; ind = null;
       }
       if (in_ !== ind) {
         const n = cnt((x) => (x.sec || NCL) === se && (x.ind || NCL) === in_);
         const cont = i === 0 && m.pg > 0 && m.all[m.pg * S.psz - 1] && (m.all[m.pg * S.psz - 1].ind || NCL) === in_;
         if (m.key !== "industries") {
-          if (one) { if (open) html += "</section>"; html += `<section class="lband-s"><div class="lband"><span class="se">${esc(se)}</span><span class="ar">›</span><span class="in">${esc(in_)}</span><span class="c">${n} stock${n === 1 ? "" : "s"}${cont ? " · continued" : ""}</span><span class="pos"></span></div>`; open = true; }
-          else html += `<div class="ltile"><span class="k">Industry</span><span class="t">${esc(in_)}</span><span class="c">${n} stock${n === 1 ? "" : "s"}${cont ? " · continued" : ""}</span></div>`;
+          if (open) html += "</section>";
+          html += `<section class="lind-s"><div class="lind"><span class="pill">${esc(in_)} · ${n}${cont ? " · continued" : ""}</span></div>`; open = true;
         }
         ind = in_;
       }
@@ -2263,15 +2315,19 @@
       <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
     return `<div class="lbar"><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div>
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose and order the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
+      ${lPager(m, "top")}
       <span class="grow"></span>
+      ${S.cv ? "" : `<div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div>`}
+      <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
       <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button></span></span>
-    </div>${chips}${lPager(m, "top")}`;
+    </div>${chips}`;
   }
   // stockTable(d, rows, o) -> html; wireStockTable(rerender) wires it. o: key (all / scan / watch / sectors / industries /
   // themes), pageKey, sortDef, extra columns [{key, label, fmt}], markCore, skipTheme, empty text, focus symbol.
   function stockTable(d, rows, o) {
     LV = lModel(d, rows, o);
     document.body.classList.add("cvwide");
+    document.body.classList.toggle("dense", S.dens === "c");
     return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}${LV.pages > 1 ? lPager(LV, "bot") : ""}</div>`;
   }
   function lCsv(m) {
@@ -2386,6 +2442,10 @@
     const wrap = document.querySelector("#view .lwrap"); if (!wrap) return;
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); scrollTo({ top: Math.max(0, wrap.getBoundingClientRect().top + scrollY - 80) }); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
+    if ($("lDens")) $("lDens").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b || b.dataset.d === S.dens) return; S.dens = b.dataset.d; store.set("mp.dens", S.dens); rerender(); });
+    // the column names stay on screen while scrolling, when the table fits the width (a sideways-scrolling table can't pin them)
+    const lc = wrap.querySelector(".lcard"), sc = lc && lc.querySelector(".scroll");
+    if (sc) { const fit = () => lc.classList.toggle("fit", sc.scrollWidth <= sc.clientWidth + 1); fit(); requestAnimationFrame(fit); }
     const ps = wrap.querySelector(".lpszsel");
     if (ps) ps.addEventListener("change", () => { S.psz = Number(ps.value); store.set("mp.psz", S.psz); lPgSet(m.pk, 0); rerender(); });
     $("cvSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-cv]"); if (!b || (b.dataset.cv === "1") === S.cv) return;
@@ -2461,18 +2521,6 @@
       }
     }, { rootMargin: "900px 0px" });
     grid.querySelectorAll(".lcc").forEach((el) => cvIO.observe(el));
-    if (n === 1) {   // the pinned band says where you are: stock x of y in this industry, n of N overall
-      cvMoreIO = new IntersectionObserver((ents) => {
-        for (const en of ents) {
-          if (!en.isIntersecting) continue;
-          const el = en.target, sec = el.closest(".lband-s"); if (!sec) continue;
-          const cards = [...sec.querySelectorAll(".lcc")], i = cards.indexOf(el);
-          const all = m.all.findIndex((x) => x.s === el.dataset.s);
-          const pos = sec.querySelector(".pos"); if (pos) pos.textContent = `${i + 1} of ${cards.length} here · ${all + 1} of ${m.all.length}`;
-        }
-      }, { threshold: 0.55 });
-      grid.querySelectorAll(".lcc").forEach((el) => cvMoreIO.observe(el));
-    }
     grid.addEventListener("click", (e) => {
       const tg = e.target.closest("[data-t]");
       if (tg) { go({ view: "themes", group: tg.dataset.t, q: "" }); return; }
@@ -2627,14 +2675,10 @@
         <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
         <span class="lbl">Avg Vol ≥</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide every stock whose chart you have looked at since you started this scan. ${SEEN.size ? `${SEEN.size} chart${SEEN.size === 1 ? "" : "s"} seen since ${esc(fmtDate(scanGet().start))}` : "No charts seen yet in this scan"}; seen stocks have a dot in every list.">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
+        <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
         <span class="grow"></span>
         <span class="note">${total.toLocaleString()} stocks</span>
-      </div>
-
-      <div class="scanbar">
-        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
-        <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
-        <span class="note">${SEEN.size ? `${SEEN.size} chart${SEEN.size === 1 ? "" : "s"} seen since ${esc(fmtDate(scanGet().start))}` : "No charts seen yet in this scan"} · seen stocks have a <span class="seendot"></span> in every list</span>
       </div>
       ${stockTable(d, rows, { key: "all", empty: "No stocks match these filters." })}`;
     $("q").addEventListener("input", (e) => {
@@ -2818,7 +2862,7 @@
     go({ market: b.dataset.m, group: null, q: "" });
   });
   $("tabs").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
+    const b = e.target.closest("button[data-v]"); if (!b) return;
     go({ view: b.dataset.v, group: null, q: "", shown: 200 });
   });
 
@@ -2941,6 +2985,25 @@
     }
     return out;
   }
+  // ADR % (his ask, 6 Dec 2026): the average of each day's high / low - 1 over the last 30 days, 1 decimal
+  const ADR_DAYS = 30;
+  function adrArr(h, l, n) {
+    const out = new Array(h.length).fill(null); let sum = 0, cnt = 0;
+    const r = (i) => (l[i] > 0 && h[i] > 0 ? h[i] / l[i] - 1 : null);
+    for (let i = 0; i < h.length; i++) {
+      const a = r(i); if (a != null) { sum += a; cnt++; }
+      if (i >= n) { const b = r(i - n); if (b != null) { sum -= b; cnt--; } }
+      if (i >= n - 1 && cnt >= n / 2) out[i] = sum / cnt * 100;
+    }
+    return out;
+  }
+  function adrAt(k, i) {   // the daily ADR on the last day of candle i (daily, weekly or monthly)
+    if (!k.adrT) return null;
+    const end = i + 1 < k.t.length ? k.t[i + 1] - 1 : Infinity;
+    let lo = 0, hi = k.adrT.length - 1, j = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (k.adrT[mid] <= end) { j = mid; lo = mid + 1; } else hi = mid - 1; }
+    return j < 0 ? null : k.adrA[j];
+  }
   function money(v, currency) {
     if (v == null) return "·";
     return currency === "INR" ? `₹${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
@@ -2955,7 +3018,9 @@
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 50-day average, else the last bar's
     const av = document.querySelector("#mbar .mav"); if (!av) return;
     const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
-    av.querySelector("b").textContent = v == null ? "·" : num(chartCur === "INR" ? v / 1e7 : v / 1e6, 0);
+    av.querySelector("b").textContent = v == null ? "·" : chartCur === "INR" ? `${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
+    const ad = document.querySelector("#mbar .madr b"), a = adrAt(k, i);
+    if (ad) ad.textContent = a == null ? "·" : a.toFixed(1) + "%";
     const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
     if (dl) dl.textContent = last ? "" : " · " + short;
     av.classList.toggle("hov", !last);
@@ -3217,7 +3282,9 @@
       for (const f of ["t", "o", "h", "l", "c", "v"]) k[f] = k[f].slice(0, i + 1);
     }
     const zd = zoomBars(k);   // weekly / monthly open with as many candles as the daily chart (his ask, 4 Dec 2026)
+    const adrT = k.t, adrA = adrArr(k.h, k.l, ADR_DAYS);   // ADR % always from daily candles, also on W / M
     if (S.tf !== "d") k = tfCandles(k, S.tf);
+    k.adrT = adrT; k.adrA = adrA;
     k.tf = S.tf;
     k.zoom = S.tf === "d" ? null : zd;
     k.sma = smaArr(k.c, SMA_LEN);
@@ -3278,7 +3345,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${num(s.v, 0)}</b> ${esc((S.data[S.market] || {}).valueUnit || "")}<span class="mavd"></span></span>` : ""}${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <button type="button" class="pbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)">Peers ${S.peersOn ? "▸" : "◂"}</button>
@@ -3442,19 +3509,30 @@
   // (more as the panel widens), Avg Vol; a symbol opens its chart, a theme tag opens that theme's list.
   S.peersOn = store.get("mp.peers") === "1";
   S.pw = Math.min(700, Math.max(240, Number(store.get("mp.pw")) || 320));
-  S.peerRs = (store.get("mp.peerRs") || "r3,r6").split(",").filter((k) => WIN.some(([x]) => x === k)).slice(0, 2);
-  if (S.peerRs.length < 2) S.peerRs = ["r3", "r6"];
+  // only the RS he ticks show, at any width (his ask, 6 Dec 2026: widening gives the room to names); ADR % if ticked
+  S.peerRs = (store.get("mp.peerRs") || "r3,r6").split(",").filter((k) => WIN.some(([x]) => x === k));
+  if (!S.peerRs.length) S.peerRs = ["r3", "r6"];
+  S.peerAdr = store.get("mp.peerAdr") === "1";
+  // sort by any column header, kept between stocks and visits (his ask, 6 Dec 2026)
+  try { S.peerSort = JSON.parse(store.get("mp.peerSort") || "null"); } catch (e) { S.peerSort = null; }
   S.peerAll = {};
-  function peerCols() {
-    const k = Math.max(2, Math.min(5, 2 + Math.floor((S.pw - 320) / 46)));
-    const rest = WIN.map(([x]) => x).filter((x) => !S.peerRs.includes(x));
-    return [...S.peerRs, ...rest].slice(0, k);
+  function peerCols() { return WIN.map(([x]) => x).filter((x) => S.peerRs.includes(x)); }
+  function peerSortKey() {
+    const ok = (k) => k === "s" || k === "v" || (k === "adr" && S.peerAdr) || S.peerRs.includes(k);
+    return S.peerSort && ok(S.peerSort.k) ? S.peerSort : { k: peerCols()[0], d: -1 };
   }
   function renderPeers(d, s) {
     const box = $("peers"); if (!box) return;
     box.hidden = !S.peersOn; box.style.setProperty("--pw", S.pw + "px");
     if (!S.peersOn || !s || !d) return;
-    const cols = peerCols(), lab = Object.fromEntries(WIN), key = cols[0];
+    const cols = peerCols(), lab = Object.fromEntries(WIN), srt = peerSortKey();
+    const cmp = (a, b) => {
+      if (srt.k === "s") return srt.d * (a.s < b.s ? -1 : a.s > b.s ? 1 : 0);
+      const x = a[srt.k], y = b[srt.k];
+      if (x == null || y == null) return (x == null) - (y == null) || (a.s < b.s ? -1 : 1);
+      return srt.d * (x - y) || (a.s < b.s ? -1 : 1);
+    };
+    const hd = (k, label, left) => `<span class="phs${srt.k === k ? " on" : ""}" data-pk="${k}"${left ? ' style="text-align:left"' : ""} title="Sort by ${esc(label)}">${label}${srt.k === k ? (srt.d < 0 ? " ↓" : " ↑") : ""}</span>`;
     const sections = [];
     if (s.sec && s.ind) sections.push({ k: "Industry", name: s.ind, gv: "industries", gk: s.sec + " | " + s.ind, list: d.stocks.filter((o) => o.sec === s.sec && o.ind === s.ind) });
     for (const x of stockThemes(d, s).slice(0, 3)) {
@@ -3464,24 +3542,38 @@
     const otherTheme = (o, ti) => { const t = stockThemes(d, o).find((x) => d.themes.indexOf(x.t) !== ti); return t ? t.t : null; };
     S.peerLists = [];
     const html = sections.map((sec, si) => {
-      sec.list.sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
+      sec.list.sort(cmp);
       S.peerLists[si] = sec.list;
       const all = S.peerAll[sec.gk], shown = all ? sec.list : sec.list.slice(0, 30);
       if (!all && !shown.includes(s) && sec.list.includes(s)) shown.push(s);
-      return `<div class="psec" data-si="${si}">
+      return `<div class="psec" data-si="${si}" data-gk="${esc(sec.gk)}">
         <div class="phd"><span class="k">${sec.k}</span><a href="#" data-gv="${sec.gv}" data-gk="${esc(sec.gk)}" title="Open the full ${sec.k.toLowerCase()} list">${esc(sec.name)}</a><span class="c">${sec.list.length}</span></div>
-        <div class="pcols"><span style="text-align:left">Stock</span><span>Avg Vol</span>${cols.map((c) => `<span>${lab[c]}</span>`).join("")}</div>
-        ${shown.map((o) => { const t = otherTheme(o, sec.ti); return `<div class="prow${o === s ? " me" : ""}"><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${t ? `<button type="button" class="pth" data-t="${esc(t.id)}" title="Open the ${esc(t.name)} theme">${esc(t.name)}</button>` : ""}</span><span class="pv">${o.v != null ? num(o.v, 0) : "·"}</span>${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`; }).join("")}
+        <div class="pcols">${hd("s", "Stock", true)}${hd("v", "Avg Vol")}${S.peerAdr ? hd("adr", "ADR") : ""}${cols.map((c) => hd(c, lab[c])).join("")}</div>
+        ${shown.map((o) => { const t = otherTheme(o, sec.ti); return `<div class="prow${o === s ? " me" : ""}" data-s="${esc(o.s)}"><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${t ? `<button type="button" class="pth" data-t="${esc(t.id)}" title="Open the ${esc(t.name)} theme">${esc(t.name)}</button>` : ""}</span><span class="pv">${o.v != null ? num(o.v, 0) : "·"}</span>${S.peerAdr ? `<span class="pv">${o.adr != null ? o.adr.toFixed(1) + "%" : "·"}</span>` : ""}${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`; }).join("")}
         ${!all && sec.list.length > shown.length ? `<a href="#" class="pmore" data-all="${esc(sec.gk)}">Show all ${sec.list.length}</a>` : ""}
       </div>`;
     }).join("");
-    $("peersIn").innerHTML = `<div class="ptop"><span class="lb">RS</span>${WIN.map(([k, l]) => `<button type="button" data-rk="${k}" class="${S.peerRs.includes(k) ? "on" : ""}" title="Show this RS (the two chosen come first; sorted by the first)">${l}</button>`).join("")}</div>
-      <div style="--pk:${cols.length}">${html || `<div class="none">No industry or theme for this stock.</div>`}</div>`;
-    $("peersIn").style.setProperty("--pk", cols.length);
+    const pin = $("peersIn");
+    pin.innerHTML = `<div class="ptop"><span class="lb">Columns</span>${WIN.map(([k, l]) => `<button type="button" data-rk="${k}" class="${S.peerRs.includes(k) ? "on" : ""}" title="Show or hide RS ${l}">${l}</button>`).join("")}<button type="button" data-adr="1" class="${S.peerAdr ? "on" : ""}" title="Show or hide ADR % (30 days)">ADR</button></div>
+      <div>${html || `<div class="none">No industry or theme for this stock.</div>`}</div>`;
+    pin.style.setProperty("--pk", cols.length);
+    pin.classList.toggle("padr", S.peerAdr);
+    // the stock just clicked stays where the cursor is (his ask, 6 Dec 2026)
+    const an = S.peerAnchor; S.peerAnchor = null;
+    if (an && an.s === s.s) {
+      const row = pin.querySelector(`.psec[data-gk="${CSS.escape(an.gk)}"] .prow[data-s="${CSS.escape(an.s)}"]`) || pin.querySelector(`.prow[data-s="${CSS.escape(an.s)}"]`);
+      if (row) pin.scrollTop += row.getBoundingClientRect().top - an.top;
+    }
   }
   $("peersIn").addEventListener("click", (e) => {
     const rk = e.target.closest("button[data-rk]");
-    if (rk) { const k = rk.dataset.rk; S.peerRs = [k, ...S.peerRs.filter((x) => x !== k)].slice(0, 2); store.set("mp.peerRs", S.peerRs.join(",")); renderPeers(curData(), S.chartStock); return; }
+    if (rk) { const k = rk.dataset.rk; const nx = S.peerRs.includes(k) ? S.peerRs.filter((x) => x !== k) : [...S.peerRs, k];
+      if (!nx.length) return;   // at least one RS
+      S.peerRs = nx; store.set("mp.peerRs", S.peerRs.join(",")); renderPeers(curData(), S.chartStock); return; }
+    if (e.target.closest("button[data-adr]")) { S.peerAdr = !S.peerAdr; store.set("mp.peerAdr", S.peerAdr ? "1" : ""); renderPeers(curData(), S.chartStock); return; }
+    const ph = e.target.closest("[data-pk]");
+    if (ph) { const k = ph.dataset.pk, cur = peerSortKey(); S.peerSort = { k, d: cur.k === k ? -cur.d : (k === "s" ? 1 : -1) };
+      store.set("mp.peerSort", JSON.stringify(S.peerSort)); renderPeers(curData(), S.chartStock); return; }
     const a = e.target.closest("a[data-gv]");
     if (a) { e.preventDefault(); goFromChart({ view: a.dataset.gv, group: a.dataset.gk, q: "" }); return; }
     const all = e.target.closest("a[data-all]");
@@ -3490,9 +3582,9 @@
     if (t) { goFromChart({ view: "themes", group: t.dataset.t, q: "" }); return; }
     const b = e.target.closest("button[data-s]");
     if (b) {
-      const list = S.peerLists[Number(b.closest(".psec").dataset.si)] || [];
+      const sec = b.closest(".psec"), list = S.peerLists[Number(sec.dataset.si)] || [];
       const o = list.find((x) => x.s === b.dataset.s);
-      if (o) openChart(curData(), o, list);   // previous / next walks this list
+      if (o) { S.peerAnchor = { s: o.s, gk: sec.dataset.gk, top: b.closest(".prow").getBoundingClientRect().top }; openChart(curData(), o, list); }   // previous / next walks this list
     }
   });
   function togglePeers() {
@@ -3506,7 +3598,7 @@
     $("pGrip").addEventListener("pointermove", (e) => {
       if (!drag) return;
       const w = Math.min(700, Math.max(240, drag.w + (drag.x - e.clientX)));
-      if (w !== S.pw) { const before = peerCols().length; S.pw = w; $("peers").style.setProperty("--pw", w + "px"); if (peerCols().length !== before) renderPeers(curData(), S.chartStock); }
+      if (w !== S.pw) { S.pw = w; $("peers").style.setProperty("--pw", w + "px"); }
     });
     const end = () => { if (!drag) return; drag = null; $("pGrip").classList.remove("on"); store.set("mp.pw", String(S.pw)); };
     $("pGrip").addEventListener("pointerup", end); $("pGrip").addEventListener("pointercancel", end);
