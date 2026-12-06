@@ -428,6 +428,8 @@ def compute(stocks, prices, cfg):
                 row[f"ma{n}"] = round(float((c / sma[-1] - 1) * 100), 1)
             up = np.diff(sma[-(SMA_RISE_CAP + 1):]) > 0
             row[f"mu{n}"] = int(len(up) - (np.flatnonzero(~up)[-1] + 1)) if (~up).any() else int(len(up))
+            if len(sma) <= SMA_RISE_CAP and bool(np.all(np.diff(sma) > 0)):
+                row[f"mk{n}"] = 1   # risen on every candle since it began (a young SMA): the scan's "allow new" uses it
         # ADR %, today only (his call, 6 Dec 2026): the average of each day's high / low - 1 over the last 30 days
         if "high" in p and len(cl) >= ADR_DAYS:
             k = ADR_DAYS + 2                                   # bad-tick spikes cut the same way as on the charts

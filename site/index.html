@@ -517,6 +517,9 @@
   .lchip .lchipx { padding: 3px 9px 3px 4px; font-size: 14px; line-height: 1; }
   .lpager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); }
   .lpager.bot { margin-top: 10px; justify-content: center; }
+  .lfoot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0 20px; }
+  .lmark { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .lmark button { font-size: 12.5px; }
   .lpager button { min-width: 30px; height: 28px; border: 1px solid var(--line); background: var(--card); color: var(--body); border-radius: 7px; font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; padding: 0 7px; }
   .lpager button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
   .lpager button:disabled { opacity: .4; cursor: default; }
@@ -585,8 +588,13 @@
   .lgrid .cvmeta .rs2 .rs { font-size: 11px; padding: 0 5px; min-width: 0; }
   .lsec { width: 100%; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 800; color: var(--ink); margin: 16px 0 0; }
   .lind-s { width: 100%; display: flex; flex-wrap: wrap; gap: var(--gap); }
-  .lind { width: 100%; position: sticky; top: 4px; z-index: 5; display: flex; justify-content: center; pointer-events: none; }
-  .lind .pill { background: color-mix(in srgb, var(--tint) 70%, var(--card)); color: var(--blue-d); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 3px 14px; border: 1px solid color-mix(in srgb, var(--blue-l) 60%, transparent); }
+  .lbc { width: 100%; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 7px 2px; margin-top: 8px; background: var(--bg, #fff);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .lbc .bar { width: 4px; height: 20px; background: var(--blue); border-radius: 2px; }
+  .lbc .s { font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+  .lbc .a { color: #B8C6D3; } html.dark .lbc .a { color: #4A6178; }
+  .lbc .i { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .lbc .c { margin-left: auto; font-size: 12px; color: var(--mute); padding-right: 4px; }
   .lsec::before, .lsec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
   .lsec .c { font-size: 12.5px; font-weight: 600; color: var(--mute); order: 0; }
   @media (max-width: 699px) {
@@ -595,6 +603,21 @@
     .lpager .lpsz { margin-left: 0; }
   }
   .scnote { font-size: 12px; color: #A8530A; margin-top: 6px; }
+  .scal { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mute); cursor: pointer; user-select: none; }
+  header.top .title { display: none; }
+  /* Scans: everything on one line (his ask, 7 Dec 2026) */
+  .scline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0 8px; border-bottom: 1px solid var(--line); margin: -6px 0 4px; }
+  .scline .lbl { color: var(--mute); font-size: 12.5px; font-weight: 600; }
+  .scline .scpick { font: 700 13px Montserrat, system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--card); max-width: 260px; cursor: pointer; }
+  .scline .scsep { width: 1px; height: 22px; background: var(--line); }
+  .scline .scw { font-size: 12.5px; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; max-width: 52%; }
+  .scline .scnewb { font-size: 12px; }
+  .scline .note { font-size: 12px; color: var(--mute); }
+  .scmorew, .addall { position: relative; display: inline-flex; }
+  .scmorew .copym { right: 0; left: auto; }
+  .addall #addAll { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .addall .wlpick { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; padding: 0 8px; }
+  @media (max-width: 699px) { .scline .scw { flex: 1 1 100%; max-width: none; order: 5; white-space: normal; } }
   .scseg { flex-wrap: wrap; } .scseg .scnew { color: var(--blue-d); }
   .scanhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
   .scanhead .scnm { font-weight: 800; font-size: 15px; color: var(--ink); } .scanhead .scnm .sub { font-weight: 500; font-size: 12px; color: var(--mute); }
@@ -962,7 +985,6 @@
   <div class="wrap">
     <header class="top">
       <img class="logo" src="img/logo.png" alt="Champions Club">
-      <div class="title"><b>Champion Scan</b></div>
       <span class="mlabel" id="mLabel"></span>
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
@@ -1325,7 +1347,7 @@
     document.querySelectorAll("#mktSeg button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
     document.querySelectorAll("#tabs > button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.view));
     $("meta").innerHTML = d
-      ? `End of day <b>${esc(fmtDate(d.asOf))}</b> · ${d.stocks.length.toLocaleString()} rated stocks`
+      ? `<span title="End of day ${esc(fmtDate(d.asOf))} · ${d.stocks.length.toLocaleString()} rated stocks"><b>${esc(new Date(d.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }))}</b> · ${d.stocks.length.toLocaleString()} stocks</span>`
       : "";
     $("mLabel").textContent = mkName(S.market);
     document.querySelectorAll("#mktSeg2 button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
@@ -1466,6 +1488,24 @@
     document.querySelectorAll(`.cwl[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.outerHTML = cwlBtn({ s: sym }); });
     document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
       b.classList.toggle("on", onA); b.innerHTML = wlLabel(onA); b.title = `${onA ? "Remove from" : "Add to"} ${wlAddName()} (A)`;
+    });
+  }
+  const addAllBtn = (n) => n ? `<span class="wlsplit addall"><button type="button" class="ghost" id="addAll" title="Add every stock in this result (all pages) to ${esc(wlAddName())}">☆ Add all ${n.toLocaleString()} to watchlist</button><button type="button" class="ghost wlpick" id="addAllPick" title="Choose the watchlist">▾</button></span>` : "";
+  function addAll(id) {
+    const m = LV; if (!m || !m.all.length) return;
+    const w = wlsLoad(), l = wlList(w, id || w.add), have = new Set(l.syms), add = m.all.map((x) => x.s).filter((x) => !have.has(x));
+    if (!add.length) { alert(`All ${m.all.length.toLocaleString()} are already in ${l.name}.`); return; }
+    if (!confirm(`Add ${add.length.toLocaleString()} stock${add.length === 1 ? "" : "s"} to ${l.name}?${add.length < m.all.length ? ` (${(m.all.length - add.length).toLocaleString()} already there)` : ""}`)) return;
+    l.syms.push(...add); w.add = l.id; wlsSave(w); updateWlTab();
+    add.forEach((x) => wlPaint(x));
+    const b = $("addAll"); if (b) { b.textContent = `✓ Added ${add.length.toLocaleString()} to ${l.name}`; setTimeout(() => { if (b.isConnected) b.textContent = `☆ Add all ${m.all.length.toLocaleString()} to watchlist`; }, 2500); }
+  }
+  function wireAddAll() {
+    if ($("addAll")) $("addAll").addEventListener("click", () => addAll());
+    if ($("addAllPick")) $("addAllPick").addEventListener("click", (e) => {
+      e.stopPropagation(); const w = wlsLoad();
+      const p = lPop(e.currentTarget, `<div class="lph">Add all to</div><div class="lchk">${w.lists.map((l) => `<button type="button" class="ghost" data-wid="${esc(l.id)}" style="text-align:left">${esc(l.name)} <span class="n">${l.syms.length}</span></button>`).join("")}</div>`);
+      p.addEventListener("click", (ev) => { const b = ev.target.closest("[data-wid]"); if (b) { p.remove(); addAll(b.dataset.wid); } });
     });
   }
   function wlToast(txt) {
@@ -1904,6 +1944,7 @@
         <select class="sco">${ops.map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
         ${noVal ? "" : cat ? `<button type="button" class="ghost scv">${c.vals && c.vals.length ? esc(c.vals.length > 2 ? c.vals.slice(0, 2).join(", ") + ` +${c.vals.length - 2}` : c.vals.join(", ")) : "Choose…"} ▾</button>`
           : `<input type="number" class="sca" value="${c.a ?? ""}" step="any">${c.op === "bt" ? `<span class="and">and</span><input type="number" class="scb" value="${c.b ?? ""}" step="any">` : ""}`}
+        ${canAllow(c.k) ? `<label class="scal" title="Allow: a stock too new to have this (e.g. under 100 candles for a 100 SMA) passes this condition"><input type="checkbox" class="scallow" ${c.allow ? "checked" : ""}> allow new</label>` : ""}
         <button type="button" class="scx" title="Remove this condition" aria-label="Remove">×</button></div>`;
     };
     const paint = () => {
@@ -1923,10 +1964,12 @@
       const c = cond(e.target); if (!c) return;
       if (e.target.classList.contains("scf")) {
         const k = e.target.value, f = LCOL[k].f;
+        delete c.allow;
         Object.assign(c, { k, op: { cat: "is", pos: "above", yes: "yes" }[f] || "gt", a: f === "num" ? (LCOL[k].t === "rs" ? 80 : LCOL[k].cnt ? 10 : LCOL[k].t === "sma" ? 0 : LCOL[k].t === "a" ? 4 : 10) : null, b: null, vals: [] });
         paint(); return;
       }
       if (e.target.classList.contains("sco")) { c.op = e.target.value; paint(); return; }
+      if (e.target.classList.contains("scallow")) { if (e.target.checked) c.allow = true; else delete c.allow; paint(); return; }
       if (e.target.classList.contains("sca")) c.a = e.target.value === "" ? null : Number(e.target.value);
       if (e.target.classList.contains("scb")) c.b = e.target.value === "" ? null : Number(e.target.value);
       paint();
@@ -1960,31 +2003,44 @@
   }
   async function renderScans(d) {
     const tok = ++scanTok;
+    const live1 = !(d && d.past);
     const custom = S.scan !== "breakout" && S.scan !== "breakdown" ? (scFind(S.scan) || (S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : null)) : null;
     if (!custom && S.scan !== "breakout" && S.scan !== "breakdown") S.scan = SCANS[0].id;
-    const segs = `<div class="seg scseg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x.id === S.scan ? "on" : ""}">${esc(x.name)}</button>`).join("")}${scSaved().map((x) => `<button type="button" data-k="${esc(x.id)}" class="${x.id === S.scan ? "on" : ""}">${esc(x.name)}</button>`).join("")}${scTmp() ? `<button type="button" data-k="tmp" class="${S.scan === "tmp" ? "on" : ""}"><i>Unsaved</i></button>` : ""}<button type="button" data-k="new" class="scnew" title="Build a new scan">+ New scan</button></div>`;
-    const wireSeg = () => $("scanSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-k]"); if (!b) return;
-      if (b.dataset.k === "new") { S.scEditOn = true; S.scan = "new"; renderScans(d); return; }
-      if (b.dataset.k === S.scan) return;
-      S.scan = b.dataset.k; S.scEditOn = false; store.set("mp.scan", S.scan); renderScans(d);
-    });
+    // one dropdown for every scan (his ask, 7 Dec 2026), each with today's count
+    const cntB = (x) => d.stocks.filter((s) => s[x.key]).length, cntC = (x) => d.stocks.filter((s) => scMatch(d, s, x)).length;
+    const opt = (id, name, n) => `<option value="${esc(id)}" ${id === S.scan ? "selected" : ""}>${esc(name)}${n != null ? ` · ${n.toLocaleString()}` : ""}</option>`;
+    const segs = `<span class="lbl">Scan</span><select id="scanPick" class="scpick" title="Choose a scan">
+        <optgroup label="Built in">${SCANS.map((x) => opt(x.id, x.name, live1 ? cntB(x) : null)).join("")}</optgroup>
+        ${scSaved().length ? `<optgroup label="My scans">${scSaved().map((x) => opt(x.id, x.name, cntC(x))).join("")}</optgroup>` : ""}
+        ${scTmp() ? `<optgroup label="Not saved">${opt("tmp", "Unsaved scan", cntC(scTmp()))}</optgroup>` : ""}
+        ${S.scan === "new" ? `<option value="new" selected>New scan</option>` : ""}</select>
+      <button type="button" class="ghost scnewb" id="scNew" title="Build a new scan">+ New scan</button>`;
+    const wireSeg = () => {
+      $("scanPick").addEventListener("change", (e) => { const k = e.target.value; if (k === S.scan) return; S.scan = k; S.scEditOn = false; store.set("mp.scan", S.scan); renderScans(d); });
+      $("scNew").addEventListener("click", () => { S.scEditOn = true; S.scan = "new"; renderScans(d); });
+    };
     if (custom) {
       const SEEN = seenSet(), def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom;
       const rows = d.stocks.filter((s) => scMatch(d, s, def) && (!S.hideSeen || !SEEN.has(s.s)));
       const saved = scSaved().some((x) => x.id === def.id);
+      const words = S.scan === "new" ? "" : scWords(def), wtxt = words.replace(/<[^>]+>/g, "");
       $("view").innerHTML = `
-        <div class="toolbar">${segs}</div>
-        <div class="scanhead"><div class="scnm">${esc(S.scan === "new" ? "New scan" : def.name)}${saved ? `<span class="sub"> · saved scan</span>` : S.scan === "new" ? "" : `<span class="sub"> · not saved</span>`}</div>
-          <div class="scwords">${scWords(def)}${d.past && def.g.some((g) => g.some((c) => LCOL[c.k] && LCOL[c.k].today)) ? `<div class="scnote">Moving-average and ADR conditions use today's prices only, so on a past date they match nothing.</div>` : ""}</div>
-          <div class="scbtns"><button type="button" class="ghost" id="scEdit">✎ Edit scan</button>${saved ? `<button type="button" class="ghost" id="scRen">Rename</button><button type="button" class="ghost" id="scDel">Delete</button>` : ""}
-            <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button></div></div>
+        <div class="scline">${segs}<span class="scsep"></span>
+          <span class="scw" title="${esc(wtxt)}">${words || (S.scan === "new" ? "Add conditions below" : "")}</span>
+          <span class="grow"></span>
+          <button type="button" class="ghost" id="scEdit">✎ Edit</button>
+          ${saved ? `<span class="scmorew"><button type="button" class="ghost" id="scMore" title="Rename or delete this scan">⋯</button><span class="copym" id="scMoreM" hidden><button type="button" id="scRen">Rename</button><button type="button" id="scDel">Delete</button></span></span>` : ""}
+          ${S.scan === "new" ? "" : addAllBtn(rows.length)}
+          <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button></div>
+        ${d.past && def.g.some((g) => g.some((c) => LCOL[c.k] && LCOL[c.k].today)) ? `<div class="scnote">Moving-average and ADR conditions use today's prices only, so on a past date they match nothing.</div>` : ""}
         <div id="scEd"></div>
         ${S.scan === "new" ? "" : stockTable(d, rows, { key: "scan", pageKey: "scan:" + def.id, empty: "No stocks match this scan" + (d.past ? " on this date." : ".") })}`;
       wireSeg();
       const done = (id) => { S.scEditOn = false; if (id) { S.scan = id; store.set("mp.scan", id); } else if (S.scan === "new") S.scan = store.get("mp.scan") || SCANS[0].id; renderScans(d); };
       if (S.scEditOn || S.scan === "new") scEditor(d, def, done);
       $("scEdit").addEventListener("click", () => { S.scEditOn = true; renderScans(d); });
+      if ($("scMore")) $("scMore").addEventListener("click", (e) => { e.stopPropagation(); $("scMoreM").hidden = !$("scMoreM").hidden; });
+      wireAddAll();
       if ($("scRen")) $("scRen").addEventListener("click", () => { const name = (prompt("New name", def.name) || "").trim().slice(0, 40); if (!name) return; scSave(scSaved().map((x) => x.id === def.id ? { ...x, name } : x)); renderScans(d); });
       if ($("scDel")) $("scDel").addEventListener("click", () => { if (!confirm(`Delete the scan "${def.name}"? This can't be undone.`)) return; scSave(scSaved().filter((x) => x.id !== def.id)); S.scan = SCANS[0].id; store.set("mp.scan", S.scan); renderScans(d); });
       $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
@@ -2011,16 +2067,16 @@
     const rows = live ? d.stocks.filter(pass) : [];
     const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
-        ${segs}
+      <div class="scline" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+        ${segs}<span class="scsep"></span>
         <span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
         <span class="lbl">Avg Vol ≥</span>
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
-        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
-        <span class="grow"></span>
         <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} · ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>
-        ${cvBtn()}${copyBtn(rows.length)}
+        <span class="grow"></span>
+        ${addAllBtn(rows.length)}
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
       </div>
       ${stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." })}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
@@ -2028,6 +2084,7 @@
     const dIn = $("scDays");
     const setDays = () => { const n = Math.min(60, Math.max(1, Math.round(Number(dIn.value)) || 1)); dIn.value = n; if (n !== S.scDays) { S.scDays = n; store.set("mp.scDays", n); renderScans(d); } };
     dIn.addEventListener("change", setDays);
+    wireAddAll();
     dIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") setDays(); });
     wireSeg();
     wireStockTable(() => renderScans(d));
@@ -2199,12 +2256,22 @@
     });
   }
   function lPass(d, s, f) {
-    const c = LCOL[f.k];
-    if (c && c.f === "pos") { const x = s[c.src]; return x == null ? false : f.op === "below" ? x < 0 : x > 0; }
+    const c = LCOL[f.k], al = !!f.allow && canAllow(f.k);
+    if (c && c.today && d && d.past) return false;   // today-only fields: nothing on a past date, allow or not
+    if (c && c.f === "pos") { const x = s[c.src]; return x == null ? al : f.op === "below" ? x < 0 : x > 0; }
     if (c && c.f === "yes") {   // close / SMA ratios: SMA50 > SMA150 > SMA200 when ma50 < ma150 < ma200
-      if (s.ma50 == null || s.ma150 == null || s.ma200 == null) return false;
+      if (s.ma50 == null || s.ma150 == null || s.ma200 == null) {
+        if (!al) return false;   // allow: test only the SMAs it has
+        const st = (s.ma50 == null || s.ma150 == null || s.ma50 < s.ma150) && (s.ma150 == null || s.ma200 == null || s.ma150 < s.ma200);
+        return f.op === "no" ? !st : st;
+      }
       const st = s.ma50 < s.ma150 && s.ma150 < s.ma200;
       return f.op === "no" ? !st : st;
+    }
+    if (al && c && c.cnt) {   // SMA rising: no SMA yet, or an SMA younger than N candles that has risen on every one
+      const n = f.k.slice(2);
+      if (s[f.k] == null) return true;
+      if (f.op === "gt" && s["mk" + n] && s[f.k] < f.a) return true;
     }
     if (c && c.f === "cat") {
       const vals = f.k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[f.k] || NCL];
@@ -2212,12 +2279,15 @@
       return f.op === "not" ? !hit : hit;
     }
     const x = s[f.k];
-    if (x == null) return false;
+    if (x == null) return al;
     if (f.op === "gt") return x >= f.a;
     if (f.op === "lt") return x <= f.a;
     return x >= Math.min(f.a, f.b) && x <= Math.max(f.a, f.b);
   }
-  const lFiltTxt = (f) => {
+  // conditions that need history: RS windows, ADR and the moving averages
+  const canAllow = (k) => !!LCOL[k] && (LCOL[k].t === "rs" || LCOL[k].t === "sma" || LCOL[k].t === "a");
+  const lFiltTxt = (f) => (f.allow && canAllow(f.k) ? lFiltTxt0(f) + " (allow new)" : lFiltTxt0(f));
+  const lFiltTxt0 = (f) => {
     const c = LCOL[f.k], l = c.t === "rs" ? "RS " + c.l : c.l;
     if (c.f === "pos") return `Price ${f.op === "below" ? "below" : "above"} ${c.src.slice(2)} SMA`;
     if (c.f === "yes") return f.op === "no" ? "SMAs not stacked 50 › 150 › 200" : "SMAs stacked 50 › 150 › 200";
@@ -2291,15 +2361,14 @@
       <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div></div></div>`;
     if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
     if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
-    // grouped (his pick, 6 Dec 2026): a centred sector heading between two lines, then each industry as a centred pill
-    // that stays pinned at the top while its charts scroll by
+    // grouped (his pick, 7 Dec 2026: style 3): one line per industry - a blue marker, SECTOR › Industry, the count on
+    // the right - pinned at the top while its charts scroll by
     const cnt = (f) => m.all.filter(f).length;
     let html = "", sec = null, ind = null, open = false;
     m.page.forEach((s, i) => {
       const se = s.sec || NCL, in_ = s.ind || NCL;
       if (se !== sec) {
         if (open) { html += "</section>"; open = false; }
-        if (m.key !== "industries") html += `<div class="lsec">${esc(se)}</div>`;
         sec = se; ind = null;
       }
       if (in_ !== ind) {
@@ -2307,7 +2376,7 @@
         const cont = i === 0 && m.pg > 0 && m.all[m.pg * S.psz - 1] && (m.all[m.pg * S.psz - 1].ind || NCL) === in_;
         if (m.key !== "industries") {
           if (open) html += "</section>";
-          html += `<section class="lind-s"><div class="lind"><span class="pill">${esc(in_)} · ${n}${cont ? " · continued" : ""}</span></div>`; open = true;
+          html += `<section class="lind-s"><div class="lbc"><span class="bar"></span><span class="s">${esc(se)}</span><span class="a">›</span><span class="i">${esc(in_)}</span><span class="c">${n} stock${n === 1 ? "" : "s"}${cont ? " · continued" : ""}</span></div>`; open = true;
         }
         ind = in_;
       }
@@ -2335,7 +2404,7 @@
       <span class="grow"></span>
       ${S.cv ? "" : `<div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div>`}
       <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
-      <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button></span></span>
+      <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
     </div>${chips}`;
   }
   // stockTable(d, rows, o) -> html; wireStockTable(rerender) wires it. o: key (all / scan / watch / sectors / industries /
@@ -2344,7 +2413,8 @@
     LV = lModel(d, rows, o);
     document.body.classList.add("cvwide");
     document.body.classList.toggle("dense", S.dens === "c");
-    return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}${LV.pages > 1 ? lPager(LV, "bot") : ""}</div>`;
+    const mk = LV.page.length ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen">✓ Mark page as seen</button>${LV.pages > 1 && LV.pg < LV.pages - 1 ? `<button type="button" class="ghost" id="lMarkNext" title="Mark this page as seen and go to the next one">✓ Mark seen &amp; next page ›</button>` : ""}<button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.length ? "" : "hidden"}>Undo</button></div>` : "";
+    return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}<div class="lfoot">${LV.pages > 1 ? lPager(LV, "bot") : ""}${mk}</div></div>`;
   }
   function lCsv(m) {
     const cols = lCols(), q = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -2452,12 +2522,32 @@
     });
     for (const ev of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(ev, () => clearTimeout(lp));
   }
+  // after a page turn: the list bar (Overview | Charts, pager) at the top of the screen, first charts below it
+  function lTop() { const b = document.querySelector("#view .lwrap .lbar"); scrollTo({ top: b ? Math.max(0, b.getBoundingClientRect().top + scrollY - 8) : 0 }); }
+  // Mark page as seen (his ask, 7 Dec 2026), with a short Undo; "& next page" turns the page too
+  function markPage(next) {
+    const m = LV; if (!m || !m.page.length) return;
+    const x = scanGet(), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
+    if (!x.start) x.start = new Date().toISOString().slice(0, 10);
+    x.syms.push(...add); store.set(scanKey(), JSON.stringify(x));
+    S.lastMark = add;
+    if (next && !S.hideSeen && m.pg < m.pages - 1) lPgSet(m.pk, m.pg + 1);   // hidden ones drop out, so the next batch slides in on its own
+    m.rerender(); lTop();
+    const u = document.querySelector("#view .lmark .undo"); if (u) u.hidden = !add.length;
+  }
+  function markUndo() {
+    const x = scanGet(), drop = new Set(S.lastMark || []); x.syms = x.syms.filter((s) => !drop.has(s)); store.set(scanKey(), JSON.stringify(x));
+    S.lastMark = null; if (LV && LV.rerender) LV.rerender();
+  }
   function wireStockTable(rerender) {
     const m = LV; if (!m) return;
     m.rerender = rerender;
     const wrap = document.querySelector("#view .lwrap"); if (!wrap) return;
-    const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); scrollTo({ top: Math.max(0, wrap.getBoundingClientRect().top + scrollY - 80) }); };
+    const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
+    if ($("lMark")) $("lMark").addEventListener("click", () => markPage(false));
+    if ($("lMarkNext")) $("lMarkNext").addEventListener("click", () => markPage(true));
+    if ($("lUndo")) { $("lUndo").addEventListener("click", markUndo); clearTimeout(S.undoT); if (S.lastMark) S.undoT = setTimeout(() => { S.lastMark = null; const u = $("lUndo"); if (u) u.hidden = true; }, 8000); }
     if ($("lDens")) $("lDens").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b || b.dataset.d === S.dens) return; S.dens = b.dataset.d; store.set("mp.dens", S.dens); rerender(); });
     // the column names stay on screen while scrolling, when the table fits the width (a sideways-scrolling table can't pin them)
     const lc = wrap.querySelector(".lcard"), sc = lc && lc.querySelector(".scroll");
@@ -2482,6 +2572,7 @@
       const b = e.target.closest("button[data-fmt]"); if (!b) return;
       e.stopPropagation(); menu.hidden = true;
       if (b.dataset.fmt === "csv") { lCsv(m); return; }
+      if (b.dataset.fmt === "wl") { addAll(); return; }
       const tv = b.dataset.fmt === "tv", txt = m.all.map(tv ? tvSymbol : mioSymbol).join(",");
       let ok = false;
       try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {
@@ -2517,7 +2608,7 @@
     if ($("modal").classList.contains("open") || e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.key === "[" || e.key === "]") && LV && LV.rerender && document.querySelector("#view .lwrap")) {
       const n = LV.pg + (e.key === "]" ? 1 : -1); if (n < 0 || n >= LV.pages) return;
-      e.preventDefault(); lPgSet(LV.pk, n); LV.rerender();
+      e.preventDefault(); lPgSet(LV.pk, n); LV.rerender(); lTop();
     }
   });
   function cvGrid(m, open) {
@@ -2561,7 +2652,7 @@
       setTimeout(() => { if (cb.isConnected) cb.textContent = "Copy list ▾"; }, 2200);
     });
   }
-  document.addEventListener("click", () => { const m = $("copyMenu"); if (m) m.hidden = true; });
+  document.addEventListener("click", () => { for (const id of ["copyMenu", "scMoreM"]) { const m = $(id); if (m) m.hidden = true; } });
 
   // Big movers (renamed from Strong stocks, 4 Dec 2026): his prior-advance criteria (volume is its own filter now),
   // all or only those in a base, base length. Fields sg = big mover, sb = base length in candles; computed by the
@@ -3078,7 +3169,7 @@
     for (const ma of S.mas) {   // his moving averages: SMA on this chart's own candles (daily / weekly / monthly)
       if (!ma.on) continue;
       const vals = smaArr(k.c, ma.n);
-      ch.addLineSeries({ color: ma.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })
+      ch.addLineSeries({ color: ma.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null })
         .setData(vals.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     }
     const n = k.c.length;
@@ -3340,13 +3431,16 @@
   }
 
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
-  function openChart(d, s, list) {
+  function openChart(d, s, list, opt = {}) {
     if (!s) return;
+    if ($("modal").classList.contains("open") && !S.zoomKeep && charts[0] && chartData && !(S.focusPending || (S.focus && S.focus.syms.has(s.s)))) {   // his ask, 7 Dec 2026
+      const r = charts[0].timeScale().getVisibleLogicalRange(); if (r) S.zoomKeep = { w: r.to - r.from, gap: 0 };
+    }
     // a chart opened from the Theme Study keeps the theme's dates while stepping through its stocks
     if (S.focusPending) { S.focus = S.focusPending; S.focusPending = null; }
     else if (list || !(S.focus && S.focus.syms.has(s.s))) S.focus = null;
-    if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); }
-    else if (S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);
+    if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); S.peerNav = null; }
+    else if (!opt.keepPos && S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);   // a peer keeps his place in the list
     S.chartStock = s;
     seenAdd(s.s);
     const c = cur(d);
@@ -3356,7 +3450,7 @@
       <div class="cls"><span class="phn mname" title="What does the company do?">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
-        <span class="pos">${n > 1 ? (inList ? `${S.navIdx + 1} / ${n}` : "related") : ""}</span>
+        <span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span>
         <button id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button>
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
@@ -3438,8 +3532,8 @@
     const n = S.navList.length; if (n < 2 || !S.chartStock) return;
     // the next chart opens with the same zoom (his ask, 6 Dec 2026)
     const r = charts[0] && chartData ? charts[0].timeScale().getVisibleLogicalRange() : null;
-    S.zoomKeep = r ? { w: r.to - r.from, gap: chartData.c.length - 1 + 4 - r.to } : null;
-    S.navIdx = (S.navIdx + dir + n) % n;
+    S.zoomKeep = r ? { w: r.to - r.from, gap: 0 } : null;
+    S.navIdx = (S.navIdx + dir + n) % n; S.peerNav = null;
     openChart(curData(), S.navList[S.navIdx]);
   }
   $("mtags").addEventListener("click", (e) => {
@@ -3531,7 +3625,7 @@
   S.peerAdr = store.get("mp.peerAdr") === "1";
   // sort by any column header, kept between stocks and visits (his ask, 6 Dec 2026)
   try { S.peerSort = JSON.parse(store.get("mp.peerSort") || "null"); } catch (e) { S.peerSort = null; }
-  S.peerAll = {};
+  S.peerAll = {}; S.peerLists = []; S.peerGks = []; S.peerNav = null;
   function peerCols() { return WIN.map(([x]) => x).filter((x) => S.peerRs.includes(x)); }
   function peerSortKey() {
     const ok = (k) => k === "s" || k === "v" || (k === "adr" && S.peerAdr) || S.peerRs.includes(k);
@@ -3556,10 +3650,10 @@
       sections.push({ k: "Theme", name: x.t.name, gv: "themes", gk: x.t.id, ti, list: d.stocks.filter((o) => (o.th || []).some(([t]) => t === ti)) });
     }
     const otherTheme = (o, ti) => { const t = stockThemes(d, o).find((x) => d.themes.indexOf(x.t) !== ti); return t ? t.t : null; };
-    S.peerLists = [];
+    S.peerLists = []; S.peerGks = [];
     const html = sections.map((sec, si) => {
       sec.list.sort(cmp);
-      S.peerLists[si] = sec.list;
+      S.peerLists[si] = sec.list; S.peerGks[si] = sec.gk;
       const all = S.peerAll[sec.gk], shown = all ? sec.list : sec.list.slice(0, 30);
       if (!all && !shown.includes(s) && sec.list.includes(s)) shown.push(s);
       return `<div class="psec" data-si="${si}" data-gk="${esc(sec.gk)}">
@@ -3575,6 +3669,11 @@
     pin.style.setProperty("--pk", cols.length);
     pin.classList.toggle("padr", S.peerAdr);
     // the stock just clicked stays where the cursor is (his ask, 6 Dec 2026)
+    if (S.peerScroll) {   // ↑ ↓: keep the current row in view
+      S.peerScroll = false;
+      const row = pin.querySelector(`.psec[data-gk="${CSS.escape(S.peerNav || "")}"] .prow.me`) || pin.querySelector(".prow.me");
+      if (row) row.scrollIntoView({ block: "nearest" });
+    }
     const an = S.peerAnchor; S.peerAnchor = null;
     if (an && an.s === s.s) {
       const row = pin.querySelector(`.psec[data-gk="${CSS.escape(an.gk)}"] .prow[data-s="${CSS.escape(an.s)}"]`) || pin.querySelector(`.prow[data-s="${CSS.escape(an.s)}"]`);
@@ -3600,7 +3699,7 @@
     if (b) {
       const sec = b.closest(".psec"), list = S.peerLists[Number(sec.dataset.si)] || [];
       const o = list.find((x) => x.s === b.dataset.s);
-      if (o) { S.peerAnchor = { s: o.s, gk: sec.dataset.gk, top: b.closest(".prow").getBoundingClientRect().top }; openChart(curData(), o, list); }   // previous / next walks this list
+      if (o) { S.peerAnchor = { s: o.s, gk: sec.dataset.gk, top: b.closest(".prow").getBoundingClientRect().top }; S.peerNav = sec.dataset.gk; openChart(curData(), o, null, { keepPos: true }); }   // ← → stay on his list; ↑ ↓ walk this section
     }
   });
   function togglePeers() {
@@ -3704,6 +3803,14 @@
     if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
     if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
+    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp") && !typing && S.peersOn && S.chartStock) {   // his ask, 7 Dec 2026
+      e.preventDefault();
+      let si = (S.peerGks || []).indexOf(S.peerNav); if (si < 0) si = 0;
+      const list = (S.peerLists || [])[si] || []; S.peerNav = (S.peerGks || [])[si];
+      const i = list.findIndex((x) => x.s === S.chartStock.s), j = i + (e.key === "ArrowDown" ? 1 : -1);
+      if (i < 0 || j < 0 || j >= list.length) return;   // stops at the end of the section
+      S.peerScroll = true; openChart(curData(), list[j], null, { keepPos: true }); return;
+    }
     if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
       e.preventDefault();
       const sym = S.chartStock.s, w = wlsLoad();
