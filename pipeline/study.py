@@ -23,7 +23,9 @@ import numpy as np
 
 INDEX = {
     "us": [("SPY", "ARCX", "S&P 500"), ("QQQ", "XNAS", "Nasdaq 100"), ("IWM", "ARCX", "Russell 2000")],
-    "in": [("NIFTYBEES", "XNSE", "Nifty 50"), ("MID150BEES", "XNSE", "Nifty Midcap 150"), ("JUNIORBEES", "XNSE", "Nifty Next 50")],
+    # India's benchmark is the Nifty 500 (sealed daily history, carried forward with the MONIFTY500 ETF; see build.py)
+    "in": [("MONIFTY500", "XNSE", "Nifty 500"), ("NIFTYBEES", "XNSE", "Nifty 50"), ("MID150BEES", "XNSE", "Nifty Midcap 150"),
+           ("JUNIORBEES", "XNSE", "Nifty Next 50")],
 }
 
 # Known past themes, so they are measured even if no label groups them. The data decides the dates and moves.

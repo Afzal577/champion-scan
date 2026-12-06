@@ -1035,6 +1035,31 @@ def name_key(name):
 THEME_KEY = os.path.join(STATE_DIR, "theme_key.pem")
 
 
+def nifty500(etf):
+    """Nifty 500 daily closes: the sealed index history, carried forward day by day with the MONIFTY500 ETF's moves
+    (the ETF only listed in October 2023, so it can't cover the earlier years on its own)."""
+    import bisect
+    path = os.path.join(ROOT, "data", "nifty500.sealed.json")
+    h = None
+    if os.path.exists(path):
+        try:
+            h = unseal(path, ensure_theme_key())
+        except Exception as e:
+            log(f"Nifty 500 history couldn't be opened ({type(e).__name__})")
+    if not h:
+        return etf
+    dates, close = list(h["dates"]), [float(c) for c in h["close"]]
+    if etf and len(etf["dates"]) > 1:
+        d, c = etf["dates"], np.asarray(etf["close"], float)
+        i = bisect.bisect_right(d, dates[-1]) - 1
+        if i >= 0:
+            for j in range(i + 1, len(d)):
+                if c[j - 1] > 0 and np.isfinite(c[j]):
+                    close.append(close[-1] * c[j] / c[j - 1])
+                    dates.append(d[j])
+    return {"dates": dates, "close": np.asarray(close)}
+
+
 def ensure_theme_key():
     """Private key for the sealed theme files. Kept only in the run's private cache (state/).
     The public half is printed in the log so new theme files can be sealed for it."""
@@ -1498,6 +1523,9 @@ def main():
         if text or os.environ.get("STUDY_RUN") == "1":
             got = fetch_prices({sym: {"symbol": sym, "mic": mic} for sym, mic, _ in study.INDEX[args.market]})
             ix = {nm: got[sym] for sym, mic, nm in study.INDEX[args.market] if sym in got}
+            if args.market == "in":
+                ix = {"Nifty 500": nifty500(got.get("MONIFTY500")), **{k: v for k, v in ix.items() if k != "Nifty 500"}}
+                ix = {k: v for k, v in ix.items() if v}
         if text:
             study_rows, need = study.sheet_themes(args.market, text, prices, ix or {}, {k: v["name"] for k, v in stocks.items()}, log)
             if os.environ.get("STUDY_RUN") == "1":   # the measured rows, sealed for the study author (fills the sheet's numbers)
