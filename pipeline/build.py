@@ -589,9 +589,9 @@ def fetch_prices_weekly(market, cfg, stocks):
 # candles from before then are downloaded once per stock (two credits) and kept in the private cache; later
 # candles are built from the daily prices. The old part is rescaled to the daily prices where they overlap
 # (splits since the download).
-LONG_START = {"w": "2012-01-01", "m": "2001-01-01"}
+LONG_START = {"w": "2012-01-01", "m": "2001-01-01", "d": "2012-01-01"}   # daily added 6 Dec 2026 (his ask)
 LONG_END = "2021-03-31"
-LONG_PER_RUN = int(os.environ.get("LONG_PER_RUN", "1500"))   # stocks per run until every shown stock has it
+LONG_PER_RUN = int(os.environ.get("LONG_PER_RUN") or "1500")   # stocks per run until every shown stock has it
 
 
 def _parse_bars(values):
@@ -617,11 +617,13 @@ def fetch_long(market, syms, stocks):
             cache = pickle.load(f)
     except (OSError, ValueError, EOFError, pickle.UnpicklingError):
         cache = {}
-    todo = [s for s in syms if s not in cache and s in stocks][:LONG_PER_RUN]
+    todo = [s for s in syms if s in stocks and (s not in cache or "d" not in cache[s])][:LONG_PER_RUN]
 
     def one(sym):
-        out = {}
-        for tf, interval in (("w", "1week"), ("m", "1month")):
+        out, have = {}, cache.get(sym) or {}
+        for tf, interval in (("w", "1week"), ("m", "1month"), ("d", "1day")):
+            if tf in have:
+                continue
             data = td_get("/time_series", {"symbol": sym, "mic_code": stocks[sym]["mic"], "interval": interval,
                                             "start_date": LONG_START[tf], "end_date": LONG_END, "outputsize": HISTORY_BARS, "order": "asc"})
             if data and data.get("_forbidden"):
@@ -636,15 +638,18 @@ def fetch_long(market, syms, stocks):
             for f in as_completed([pool.submit(one, s) for s in todo]):
                 sym, out = f.result()
                 if out is not None:
-                    cache[sym] = {tf: ({k: (np.asarray(v, np.float32) if k != "dates" else v) for k, v in b.items()} if b else None)
-                                  for tf, b in out.items()}
+                    new = {tf: ({k: (np.asarray(v, np.float32) if k != "dates" else
+                                     (np.array(v, dtype="datetime64[D]") if tf == "d" else v)) for k, v in b.items()} if b else None)
+                           for tf, b in out.items()}
+                    cache[sym] = {**(cache.get(sym) or {}), **new}
                     got += 1
         os.makedirs(STATE_DIR, exist_ok=True)
         with open(path + ".tmp", "wb") as f:
             pickle.dump(cache, f)
         os.replace(path + ".tmp", path)
     have = sum(1 for s in syms if s in cache)
-    log(f"Long history {market}: {got} downloaded this run; {have} of {len(syms)} shown stocks have it")
+    haved = sum(1 for s in syms if "d" in (cache.get(s) or {}))
+    log(f"Long history {market}: {got} downloaded this run; {have} of {len(syms)} shown stocks have it, {haved} with daily before 2021")
     return cache
 
 
@@ -653,6 +658,30 @@ def _period_key(dates, tf):
     if tf == "w":
         return (d.astype(np.int64) + 3) // 7           # Monday-based weeks
     return d.astype("datetime64[M]").astype(np.int64)
+
+
+def with_old_daily(p, L):
+    """The stock's daily prices with the cached daily candles from before them (2012 on) in front, rescaled to
+    them where they overlap (splits since the download). Only for the chart files."""
+    if not L or not len(L["dates"]):
+        return p
+    ld = np.datetime_as_string(np.asarray(L["dates"]), unit="D")
+    first = p["dates"][0]
+    keep = ld < first
+    if not keep.any():
+        return p
+    pos = {d: i for i, d in enumerate(p["dates"][:120])}
+    pairs = [(pos[d], i) for i, d in enumerate(ld) if d in pos]
+    lc = np.asarray(L["close"], float)
+    factor = float(np.median([p["close"][a] / lc[b] for a, b in pairs])) if pairs else 1.0
+    if not np.isfinite(factor) or factor <= 0:
+        factor = 1.0
+    out = {"dates": [str(d) for d in ld[keep]] + list(p["dates"])}
+    for k in ("open", "high", "low", "close"):
+        out[k] = np.concatenate([np.asarray(L[k], float)[keep] * factor, np.asarray(p[k], float)])
+    vol = np.asarray(L["volume"], float)[keep]
+    out["volume"] = np.concatenate([vol / factor if not 0.8 < factor < 1.25 else vol, np.asarray(p["volume"], float)])
+    return out
 
 
 def tf_series(p, long_entry, tf):
@@ -1240,7 +1269,7 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
     with open(os.path.join(tmp_dir, "key.json"), "w") as f:
         json.dump({"v": 1, "iter": ITERATIONS, "salt": b64(salt), "encrypted": encrypted}, f)
     for r in rows:
-        p = prices[r["s"]]
+        p = with_old_daily(prices[r["s"]], ((longd or {}).get(r["s"]) or {}).get("d"))
         sl = slice(None)
         payload = {
             "t": [(dt.date.fromisoformat(d) - epoch).days for d in p["dates"][sl]],
