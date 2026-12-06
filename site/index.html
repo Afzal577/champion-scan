@@ -925,6 +925,22 @@
   .mbar .mid { flex-wrap: wrap; align-items: center; row-gap: 6px; }
   .mbar .mth, .mbar .mleg { flex: 1 1 100%; }
   .mbar .mid { flex: 0 1 auto !important; min-width: 0; max-width: 100%; }
+  /* header numbers in fixed slots, so hovering never moves Details, D W M, Replay or Peers (his ask, 6 Dec 2026) */
+  @media (min-width: 700px) {
+    #modal .mbar .mav { min-width: 0; }
+    #modal .mbar .mav b { display: inline-block; min-width: 5.6em; font-variant-numeric: tabular-nums; }
+    #modal .mbar .mav .mavd { display: inline-block; width: 6.4em; font-variant-numeric: tabular-nums; color: var(--mute); }
+    #modal .mbar .madr b { display: inline-block; min-width: 3.2em; }
+  }
+  /* Replay and Peers: one matching pair at the right end of the header */
+  #modal .mbar .mact { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
+  #modal .mbar .mbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin: 0; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--blue-d); font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; white-space: nowrap; vertical-align: middle; }
+  #modal .mbar .mbtn:hover { border-color: var(--blue-l); background: var(--tint); }
+  #modal .mbar .mbtn .mic { width: 14px; height: 14px; flex: 0 0 auto; }
+  #modal .mbar .pbtn.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  #modal .mbar .rpbtn.on { background: #7A4B00; border-color: #7A4B00; color: #fff; }
+  @media (max-width: 699px) { #modal .mbar .mact { margin-left: 0; } #modal .mbar .mbtn { height: 26px; padding: 0 9px; } #modal .mbar .mbtn .rpl { display: none; } }
 </style>
 </head>
 <body>
@@ -3345,10 +3361,10 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
-      <button type="button" class="pbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)">Peers ${S.peersOn ? "▸" : "◂"}</button>
+      <span class="mact"><button type="button" class="rpbtn mbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 2 8l5.5 4.5zM14 3.5 8.5 8l5.5 4.5z" fill="currentColor"/></svg><span class="rpl">Replay</span></button><button type="button" class="pbtn mbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg><span class="rpl">Peers</span></button></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
@@ -3589,7 +3605,7 @@
   });
   function togglePeers() {
     S.peersOn = !S.peersOn; store.set("mp.peers", S.peersOn ? "1" : "");
-    const b = $("peerBtn"); if (b) { b.classList.toggle("on", S.peersOn); b.textContent = "Peers " + (S.peersOn ? "▸" : "◂"); }
+    const b = $("peerBtn"); if (b) b.classList.toggle("on", S.peersOn);
     renderPeers(curData(), S.chartStock);
   }
   {
