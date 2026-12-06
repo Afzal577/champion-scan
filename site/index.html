@@ -591,6 +591,22 @@
   .sce .scadd { margin-top: 8px; font-size: 12px; }
   .scfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; } .scfoot .grow { flex: 1; }
   .scfoot button:not(.ghost) { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 6px 16px; font-weight: 600; cursor: pointer; }
+  @media (min-width: 700px) {   /* chart top row: sector · industry centred, room for the stock arrows (his ask, 6 Dec 2026) */
+    .mbox .mhead { min-height: 60px; justify-content: center !important; padding-left: 230px !important; }
+    .mbox .mhead .cls { text-align: center; font-size: 14px; font-weight: 600; }
+    .mbox .mhead .cls .dot.phn { display: none !important; }
+    .mnav { top: 50%; transform: translateY(-50%); }
+  }
+  .mcharts .pane { position: relative; }
+  .mwl { position: absolute; top: 8px; right: 74px; z-index: 6; }
+  .mwl .wlbtn { padding: 7px 14px; font-size: 14px; box-shadow: 0 2px 10px rgba(18,43,69,.12); }
+  .mwl .wlpick { box-shadow: 0 2px 10px rgba(18,43,69,.12); padding: 0 12px; font-size: 13px; }
+  .lgrid .cvwrap { position: relative; }
+  .cwl { position: absolute; top: 6px; right: 40px; z-index: 4; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--blue-d);
+    border-radius: 999px; padding: 5px 12px; font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(18,43,69,.10); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cwl:hover { border-color: #F0B429; }
+  .cwl.on { background: #FFF6DD; border-color: #F0B429; color: #8A6100; } html.dark .cwl.on { background: #3A2F10; color: #F0C75E; }
+  @media (max-width: 699px) { .mwl { top: 6px; right: 58px; } .mwl .wlt { display: none; } .cwl { padding: 6px 12px; } }
   .lvtabs button .c { font-weight: 600; opacity: .7; margin-left: 4px; }
   .lvhelp { font-size: 12.5px; color: var(--body); margin: 0 0 12px; line-height: 1.5; }
   .lvcard .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
@@ -970,7 +986,7 @@
         <span class="rpsep"></span>
         <button type="button" class="rpi rpx" id="rpExit" title="Leave replay" aria-label="Leave replay">×</button>
       </div>
-      <div class="pane"><div class="carea" id="chartIn"></div></div>
+      <div class="pane"><div class="carea" id="chartIn"></div><div class="mwl" id="mwl"></div></div>
       <aside class="peers" id="peers" hidden><div class="pgrip" id="pGrip" title="Drag to widen or narrow"></div><div class="pin" id="peersIn"></div></aside>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
@@ -1411,6 +1427,7 @@
   function wlPaint(sym) {
     const on = inWl(sym), onA = inAdd(sym);
     document.querySelectorAll(`.star[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; });
+    document.querySelectorAll(`.cwl[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.outerHTML = cwlBtn({ s: sym }); });
     document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
       b.classList.toggle("on", onA); b.innerHTML = wlLabel(onA); b.title = `${onA ? "Remove from" : "Add to"} ${wlAddName()} (A)`;
     });
@@ -2195,13 +2212,16 @@
       : `<tr><td colspan="${1 + cols.length + extra.length}" class="empty">${o.empty || "No stocks match."}</td></tr>`;
     return `<div class="card lcard"><div class="scroll"><table id="lt" class="lt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   }
+  // chart view: the watchlist button on each chart, top right (click adds / removes; double click or long press: pick the list)
+  const cwlBtn = (s) => { const on = inWl(s.s), nm = wlList(wlsLoad(), wlActiveId(wlsLoad())).name;
+    return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
   const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} CR</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
     const { d } = m, SEEN = seenSet();
     const card = (s) => `<div class="cvcard lcc${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span></div>
+      <div class="cvh"><span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span></div>
       <div class="cvmeta"><span class="rs2">3M ${rsCell(s.r3)}</span><span class="rs2">6M ${rsCell(s.r6)}</span>${tagsHtml(d, s, 3, m.o.skipTheme)}</div>
-      <div class="cvc"><div class="cvmsg">Loading…</div></div></div>`;
+      <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div>${cwlBtn(s)}</div></div>`;
     if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
     if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
     // grouped: sector headings across the page; each industry starts with a tile (or a pinned band at 1 per row)
@@ -3248,8 +3268,8 @@
     seenAdd(s.s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
+    $("mwl").innerHTML = wlButton(s);
     $("mhead").innerHTML = `
-      <div>${wlButton(s)}</div>
       <div class="cls"><span class="phn mname" title="What does the company do?">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
       <div class="mnav">
         <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
@@ -3291,8 +3311,8 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
-    $("mhead").querySelector(".wlbtn").addEventListener("click", (e) => { const w = wlsLoad(); const added = toggleStar(e.currentTarget.dataset.wl, w.add); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`); });
-    $("mhead").querySelector(".wlpick").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wlpick); });
+    $("mwl").querySelector(".wlbtn").addEventListener("click", (e) => { const w = wlsLoad(); const added = toggleStar(e.currentTarget.dataset.wl, w.add); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`); });
+    $("mwl").querySelector(".wlpick").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wlpick); });
     $("mhead").querySelectorAll("a[data-gview]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault(); goFromChart({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
     }));
