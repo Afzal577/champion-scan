@@ -1857,7 +1857,7 @@
     if (!ed.g.length) ed.g = [[{ k: "r3", op: "gt", a: 80 }]];
     const box = $("scEd");
     const vals = (k) => { const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
-    const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `Avg Vol (${d.valueUnit})` : LCOL[k].l;
+    const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `AVOL (${d.valueUnit})` : LCOL[k].l;
     const row = (c, gi, ci) => {
       const cat = LCOL[c.k].f === "cat";
       return `<div class="scc" data-g="${gi}" data-c="${ci}">${ci ? `<span class="or">or</span>` : ""}
@@ -2095,7 +2095,7 @@
   // Spec: project doc claude/champion-scan/list-layout-spec.md.
   const LCOLS = [
     { k: "n", l: "Name", t: "s" }, { k: "ind", l: "Industry", t: "s", f: "cat" }, { k: "sec", l: "Sector", t: "s", f: "cat" },
-    { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "Avg Vol", t: "v", f: "num" },
+    { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "AVOL", t: "v", f: "num" },
     { k: "d1", l: "Day %", t: "p", f: "num" }, { k: "w1", l: "Week %", t: "p", f: "num" },
     { k: "r5", l: "5D", t: "rs", f: "num" }, { k: "r21", l: "21D", t: "rs", f: "num" }, { k: "r3", l: "3M", t: "rs", f: "num" },
     { k: "r6", l: "6M", t: "rs", f: "num" }, { k: "r12", l: "12M", t: "rs", f: "num" },
@@ -2197,7 +2197,7 @@
       const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
       return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
     };
-    const head = `<tr>${hd("s", "Symbol", "lsym")}${cols.map((k) => { const c = LCOL[k]; return hd(k, c.t === "v" ? `Avg Vol <span class="u">${esc(d.valueUnit)}</span>` : c.l, "c-" + c.t, !!c.f); }).join("")}${extra.map((x) => hd(x.key, x.label, "c-x")).join("")}</tr>`;
+    const head = `<tr>${hd("s", "Symbol", "lsym")}${cols.map((k) => { const c = LCOL[k]; return hd(k, c.t === "v" ? `AVOL <span class="u">${esc(d.valueUnit)}</span>` : c.l, "c-" + c.t, !!c.f); }).join("")}${extra.map((x) => hd(x.key, x.label, "c-x")).join("")}</tr>`;
     const cell = (s, k) => {
       const c = LCOL[k];
       if (k === "n") return `<td class="c-s ln" title="${esc(s.n)}">${esc(shortName(s.n))}</td>`;
@@ -2276,7 +2276,7 @@
   }
   function lCsv(m) {
     const cols = lCols(), q = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-    const head = ["Symbol", ...cols.map((k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `Avg Vol (${m.d.valueUnit})` : LCOL[k].l)];
+    const head = ["Symbol", ...cols.map((k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `AVOL (${m.d.valueUnit})` : LCOL[k].l)];
     const val = (s, k) => k === "th" ? stockThemes(m.d, s).map((x) => x.t.name).join("; ") : k === "v" ? (s.v == null ? "" : Math.round(s.v)) : s[k];
     const lines = [head.map(q).join(","), ...m.all.map((s) => [s.s, ...cols.map((k) => val(s, k))].map(q).join(","))];
     const a = document.createElement("a");
