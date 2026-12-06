@@ -1280,6 +1280,31 @@ def audit_groups(market, rows, prices, themes):
     log(f"Name check: {len(same)} company names used by more than one symbol (SAMENAME lines)")
 
 
+WICK = {"d": (1.15, 1.15), "w": (1.25, 1.2), "m": (1.35, 1.25)}   # (vs the bar's body, vs both neighbours' extremes)
+CLIPPED = [0]
+
+
+def clip_wicks(o, h, l, c, tf):
+    """Bad ticks in the data show as one-bar spikes (his BIOCON July 2005 monthly, 6 Dec 2026: Zerodha has that month
+    at 34.85-38.65). A high far above both the bar's body and both neighbours' highs is cut back to the higher of
+    the body and the lower neighbour high; lows the same way. Only for the chart files."""
+    o, h, l, c = (np.asarray(x, float).copy() for x in (o, h, l, c))
+    if len(c) < 3:
+        return o, h, l, c
+    kb, kn = WICK[tf]
+    bh, bl = np.maximum(o, c), np.minimum(o, c)
+    ph, nh = np.r_[h[1], h[:-1]], np.r_[h[1:], h[-2]]
+    pl, nl = np.r_[l[1], l[:-1]], np.r_[l[1:], l[-2]]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        up = (h > bh * kb) & (h > np.maximum(ph, nh) * kn)
+        dn = (l < bl / kb) & (l < np.minimum(pl, nl) / kn) & (l > 0)
+    h[up] = np.maximum(bh[up], np.minimum(ph[up], nh[up]))
+    l[dn] = np.minimum(bl[dn], np.maximum(pl[dn], nl[dn]))
+    h, l = np.maximum(h, bh), np.minimum(l, bl)
+    CLIPPED[0] += int(up.sum() + dn.sum())
+    return o, h, l, c
+
+
 def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None):
     """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
     the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
@@ -1294,7 +1319,8 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
     with open(os.path.join(tmp_dir, "key.json"), "w") as f:
         json.dump({"v": 1, "iter": ITERATIONS, "salt": b64(salt), "encrypted": encrypted}, f)
     for r in rows:
-        p = with_old_daily(prices[r["s"]], ((longd or {}).get(r["s"]) or {}).get("d"))
+        p = dict(with_old_daily(prices[r["s"]], ((longd or {}).get(r["s"]) or {}).get("d")))
+        p["open"], p["high"], p["low"], p["close"] = clip_wicks(p["open"], p["high"], p["low"], p["close"], "d")
         sl = slice(None)
         payload = {
             "t": [(dt.date.fromisoformat(d) - epoch).days for d in p["dates"][sl]],
@@ -1309,6 +1335,8 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
         for tf in ("w", "m"):
             bars, n_old = tf_series(p, (longd or {}).get(r["s"]), tf)
             if n_old:
+                bars = dict(bars)
+                bars["open"], bars["high"], bars["low"], bars["close"] = clip_wicks(bars["open"], bars["high"], bars["low"], bars["close"], tf)
                 payload["p" + tf] = {"t": [(dt.date.fromisoformat(d) - epoch).days for d in bars["dates"][:n_old]],
                                      **{k[0]: [round(float(x), 2) for x in bars[k][:n_old]] for k in ("open", "high", "low", "close")},
                                      "v": [int(x) for x in bars["volume"][:n_old]]}
@@ -1322,7 +1350,7 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
             json.dump(out, f, separators=(",", ":"))
     shutil.rmtree(final_dir, ignore_errors=True)
     os.rename(tmp_dir, final_dir)
-    log(f"Wrote {len(rows)} chart files to {final_dir}")
+    log(f"Wrote {len(rows)} chart files to {final_dir}; {CLIPPED[0]} one-bar spikes in highs / lows cut back")
 
 
 def main():

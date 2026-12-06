@@ -28,7 +28,8 @@ P = dict(
     # Early: first leg confirmed
     ea_med=0.20, ea_breadth=0.5, ea_up=0.15,
     # Established: long or big
-    es_days=120, es_med=1.0,
+    es_days=120, es_med=1.0, es_min=0.5, es_breadth=0.5,   # and the typical stock up 50%+ with half the stocks up
+    run_med=0.5,      # a finished run counts (Topped) only if its typical stock rose 50%+
     topped_days=40,   # a run that ended within this many days shows as Topped
 )
 
@@ -121,7 +122,8 @@ def state(grid, ln, t, floor):
         s["phase"] = "emerging" if movers >= max(P["em_movers"], P["em_share"] * s["n"]) else None
     elif ln.up[t]:
         if s["age"] >= P["es_days"] or med >= P["es_med"]:
-            s["phase"] = "established"
+            # months in: only a real theme-sized run counts; a slow drift above the market does not
+            s["phase"] = "established" if med >= P["es_min"] and breadth >= P["es_breadth"] else None
         elif med >= P["ea_med"] and breadth >= P["ea_breadth"]:
             s["phase"] = "early"
         else:
@@ -129,9 +131,17 @@ def state(grid, ln, t, floor):
     else:
         pe = int(ln.pe[t])
         fresh = pe < 0 or t - pe >= P["em_fresh"] or ln.rel[t] < ln.rel[int(ln.ph[t])] * 0.85
+        rm = None
         if pe >= 0 and t - pe <= P["topped_days"]:
+            pl, ph = int(ln.pl[t]), int(ln.ph[t])
+            with np.errstate(invalid="ignore", divide="ignore"):
+                m = c[ph] / c[pl] - 1
+            m = m[np.isfinite(m) & liq]
+            rm = float(np.median(m)) if len(m) >= P["min_n"] else None
+        if rm is not None and rm >= P["run_med"]:
             s["phase"] = "topped"
             s["run"] = [int(ln.pl[t]), int(ln.ph[t]), pe]
+            s["run_med"] = rm
         elif r15g >= P["em_rel"] and fresh and movers >= max(P["em_movers"], P["em_share"] * s["n"]):
             s["phase"] = "emerging"
             w = ln.rel[max(0, t - 25):t + 1]
@@ -140,13 +150,13 @@ def state(grid, ln, t, floor):
             s["phase"] = None
     if s["phase"] in ("established", "topped"):
         sig = []
-        if off <= -0.08:
+        if off <= -0.10:
             sig.append("off_high")
         if s["below50"]:
             sig.append("below_50d")
-        if above < 0.5 and above < above_p:
+        if above < 0.5 and above < above_p - 0.1:
             sig.append("breadth_falling")
-        if s["since_hi"] >= 15:
+        if s["since_hi"] >= 20:
             sig.append("no_new_high")
         s["top"] = sig
     if s["phase"] == "early":
@@ -290,8 +300,9 @@ def backtest(market, prices, csv_text, ix, divisor, min_price, log):
             ph = s and s["phase"]
             if ph and ph not in first:
                 first[ph] = (days[t], t - ia, round(s["med"], 3))
-            if ph == "established" and s.get("top") and len(s["top"]) >= 2 and "top2" not in first:
-                first["top2"] = (days[t], t - ib, round(s["med"], 3))
+            for k in (2, 3, 4):
+                if ph == "established" and len(s.get("top") or []) >= k and f"top{k}" not in first:
+                    first[f"top{k}"] = (days[t], t - ib, round(s["med"], 3))
         c = grid.C[:, cols]
         ea = first.get("early")
         left = None
@@ -324,11 +335,12 @@ def false_alarms(market, prices, rows, themes, profiles, ix, divisor, min_price,
         seen_lo = set()
         for t in range(t0, len(days), 5):
             s = state(grid, ln, t, floor)
-            if not s or s["phase"] != "early" or s["lo"] in seen_lo:
+            run = int(ln.lo[t])   # the run's identity: the tracker's low
+            if not s or s["phase"] != "early" or run in seen_lo:
                 continue
-            seen_lo.add(s["lo"])
+            seen_lo.add(run)
             # follow this run to its end (or today)
-            end = next((u for u in range(t, len(days)) if ln.lo[u] != s["lo"] or not ln.up[u]), len(days) - 1)
+            end = next((u for u in range(t, len(days)) if ln.lo[u] != run or not ln.up[u]), len(days) - 1)
             hi = int(ln.hi[end - 1]) if end > t else t
             c = grid.C[:, ln.cols]
             with np.errstate(invalid="ignore", divide="ignore"):
