@@ -1379,6 +1379,37 @@ def main():
     drop_duplicates(stocks, prices, prefer, labelled)
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
+    if os.environ.get("STUDY_RUN") == "1" and args.market == "in":   # RS check for UCOBANK (his question, 6 Dec 2026), sealed
+        try:
+            import study
+            dbg = {}
+            for day in ("2022-12-06", "2022-11-22"):
+                if day not in days:
+                    continue
+                t = days.index(day)
+                out = {"n": int(snaps[t]["n"])}
+                for sym in ("UCOBANK", "PNB", "BANKBARODA", "MAHABANK", "IOB", "CENTRALBK"):
+                    if sym not in hsyms:
+                        out[sym] = "not in list"; continue
+                    j = hsyms.index(sym); p = prices[sym]
+                    d = list(p["dates"]); k = max(i for i, x in enumerate(d) if x <= day)
+                    c = [float(x) for x in p["close"]]
+                    out[sym] = {"bar": d[k], "bars": k, "c": c[k], "c63": c[k - 63] if k >= 63 else None, "d63": d[k - 63] if k >= 63 else None,
+                                "c126": c[k - 126] if k >= 126 else None, "d126": d[k - 126] if k >= 126 else None,
+                                "rs3": int(HIST_RS["r3"][t, j]), "rs6": int(HIST_RS["r6"][t, j]),
+                                "dates_near": d[max(0, k - 70):k + 1][::7]}
+                r3 = []
+                for sym, p in prices.items():
+                    d = p["dates"]; k = int(np.searchsorted(np.array(d), day, side="right")) - 1
+                    if k >= 63 and p["close"][k - 63] > 0:
+                        r3.append((float(p["close"][k]) / float(p["close"][k - 63]) - 1, sym))
+                r3.sort(reverse=True)
+                out["top_r3"] = [[round(x, 2), s_] for x, s_ in r3[:60]]
+                out["pct"] = {q: round(float(np.percentile([x for x, _ in r3], q)), 3) for q in (50, 75, 90, 95, 99)}
+                dbg[day] = out
+            json.dump(study.seal_for(os.path.join(ROOT, "pipeline", "study_pub.pem"), dbg), open(os.path.join(STATE_DIR, "study_dbg_in.sealed.json"), "w"))
+        except Exception as e:
+            log(f"RS check failed: {type(e).__name__}")
     split_check(args.market, prices)
     try:   # fresh-uptrend watchlist (pipeline/fresh.py): counts and symbols in the log only, no page change yet
         import fresh
