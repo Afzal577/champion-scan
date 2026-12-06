@@ -380,7 +380,7 @@ def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
 RATED = [0]
 
 
-SMA_SCAN = (10, 20, 50, 150, 200)
+SMA_SCAN = (10, 20, 50, 100, 150, 200)
 SMA_RISE_CAP = 250   # "rising for N candles" is counted up to this
 ADR_DAYS = 30        # ADR % window (his call, 6 Dec 2026)
 

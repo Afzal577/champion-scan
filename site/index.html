@@ -2204,7 +2204,7 @@
   ];
   // daily SMAs (his ask, 6 Dec 2026), scan builder only and today only (not in the history): price above / below,
   // % from the SMA, candles in a row the SMA has risen (each candle's SMA above the one before), 50 > 150 > 200
-  const SMA_N = [10, 20, 50, 150, 200];
+  const SMA_N = [10, 20, 50, 100, 150, 200];
   const LSMA = [...SMA_N.map((n) => ({ k: "pa" + n, l: `Price vs ${n} SMA`, t: "sma", f: "pos", src: "ma" + n, today: true })),
     ...SMA_N.map((n) => ({ k: "ma" + n, l: `% from ${n} SMA`, t: "sma", f: "num", today: true })),
     ...SMA_N.map((n) => ({ k: "mu" + n, l: `${n} SMA rising (candles)`, t: "sma", f: "num", cnt: true, today: true })),
@@ -2413,7 +2413,7 @@
     LV = lModel(d, rows, o);
     document.body.classList.add("cvwide");
     document.body.classList.toggle("dense", S.dens === "c");
-    const mk = LV.page.length ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen">✓ Mark page as seen</button>${LV.pages > 1 && LV.pg < LV.pages - 1 ? `<button type="button" class="ghost" id="lMarkNext" title="Mark this page as seen and go to the next one">✓ Mark seen &amp; next page ›</button>` : ""}<button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.length ? "" : "hidden"}>Undo</button></div>` : "";
+    const mk = LV.page.length ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen${LV.pg < LV.pages - 1 ? " and go to the next page" : ""}">✓ Mark page as seen${LV.pg < LV.pages - 1 ? " ›" : ""}</button><button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.length ? "" : "hidden"}>Undo</button></div>` : "";
     return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}<div class="lfoot">${LV.pages > 1 ? lPager(LV, "bot") : ""}${mk}</div></div>`;
   }
   function lCsv(m) {
@@ -2545,8 +2545,7 @@
     const wrap = document.querySelector("#view .lwrap"); if (!wrap) return;
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
-    if ($("lMark")) $("lMark").addEventListener("click", () => markPage(false));
-    if ($("lMarkNext")) $("lMarkNext").addEventListener("click", () => markPage(true));
+    if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
     if ($("lUndo")) { $("lUndo").addEventListener("click", markUndo); clearTimeout(S.undoT); if (S.lastMark) S.undoT = setTimeout(() => { S.lastMark = null; const u = $("lUndo"); if (u) u.hidden = true; }, 8000); }
     if ($("lDens")) $("lDens").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b || b.dataset.d === S.dens) return; S.dens = b.dataset.d; store.set("mp.dens", S.dens); rerender(); });
     // the column names stay on screen while scrolling, when the table fits the width (a sideways-scrolling table can't pin them)
@@ -2988,11 +2987,12 @@
   const UP = "#0C8F69", DOWN = "#C9363E", SMA_COLOR = "#F08A24", SMA_LEN = 30, SMA20_COLOR = "#E9B200";
   // Moving averages (his ask, 5 Dec 2026): up to four SMAs, each with its length, colour and on / off; the same
   // lines on every chart, each calculated on that chart's timeframe. Saved in this browser.
-  const MA_DEF = [{ n: 20, c: SMA20_COLOR, on: true }, { n: 30, c: SMA_COLOR, on: true }, { n: 50, c: "#1565C0", on: false }, { n: 150, c: "#7B1FA2", on: false }];
+  const MA_DEF = [{ n: 20, c: SMA20_COLOR, on: true }, { n: 30, c: SMA_COLOR, on: true }, { n: 50, c: "#1565C0", on: false }, { n: 150, c: "#7B1FA2", on: false }, { n: 100, c: "#2F6FD6", on: false }];
   S.mas = (() => {
     try {
       const v = JSON.parse(store.get("mp.mas") || "null");
-      if (Array.isArray(v) && v.length === 4) return v.map((x, i) => ({ n: Math.min(400, Math.max(2, Math.round(+x.n) || MA_DEF[i].n)), c: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : MA_DEF[i].c, on: !!x.on }));
+      if (Array.isArray(v) && v.length === 4) v.push({ ...MA_DEF[4] });   // SMA 100 slot added 7 Dec 2026
+      if (Array.isArray(v) && v.length === 5) return v.map((x, i) => ({ n: Math.min(400, Math.max(2, Math.round(+x.n) || MA_DEF[i].n)), c: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : MA_DEF[i].c, on: !!x.on }));
     } catch (e) {}
     return MA_DEF.map((x) => ({ ...x }));
   })();
@@ -3627,6 +3627,15 @@
   try { S.peerSort = JSON.parse(store.get("mp.peerSort") || "null"); } catch (e) { S.peerSort = null; }
   S.peerAll = {}; S.peerLists = []; S.peerGks = []; S.peerNav = null;
   function peerCols() { return WIN.map(([x]) => x).filter((x) => S.peerRs.includes(x)); }
+  function peerCmp() {
+    const srt = peerSortKey();
+    return (a, b) => {
+      if (srt.k === "s") return srt.d * (a.s < b.s ? -1 : a.s > b.s ? 1 : 0);
+      const x = a[srt.k], y = b[srt.k];
+      if (x == null || y == null) return (x == null) - (y == null) || (a.s < b.s ? -1 : 1);
+      return srt.d * (x - y) || (a.s < b.s ? -1 : 1);
+    };
+  }
   function peerSortKey() {
     const ok = (k) => k === "s" || k === "v" || (k === "adr" && S.peerAdr) || S.peerRs.includes(k);
     return S.peerSort && ok(S.peerSort.k) ? S.peerSort : { k: peerCols()[0], d: -1 };
@@ -3635,13 +3644,7 @@
     const box = $("peers"); if (!box) return;
     box.hidden = !S.peersOn; box.style.setProperty("--pw", S.pw + "px");
     if (!S.peersOn || !s || !d) return;
-    const cols = peerCols(), lab = Object.fromEntries(WIN), srt = peerSortKey();
-    const cmp = (a, b) => {
-      if (srt.k === "s") return srt.d * (a.s < b.s ? -1 : a.s > b.s ? 1 : 0);
-      const x = a[srt.k], y = b[srt.k];
-      if (x == null || y == null) return (x == null) - (y == null) || (a.s < b.s ? -1 : 1);
-      return srt.d * (x - y) || (a.s < b.s ? -1 : 1);
-    };
+    const cols = peerCols(), lab = Object.fromEntries(WIN), srt = peerSortKey(), cmp = peerCmp();
     const hd = (k, label, left) => `<span class="phs${srt.k === k ? " on" : ""}" data-pk="${k}"${left ? ' style="text-align:left"' : ""} title="Sort by ${esc(label)}">${label}${srt.k === k ? (srt.d < 0 ? " ↓" : " ↑") : ""}</span>`;
     const sections = [];
     if (s.sec && s.ind) sections.push({ k: "Industry", name: s.ind, gv: "industries", gk: s.sec + " | " + s.ind, list: d.stocks.filter((o) => o.sec === s.sec && o.ind === s.ind) });
@@ -3803,10 +3806,16 @@
     if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
     if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
-    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp") && !typing && S.peersOn && S.chartStock) {   // his ask, 7 Dec 2026
+    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp") && !typing && S.chartStock) {   // his ask, 7 Dec 2026
       e.preventDefault();
-      let si = (S.peerGks || []).indexOf(S.peerNav); if (si < 0) si = 0;
-      const list = (S.peerLists || [])[si] || []; S.peerNav = (S.peerGks || [])[si];
+      let list;
+      if (S.peersOn) {
+        let si = (S.peerGks || []).indexOf(S.peerNav); if (si < 0) si = 0;
+        list = (S.peerLists || [])[si] || []; S.peerNav = (S.peerGks || [])[si];
+      } else {   // panel closed: the industry peers, in the panel's sort
+        const d = curData(), c = S.chartStock;
+        list = c.sec && c.ind ? d.stocks.filter((o) => o.sec === c.sec && o.ind === c.ind).sort(peerCmp()) : [];
+      }
       const i = list.findIndex((x) => x.s === S.chartStock.s), j = i + (e.key === "ArrowDown" ? 1 : -1);
       if (i < 0 || j < 0 || j >= list.length) return;   // stops at the end of the section
       S.peerScroll = true; openChart(curData(), list[j], null, { keepPos: true }); return;
