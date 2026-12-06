@@ -453,6 +453,7 @@
   .stchip b { font-weight: 600; margin-left: 2px; } .stchip b.pos { color: #0C8F69; } .stchip b.neg { color: #C9363E; }
   .stchip:hover { border-color: var(--blue); }
   .stchip.off { opacity: .5; cursor: default; }
+  .stchip.hit { outline: 2px solid #0C86D0; outline-offset: 1px; }
   .stq { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 220px; background: var(--card); color: var(--ink); }
   @media (max-width: 700px) { .stgrid { grid-template-columns: 1fr; } .stq { min-width: 0; flex: 1; } }
   .msr { position: absolute; z-index: 3; pointer-events: none; background: rgba(41,98,255,.16); border: 1px solid rgba(41,98,255,.55); }
@@ -1556,7 +1557,7 @@
       return;
     }
     const q = S.stQ.trim().toLowerCase();
-    let rows = list.filter((t) => !q || t.name.toLowerCase().includes(q) || t.stocks.some((x) => x.s.toLowerCase() === q || (x.n || "").toLowerCase().includes(q)));
+    let rows = list.filter((t) => !q || t.name.toLowerCase().includes(q) || t.stocks.some((x) => x.s.toLowerCase().startsWith(q.replace(/^(nse|bse|nasdaq|nyse|amex):/, "")) || (x.n || "").toLowerCase().includes(q)));   // symbols match as you type (his ask, 6 Dec 2026)
     const len = (t) => dayNum(t.end) - dayNum(t.start);
     rows = rows.slice().sort(S.stSort === "move" ? (a, b) => (b.med ?? -9) - (a.med ?? -9)
       : S.stSort === "long" ? (a, b) => len(b) - len(a) : (a, b) => b.start.localeCompare(a.start));
@@ -1577,7 +1578,7 @@
         </div>
         ${others.length ? `<div class="stidx">${others.map(([n, v]) => `${esc(n)} ${pctTxt(v)}`).join(" · ")}</div>` : ""}
         ${t.drove ? `<p class="stdrove">${esc(t.drove)}</p>` : ""}
-        <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
+        <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}${q && x.s.toLowerCase().startsWith(q.replace(/^(nse|bse|nasdaq|nyse|amex):/, "")) ? " hit" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
         ${t.notes ? `<p class="stnote">${esc(t.notes)}</p>` : ""}
       </article>`;
     });

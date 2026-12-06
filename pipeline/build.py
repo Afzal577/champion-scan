@@ -1528,7 +1528,7 @@ def main():
         r["ind"] = p.get("ind") or None
 
     # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
-    study_rows, ix = None, None
+    study_rows, ix, text = None, None, None
     try:
         import study
         url, cache = os.environ.get("STUDY_SHEET_CSV", "").strip(), os.path.join(STATE_DIR, "study_sheet.csv")
@@ -1589,6 +1589,22 @@ def main():
         except Exception as e:  # never stop the update for this
             import traceback
             log(f"Emerging test skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
+    phases_out = None
+    try:   # Theme phases (his ask, 6 Dec 2026): Emerging / Early / Established, measured against the benchmark
+        import phases
+        phases_out = phases.live(args.market, prices, rows, themes, profiles, ix, cfg["value_divisor"], cfg["min_price"], log)
+        if os.environ.get("STUDY_RUN") == "1":   # back-test on the past themes and false-alarm count, sealed for the author
+            import study
+            pub = os.path.join(ROOT, "pipeline", "study_pub.pem")
+            if text:
+                json.dump(study.seal_for(pub, phases.backtest(args.market, prices, text, ix, cfg["value_divisor"], cfg["min_price"], log)),
+                          open(os.path.join(STATE_DIR, f"study_phbt_{args.market}.sealed.json"), "w"))
+            json.dump(study.seal_for(pub, phases.false_alarms(args.market, prices, rows, themes, profiles, ix, cfg["value_divisor"], cfg["min_price"], log)),
+                      open(os.path.join(STATE_DIR, f"study_phfa_{args.market}.sealed.json"), "w"))
+            json.dump(study.seal_for(pub, phases_out), open(os.path.join(STATE_DIR, f"study_phlive_{args.market}.sealed.json"), "w"))
+    except Exception as e:  # never stop the update for this
+        import traceback
+        log(f"Theme phases skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     try:
         audit_groups(args.market, rows, prices, themes)
     except Exception as e:  # checks must never stop the update
@@ -1608,6 +1624,8 @@ def main():
     }
     if study_rows is not None:
         payload["study"] = study_rows
+    if phases_out:
+        payload["phases"] = phases_out
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
     os.makedirs(STATE_DIR, exist_ok=True)
