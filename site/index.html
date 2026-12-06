@@ -454,6 +454,15 @@
   .stchip:hover { border-color: var(--blue); }
   .stchip.off { opacity: .5; cursor: default; }
   .stchip.hit { outline: 2px solid #0C86D0; outline-offset: 1px; }
+  .lvtabs button .c { font-weight: 600; opacity: .7; margin-left: 4px; }
+  .lvhelp { font-size: 12.5px; color: var(--body); margin: 0 0 12px; line-height: 1.5; }
+  .lvcard .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+  .lvcard h3 a { color: inherit; text-decoration: none; } .lvcard h3 a:hover { text-decoration: underline; }
+  .lvflags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lvflag { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: var(--tint); color: var(--blue-d); }
+  .lvflag.warn { background: #FDECEC; color: #B3262F; } html.dark .lvflag.warn { background: #3A1C1F; color: #F08A90; }
+  .lvflag.good { background: #E3F6EE; color: #0B7A5A; } html.dark .lvflag.good { background: #12352A; color: #6FD6AE; }
+  .lvsub { font-size: 13px; font-weight: 700; color: var(--ink); margin: 18px 0 8px; }
   .stq { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 220px; background: var(--card); color: var(--ink); }
   @media (max-width: 700px) { .stgrid { grid-template-columns: 1fr; } .stq { min-width: 0; flex: 1; } }
   .msr { position: absolute; z-index: 3; pointer-events: none; background: rgba(41,98,255,.16); border: 1px solid rgba(41,98,255,.55); }
@@ -796,6 +805,7 @@
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="scans">Scans</button>
+      <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="watch">★ Watchlist</button>
     </div>
@@ -1605,6 +1615,75 @@
     });
   }
 
+  // ---------------------------------------------------------------- Live Themes (his ask, 6 Dec 2026)
+  // Emerging (a fresh move, last 3 weeks) -> Early (first leg confirmed: the watchlist for bases) -> Established
+  // (months in, watch for a top). Each group's line is its liquid stocks, equal weight, against the benchmark.
+  S.lvTab = store.get("mp.lvTab") || "early";
+  const FLAG = { off_high: "off its high vs the index", below_50d: "under its 50-day line vs the index", breadth_falling: "fewer stocks above their 50-day", no_new_high: "no new high" };
+  function renderLive(d) {
+    const live = S.data[S.market] || d, ph = live.phases;
+    if (!ph || !Array.isArray(ph.groups)) { $("view").innerHTML = `<div class="card empty">Live Themes arrive with the next update.</div>`; return; }
+    const by = { emerging: [], early: [], established: [] };
+    for (const g of ph.groups) (g.phase === "topped" ? by.established : by[g.phase] || []).push(g);
+    by.emerging.sort((a, b) => b.r15 - a.r15);
+    by.early.sort((a, b) => (b.basing - a.basing) || (b.med - a.med));
+    const topN = (g) => (g.top || []).length;
+    by.established.sort((a, b) => ((a.phase === "topped") - (b.phase === "topped")) || (topN(b) - topN(a)) || (b.med - a.med));
+    const tab = by[S.lvTab] ? S.lvTab : "early", list = by[tab];
+    const byStock = new Map(live.stocks.map((x) => [x.s, x]));
+    const wk = (g) => Math.max(1, Math.round(g.age / 5));
+    const kind = (g) => g.kind === "theme" ? "Theme" : g.kind === "industry" ? "Industry" : "Moving together";
+    const title = (g) => g.kind === "pack" ? esc(g.name) : `<a href="#" data-gv="${g.kind === "theme" ? "themes" : "industries"}" data-gk="${esc(g.key)}" title="Open the full list">${esc(g.name)}</a>`;
+    const card = (g, i) => {
+      let stats, flags = [];
+      if (g.phase === "emerging") {
+        stats = `<div><b class="pos">${pctTxt(g.r15)}</b><span>3 weeks vs ${esc(ph.bench)}</span></div><div><b>${g.movers} of ${g.n}</b><span>stocks up 15%+</span></div>`;
+      } else {
+        stats = `<div><b class="${g.med >= 0 ? "pos" : "neg"}">${pctTxt(g.med)}</b><span>typical stock</span></div><div><b class="${g.rg >= 0 ? "pos" : "neg"}">${pctTxt(g.rg)}</b><span>vs ${esc(ph.bench)}</span></div><div><b>${Math.round(g.breadth * 100)}%</b><span>stocks up 15%+</span></div>`;
+      }
+      if (g.phase === "early") flags.push(g.basing ? `<span class="lvflag good">Basing · ${pctTxt(g.off)} from high, ${g.since_hi} days</span>` : g.off > -0.03 ? `<span class="lvflag">At highs</span>` : `<span class="lvflag">Pulling back ${pctTxt(g.off)}</span>`);
+      if (g.phase === "topped") flags.push(`<span class="lvflag warn">Topped · peak ${esc(monYr(g.peak))}, run ended ${esc(monYr(g.ended))}</span>`);
+      for (const f of g.top || []) flags.push(`<span class="lvflag warn">${f === "off_high" ? `${pctTxt(g.off)} ` : f === "no_new_high" ? `${g.since_hi} days, ` : ""}${FLAG[f]}</span>`);
+      if (g.phase === "established" && !(g.top || []).length) flags.push(`<span class="lvflag">Still making highs</span>`);
+      const per = g.phase === "emerging" ? `Moving since ${esc(monYr(g.start))}` : `Since ${esc(monYr(g.start))} · ${wk(g)} week${wk(g) === 1 ? "" : "s"}`;
+      return `<article class="stcard lvcard" data-i="${i}">
+        <header><span class="kind">${kind(g)}</span><h3>${title(g)}</h3><span class="stper">${per}${g.also && g.also.length ? ` · also: ${g.also.slice(0, 3).map(esc).join(", ")}` : ""}</span></header>
+        <div class="ststats">${stats}</div>
+        ${flags.length ? `<div class="lvflags">${flags.join("")}</div>` : ""}
+        <div class="stchips">${g.lead.map(([sy, mv]) => `<button type="button" class="stchip" data-s="${esc(sy)}">${esc(sy)} <b class="${mv >= 0 ? "pos" : "neg"}">${pctTxt(mv)}</b></button>`).join("")}</div>
+      </article>`;
+    };
+    const help = {
+      emerging: `Groups whose stocks started moving together in the last 5 days to 3 weeks and are not confirmed yet. Moves are over the last 3 weeks. Once the group rises 20% against the ${esc(ph.bench)} for 3+ weeks with most of its stocks up, it moves to Early.`,
+      early: `The first leg is confirmed: the group rose 20%+ against the ${esc(ph.bench)} and most of its stocks are up 15%+ since the low. These are the stocks to watch for a base. <b>Basing</b> = 3–15% off the high for 8+ days. Moves are from the start of the run.`,
+      established: `Runs that have gone on 6+ months or where the typical stock has doubled. Red tags are signs of a top: the group off its high or under its 50-day line against the index, fewer of its stocks above their 50-day, no new high for weeks. <b>Topped</b> runs gave back 20% against the index in the last 2 months.`,
+    }[tab];
+    let body;
+    if (tab === "established") {
+      const run = list.filter((g) => g.phase !== "topped"), top = list.filter((g) => g.phase === "topped");
+      body = (run.length ? `<div class="stgrid">${run.map((g) => card(g, list.indexOf(g))).join("")}</div>` : "") +
+        (top.length ? `<div class="lvsub">Topped</div><div class="stgrid">${top.map((g) => card(g, list.indexOf(g))).join("")}</div>` : "");
+    } else body = list.length ? `<div class="stgrid">${list.map(card).join("")}</div>` : "";
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Live Themes · ${tab}`)}">
+        <div class="seg lvtabs" id="lvTabs">${[["emerging", "Emerging"], ["early", "Early"], ["established", "Established"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}">${l}<span class="c">${by[k].length}</span></button>`).join("")}</div>
+        <span class="grow"></span>
+        <span class="note">As of ${esc(monYr(ph.asOf))} · against the ${esc(ph.bench)}${d.past ? " · today's phases (the page date doesn't apply here)" : ""}</span>
+      </div>
+      <div id="lvWrap"><p class="lvhelp">${help}</p>
+      ${body || `<div class="card empty">No groups in this phase today.</div>`}</div>`;
+    $("lvTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.lvTab = b.dataset.k; store.set("mp.lvTab", S.lvTab); renderLive(d); });
+    $("lvWrap").addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-gv]");
+      if (a) { e.preventDefault(); go({ view: a.dataset.gv, group: a.dataset.gk, q: "" }); return; }
+      const b = e.target.closest(".lvcard .stchip"); if (!b) return;
+      const g = list[Number(b.closest(".lvcard").dataset.i)];
+      const objs = g.lead.map(([sy]) => byStock.get(sy) || { s: sy, n: sy, x: "" });
+      const s = objs.find((o) => o.s === b.dataset.s);
+      if (s) openChart(live, s, objs);
+    });
+  }
+
   S.scDays = Math.min(60, Math.max(1, Number(store.get("mp.scDays")) || 1));   // last N trading days (his ask, 5 Dec 2026)
   let scanTok = 0;
   // stocks that showed up in a scan on any of the last n trading days up to `end`: Map symbol -> latest day
@@ -2108,10 +2187,11 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "live" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
+    else if (S.view === "live") renderLive(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
   }
@@ -2123,7 +2203,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "study", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {

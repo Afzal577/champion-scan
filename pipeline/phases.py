@@ -29,7 +29,9 @@ P = dict(
     ea_med=0.20, ea_breadth=0.5, ea_up=0.15,
     # Established: long or big
     es_days=120, es_med=1.0, es_min=0.5, es_breadth=0.5,   # and the typical stock up 50%+ with half the stocks up
-    run_med=0.5,      # a finished run counts (Topped) only if its typical stock rose 50%+
+    run_med=0.5,
+    es_fresh=60,      # Established must have made a new high (against the market) within this many days
+    pack_floor={"us": 10.0, "in": 5.0},   # 20-day traded value for stocks in unnamed packs      # a finished run counts (Topped) only if its typical stock rose 50%+
     topped_days=40,   # a run that ended within this many days shows as Topped
 )
 
@@ -123,7 +125,8 @@ def state(grid, ln, t, floor):
     elif ln.up[t]:
         if s["age"] >= P["es_days"] or med >= P["es_med"]:
             # months in: only a real theme-sized run counts; a slow drift above the market does not
-            s["phase"] = "established" if med >= P["es_min"] and breadth >= P["es_breadth"] else None
+            s["phase"] = ("established" if med >= P["es_min"] and breadth >= P["es_breadth"] and s["since_hi"] <= P["es_fresh"]
+                          else None)
         elif med >= P["ea_med"] and breadth >= P["ea_breadth"]:
             s["phase"] = "early"
         else:
@@ -139,9 +142,12 @@ def state(grid, ln, t, floor):
             m = m[np.isfinite(m) & liq]
             rm = float(np.median(m)) if len(m) >= P["min_n"] else None
         if rm is not None and rm >= P["run_med"]:
-            s["phase"] = "topped"
-            s["run"] = [int(ln.pl[t]), int(ln.ph[t]), pe]
-            s["run_med"] = rm
+            pl, ph = int(ln.pl[t]), int(ln.ph[t])
+            s.update({"phase": "topped", "run": [pl, ph, pe], "lo": pl, "age": ph - pl, "med": rm,
+                      "rg": float(ln.rel[ph] / ln.rel[pl] - 1), "off": float(ln.rel[t] / ln.rel[ph] - 1), "since_hi": t - ph})
+            with np.errstate(invalid="ignore", divide="ignore"):
+                m = c[ph] / c[pl] - 1
+            s["breadth"] = float(np.mean(m[np.isfinite(m) & liq] >= P["ea_up"]))
         elif r15g >= P["em_rel"] and fresh and movers >= max(P["em_movers"], P["em_share"] * s["n"]):
             s["phase"] = "emerging"
             w = ln.rel[max(0, t - 25):t + 1]
@@ -204,8 +210,9 @@ def _members(grid, ln, s, floor, k=8):
     t, cols = s["t"], ln.cols
     c = grid.C[:, cols]
     a = s["lo"] if s["phase"] != "emerging" else max(0, t - P["em_days"])
+    b = s["run"][1] if s.get("run") else t   # Topped: the move up to the peak
     with np.errstate(invalid="ignore", divide="ignore"):
-        mv = c[t] / c[a] - 1
+        mv = c[b] / c[a] - 1
     liq = (grid.TV[t, cols] >= floor) & np.isfinite(mv)
     idx = [i for i in np.argsort(-np.nan_to_num(mv, nan=-9)) if liq[i]][:k]
     return [[grid.syms[cols[i]], round(float(mv[i]), 3)] for i in idx]
@@ -230,7 +237,7 @@ def live(market, prices, rows, themes, profiles, ix, divisor, min_price, log):
         found.append(s)
     # unnamed packs, Emerging only (the named groups above get first say)
     named = {x for s in found for x, _ in s["lead"]}
-    for k, g in enumerate(_packs(grid, t, floor, profiles)):
+    for k, g in enumerate(_packs(grid, t, P["pack_floor"][market], profiles)):
         syms = {grid.syms[j] for j in g}
         if len(syms & named) >= 0.5 * len(syms):
             continue
@@ -241,6 +248,8 @@ def live(market, prices, rows, themes, profiles, ix, divisor, min_price, log):
         if s["phase"] not in (None, "emerging", "thin") or s["r15"] < P["em_rel"]:
             continue
         s["phase"] = "emerging"
+        w = ln.rel[max(0, t - 25):t + 1]
+        s["lo"] = max(0, t - 25) + int(np.nanargmin(w))
         inds = Counter(ind.get(x) for x in syms if ind.get(x)).most_common(2)
         s.update({"id": f"p:{k}", "kind": "pack", "key": sorted(syms), "name": " / ".join(i for i, _ in inds) or "Stocks moving together",
                   "lead": _members(grid, ln, s, floor)})
