@@ -733,6 +733,11 @@
   @media (pointer: coarse) and (max-width: 699px) { .mbox .mhead { padding-right: 178px !important; } }
   .mav { font-size: 12px; color: var(--mute); white-space: nowrap; margin-left: 2px; }
   .mav b { color: var(--ink); font-weight: 700; }
+  /* chart header (his phone, 6 Dec 2026): let the parts wrap instead of overlapping; the RS menu opens leftwards */
+  .mbar { display: flex !important; flex-wrap: wrap; align-items: center; }
+  .mbar .mid { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+  .mbar .mth, .mbar .mleg { flex: 1 1 100%; }
+  .mbar .mid { flex: 0 1 auto !important; min-width: 0; max-width: 100%; }
 </style>
 </head>
 <body>
@@ -2855,7 +2860,15 @@
     if (btn) {
       e.stopPropagation();
       m.innerHTML = `<span class="lb">RS on charts</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.chartRs.includes(k) ? "on" : ""}">${l}</button>`).join("");
-      m.hidden = !m.hidden; return;
+      m.hidden = !m.hidden;
+      if (!m.hidden) {   // keep the menu on screen: open rightwards unless that runs off the edge
+        m.style.left = "0"; m.style.right = "auto";
+        const r = m.getBoundingClientRect();
+        if (r.right > innerWidth - 8) { m.style.left = "auto"; m.style.right = "0"; }
+        const r2 = m.getBoundingClientRect();
+        if (r2.left < 8) { m.style.left = (8 - btn.parentElement.getBoundingClientRect().left) + "px"; m.style.right = "auto"; m.style.flexWrap = "wrap"; m.style.maxWidth = (innerWidth - 16) + "px"; m.style.whiteSpace = "normal"; }
+      }
+      return;
     }
     const tb = e.target.closest("#mth button[data-th]");
     if (tb) {   // the shown theme opens its page (his ask, 5 Dec 2026); another one switches the RS shown
