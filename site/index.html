@@ -500,6 +500,97 @@
     .mbar .mav { min-width: 0 !important; }
     .mbar .pbtn { margin-left: 0; padding: 3px 7px; flex-shrink: 0; }
   }
+  /* ---- stock lists: Table 1 and Charts 2 (his spec, 6 Dec 2026) */
+  .lwrap { margin-top: 4px; }
+  .lbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 8px; }
+  .lbar .grow { flex: 1; }
+  .lchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+  .lchip { display: inline-flex; align-items: center; border: 1px solid var(--blue-l); background: var(--tint); border-radius: 999px; overflow: hidden; }
+  .lchip button { border: 0; background: none; font: 600 12px Montserrat, system-ui, sans-serif; color: var(--blue-d); cursor: pointer; padding: 3px 4px 3px 10px; }
+  .lchip .lchipx { padding: 3px 9px 3px 4px; font-size: 14px; line-height: 1; }
+  .lpager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); }
+  .lpager.bot { margin-top: 10px; justify-content: center; }
+  .lpager button { min-width: 30px; height: 28px; border: 1px solid var(--line); background: var(--card); color: var(--body); border-radius: 7px; font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; padding: 0 7px; }
+  .lpager button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .lpager button:disabled { opacity: .4; cursor: default; }
+  .lpager .gap { padding: 0 3px; }
+  .lpager .lshow { margin-left: 8px; font-weight: 600; color: var(--body); }
+  .lpager .lpsz { margin-left: auto; }
+  .lpager .lpsz select { font-size: 12.5px; padding: 2px 4px; }
+  .card.lcard { max-width: none; padding: 0; }
+  table.lt th, table.lt td { padding: 6px 10px; font-size: 12.8px; }
+  table.lt th { white-space: nowrap; color: var(--blue-d); font-weight: 700; cursor: pointer; user-select: none; position: relative; }
+  table.lt th.sorted { background: color-mix(in srgb, #F5A623 16%, transparent); color: #A8530A; }
+  table.lt th.lsym, table.lt td.lsym, table.lt .c-s, table.lt .c-th { text-align: left; }
+  table.lt td.lsym { white-space: nowrap; }
+  table.lt td.lsym .sym { color: var(--blue-d); }
+  table.lt .c-s { color: var(--body); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  table.lt .c-s a { color: inherit; text-decoration: none; } table.lt .c-s a:hover { color: var(--blue-d); text-decoration: underline; }
+  table.lt td.ln { color: var(--blue-d); }
+  table.lt .c-th { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+  table.lt .c-th .tag { border-radius: 999px; padding: 0 7px; margin-bottom: 0; }
+  table.lt .c-v { font-weight: 700; color: var(--ink); }
+  table.lt th .u { font-weight: 600; color: var(--mute); font-size: 11px; }
+  table.lt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+  table.lt tbody tr { cursor: pointer; } table.lt tbody tr:hover td { background: var(--tint); }
+  table.lt .lp.up { color: #0C8F69; font-weight: 600; } table.lt .lp.dn { color: #C9363E; font-weight: 600; } table.lt .lp.na { color: var(--mute); }
+  table.lt .lfil { border: 0; background: none; color: var(--mute); font-size: 11px; padding: 0 0 0 3px; cursor: pointer; opacity: .55; }
+  table.lt th:hover .lfil, table.lt .lfil.on { opacity: 1; } table.lt .lfil.on { color: var(--blue); }
+  .lpop { position: absolute; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(18,43,69,.2); padding: 12px; min-width: 240px; max-width: 340px; font-size: 13px; }
+  .lpop .lph { font-weight: 700; color: var(--ink); margin-bottom: 8px; } .lpop .lph .sub { font-weight: 500; color: var(--mute); font-size: 12px; }
+  .lpop .lnote { font-size: 12px; color: var(--mute); margin-bottom: 8px; }
+  .lpop .lop { margin-bottom: 8px; }
+  .lpop .lvals { display: flex; align-items: center; gap: 6px; } .lpop .lvals input { width: 90px; }
+  .lpop input[type=search] { width: 100%; margin-bottom: 6px; }
+  .lpop .lchk { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+  .lpop .lchk label { display: flex; gap: 6px; align-items: center; cursor: pointer; } .lpop .lchk label[hidden] { display: none; }
+  .lpop .lchk .n { margin-left: auto; color: var(--mute); font-size: 11.5px; }
+  .lpop .lpb { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .lpop .lpb button:not(.ghost) { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 5px 14px; font-weight: 600; cursor: pointer; }
+  .lpop .lcr { display: flex; align-items: center; gap: 4px; padding: 2px 0; } .lpop .lcr label { flex: 1; cursor: pointer; } .lpop .lcr.off { opacity: .6; }
+  .lpop .lcr button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; width: 26px; height: 24px; cursor: pointer; }
+  .lgrid { display: flex; flex-wrap: wrap; gap: 10px; --gap: 10px; --tile: 0px; }
+  .lgrid.grouped { --tile: 150px; }
+  .lgrid .lcc { width: calc((100% - var(--tile) - var(--gap) * var(--n, 3)) / var(--n, 3)); flex: 0 0 auto; }
+  .lgrid .lcc .cvc { aspect-ratio: 16 / 10; }
+  .lgrid.one .lcc { width: 100%; } .lgrid.one .lcc .cvc { aspect-ratio: auto; height: calc(100vh - 230px); min-height: 320px; }
+  .lgrid .cvh .cr { margin-left: auto; white-space: nowrap; font-size: 13px; color: var(--ink); }
+  .lgrid .cvmeta .rs2 { font-size: 11px; font-weight: 700; color: var(--mute); }
+  .lgrid .cvmeta .rs2 .rs { font-size: 11px; padding: 0 5px; min-width: 0; }
+  .lsec { width: 100%; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 800; color: var(--ink); margin: 14px 0 2px; }
+  .lsec::before, .lsec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+  .lsec .c { font-size: 12.5px; font-weight: 600; color: var(--mute); order: 0; }
+  .ltile { width: var(--tile); flex: 0 0 auto; border-radius: 12px; border: 1px solid var(--blue-l); background: linear-gradient(160deg, var(--tint), var(--card)); display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 14px 10px; gap: 4px; }
+  .ltile .k { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+  .ltile .t { font-size: 15px; font-weight: 800; color: var(--blue-d); line-height: 1.25; }
+  .ltile .c { font-size: 11.5px; color: var(--mute); }
+  .lband-s { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .lband { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--card); border: 1px solid var(--blue-l); border-radius: 10px; padding: 8px 16px; box-shadow: 0 4px 14px rgba(18,43,69,.10); font-size: 15px; }
+  .lband .se { color: var(--mute); font-weight: 700; } .lband .ar { color: var(--mute); } .lband .in { color: var(--blue-d); font-weight: 800; font-size: 17px; }
+  .lband .c { color: var(--mute); font-size: 12.5px; font-weight: 600; }
+  .lband .pos { position: absolute; right: 16px; font-size: 12px; color: var(--mute); font-weight: 600; }
+  @media (max-width: 699px) {
+    .lgrid .lcc { width: 100%; } .lgrid.grouped { --tile: 0px; } .ltile { width: 100%; flex-direction: row; justify-content: center; gap: 10px; padding: 8px; }
+    .lband .pos { display: none; } .lband { font-size: 13px; } .lband .in { font-size: 15px; }
+    table.lt th, table.lt td { padding: 6px 7px; font-size: 12.5px; }
+    .lpager .lpsz { margin-left: 0; }
+  }
+  .scseg { flex-wrap: wrap; } .scseg .scnew { color: var(--blue-d); }
+  .scanhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+  .scanhead .scnm { font-weight: 800; font-size: 15px; color: var(--ink); } .scanhead .scnm .sub { font-weight: 500; font-size: 12px; color: var(--mute); }
+  .scanhead .scwords { flex: 1 1 100%; order: 3; font-size: 13px; color: var(--body); line-height: 1.5; }
+  .scanhead .scbtns { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .sce { border: 1px solid var(--blue-l); background: color-mix(in srgb, var(--tint) 40%, var(--card)); border-radius: 12px; padding: 12px; margin: 0 0 10px; }
+  .scg { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .scc .or { font-size: 11.5px; font-weight: 700; color: var(--blue-d); text-transform: uppercase; width: 24px; }
+  .scc input[type=number] { width: 80px; } .scc .and { font-size: 12px; color: var(--mute); }
+  .scc .scx { border: 0; background: none; font-size: 16px; color: var(--mute); cursor: pointer; }
+  .scg .scor { align-self: flex-start; font-size: 12px; }
+  .scand { text-align: center; font-size: 11.5px; font-weight: 800; color: var(--blue-d); letter-spacing: .08em; text-transform: uppercase; margin: 6px 0; }
+  .sce .scadd { margin-top: 8px; font-size: 12px; }
+  .scfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; } .scfoot .grow { flex: 1; }
+  .scfoot button:not(.ghost) { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 6px 16px; font-weight: 600; cursor: pointer; }
   .lvtabs button .c { font-weight: 600; opacity: .7; margin-left: 4px; }
   .lvhelp { font-size: 12.5px; color: var(--body); margin: 0 0 12px; line-height: 1.5; }
   .lvcard .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
@@ -1012,7 +1103,8 @@
     const x = (await h.months[month])[day];
     const stocks = x.i.map((ix, j) => {
       const u = h.u.stocks[ix];
-      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j] };
+      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j],
+        d1: x.dp ? x.dp[j] : null, w1: x.wp ? x.wp[j] : null };
     });
     for (const [hk, f] of [["k", "bo"], ["kd", "bd"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers that day
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
@@ -1456,6 +1548,11 @@
           if (canon(mg) !== canon(loc)) { wmApply(mg, m); local = true; }
           if (canon(mg) !== canon(rem)) push = true;
         }
+        {   // columns and saved scans
+          const lx = xsGet(), rx = remote.x && typeof remote.x === "object" ? remote.x : { t: 0 };
+          if ((rx.t || 0) > (lx.t || 0)) { store.set("mp.xs", JSON.stringify(rx)); local = true; doc.x = rx; }
+          else { doc.x = lx; if (canon(lx) !== canon(rx)) push = true; }
+        }
         if (local) wsRefresh();
         if (!push) break;
         if (!salt) salt = wsB64(crypto.getRandomValues(new Uint8Array(16)));
@@ -1524,56 +1621,26 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wsSoon(300); });
   setInterval(() => { if (!document.hidden) wsSoon(0); }, 120000);
   function renderWatch(d) {
-    if (!["secind", "theme", "industry"].includes(S.wGroup)) S.wGroup = "secind";
     const W = wlsLoad(), VL = wlList(W, W.view);
     const list = VL.syms.slice();
     const bySym = new Map(d.stocks.map((x) => [x.s, x]));
-    let rows = list.map((sym) => bySym.get(sym)).filter(Boolean);
+    const rows = list.map((sym) => bySym.get(sym)).filter(Boolean);
+    rows.forEach((x, i) => { x._o = i; });   // the order he added them: the "#" column
     const missing = list.filter((sym) => !bySym.has(sym));
-    // group by business theme (never PSU-style label themes), industry or sector
-    const NC = "Not classified";
-    const groupOf = (x) => {
-      if (S.wGroup === "sector" || S.wGroup === "secind") return x.sec || NC;
-      if (S.wGroup === "industry") return x.ind || NC;
-      const t = stockThemes(d, x).find((y) => !ATTR_THEMES.has(y.t.name));
-      return t ? t.t.name : (x.ind || NC);
-    };
-    const secs = new Map();
-    for (const x of rows) { const g = groupOf(x); if (!secs.has(g)) secs.set(g, []); secs.get(g).push(x); }
-    const names = [...secs.keys()].sort((a, b) => (a === NC) - (b === NC) || a.localeCompare(b));
-    if (S.wShow && !secs.has(S.wShow)) S.wShow = "";
-    const shownNames = S.wShow ? [S.wShow] : names;
-    const all = rows.length;
-    // within a sector, stocks run industry by industry (A to Z); the chosen column sort applies inside each industry
-    const inGroup = (arr) => S.wGroup !== "sector" ? sortBy(arr, S.sSort)
-      : [...new Set(arr.map((x) => x.ind || NC))].sort((a, b) => (a === NC) - (b === NC) || a.localeCompare(b))
-          .flatMap((ind) => sortBy(arr.filter((x) => (x.ind || NC) === ind), S.sSort));
-    let sectionAt;
-    if (S.wGroup === "secind") { const nr = nestRows(d, shownNames.flatMap((g) => secs.get(g))); rows = nr.rows; sectionAt = nr.heads; }
-    else { rows = shownNames.flatMap((g) => inGroup(secs.get(g))); sectionAt = new Map(shownNames.map((g) => [inGroup(secs.get(g))[0].s, g])); }
-    const gLabel = { secind: "Sector › Industry", theme: "Theme", industry: "Industry", sector: "Sector" }[S.wGroup] || "Sector › Industry";
     $("view").innerHTML = `
-      <div class="toolbar wltb" data-sum="${esc(`${VL.name} · by ${gLabel.toLowerCase()} · ${S.wShow || "All"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+      <div class="toolbar wltb" data-sum="${esc(`${VL.name} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
         <span class="lbl">List</span>
         <select id="wlSel">${W.lists.map((l) => `<option value="${esc(l.id)}" ${l.id === VL.id ? "selected" : ""}>${esc(l.name)} (${l.syms.length})</option>`).join("")}</select>
         <button class="ghost wlact" id="wlNew" type="button" title="Make a new watchlist">+ New</button>
         <button class="ghost wlact" id="wlRen" type="button" title="Rename this watchlist">Rename</button>
         <button class="ghost wlact" id="wlDel" type="button" title="Delete this watchlist" ${W.lists.length > 1 ? "" : "disabled"}>Delete</button>
         <button class="ghost wlact wlsync ${wsTok() && WS.err ? "bad" : ""}" id="wlSync" type="button" title="Keep these watchlists the same on every device">${wsLabel()}</button>
-        <span class="brk"></span>
-        <span class="lbl">Group by</span>
-        <div class="seg" id="wgSeg">${[["secind", "Sector › Industry"], ["theme", "Theme"], ["industry", "Industry"]].map(([k, l]) => `<button data-wg="${k}" class="${S.wGroup === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <span class="lbl">Show</span>
-        <select id="wShow"><option value="">All (${all})</option>${names.map((g) => `<option value="${esc(g)}" ${g === S.wShow ? "selected" : ""}>${esc(g)} (${secs.get(g).length})</option>`).join("")}</select>
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
         ${cvBtn()}${copyBtn(rows.length)}
       </div>
-      ${rows.length ? stockTable(d, rows, null, null, sectionAt) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
-    if (rows.length) wireStockTable(d, rows, () => renderWatch(d));
-    $("wgSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-wg]"); if (!b) return;
-      S.wGroup = b.dataset.wg; store.set("mp.wGroup", S.wGroup); S.wShow = ""; renderWatch(d); });
-    $("wShow").addEventListener("change", (e) => { S.wShow = e.target.value; renderWatch(d); });
+      ${rows.length ? stockTable(d, rows, { key: "watch", pageKey: "watch:" + VL.id, sortDef: { k: "_o", d: 1 }, extra: [{ key: "_o", label: "#", fmt: (s) => s._o + 1 }] }) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
+    if (rows.length) wireStockTable(() => renderWatch(d));
     $("wlSel").addEventListener("change", (e) => { const w = wlsLoad(); w.view = e.target.value; wlsSave(w); S.wShow = ""; renderWatch(d); });
     $("wlNew").addEventListener("click", () => {
       const name = (prompt("Name of the new watchlist") || "").trim().slice(0, 40); if (!name) return;
@@ -1597,7 +1664,7 @@
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
   // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same volume and range rules with price down (no SMA 150 rule).
   const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd" }];
-  S.scan = SCANS.some((x) => x.id === store.get("mp.scan")) ? store.get("mp.scan") : SCANS[0].id;
+  S.scan = store.get("mp.scan") || SCANS[0].id;   // a built-in scan, a saved scan (c…) or the unsaved one (tmp)
   S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)
   // ---------------------------------------------------------------- Theme Study (his ask, 6 Dec 2026)
   // Past theme runs from his Google Sheet (Themes tab), measured on our prices by the nightly run. Tapping a stock
@@ -1749,8 +1816,120 @@
     return { hits, from: pick[0], to: pick[pick.length - 1] };
   }
   const shortDay = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  // ---- His own scans (his ask, 6 Dec 2026): conditions on RS 5D / 21D / 3M / 6M / 12M, Avg Vol, sector, industry and
+  // theme; OR inside a group, AND between groups; run once (unsaved) or saved and renamed. Saved per market, synced
+  // across devices with the watchlists. They run on the page's date, so a past date shows what the scan caught then.
+  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "sec", "ind", "th"];
+  const scSaved = (m = S.market) => ((xsGet().scans || {})[m] || []).filter((x) => x && x.id && Array.isArray(x.g));
+  function scSave(list, m = S.market) { const x = xsGet(); x.scans = x.scans || {}; x.scans[m] = list; xsSet(x); }
+  const scTmp = () => { try { const v = JSON.parse(store.get("mp.sctmp." + S.market) || "null"); if (v && Array.isArray(v.g)) return v; } catch (e) {} return null; };
+  const scTmpSet = (v) => store.set("mp.sctmp." + S.market, JSON.stringify(v));
+  const scFind = (id) => id === "tmp" ? scTmp() : scSaved().find((x) => x.id === id);
+  const scClean = (def) => ({ ...def, g: def.g.map((g) => g.filter((c) => LCOL[c.k] && (LCOL[c.k].f === "cat" ? c.vals && c.vals.length : Number.isFinite(c.a) && (c.op !== "bt" || Number.isFinite(c.b))))).filter((g) => g.length) });
+  const scMatch = (d, s, def) => def.g.every((g) => g.some((c) => lPass(d, s, c)));
+  const scWords = (def) => def.g.length ? def.g.map((g) => g.length > 1 ? `( ${g.map((c) => esc(lFiltTxt(c))).join(" <i>or</i> ")} )` : esc(lFiltTxt(g[0]))).join(" <i>and</i> ") : "No conditions yet";
+  function scanFromChips(m) {
+    const name = (prompt("Name for this scan", "My scan") || "").trim().slice(0, 40); if (!name) return;
+    const def = { id: "c" + Date.now().toString(36), name, g: m.filters.map((f) => [{ ...f }]) };
+    scSave([...scSaved(), def]); S.scan = def.id; store.set("mp.scan", def.id);
+    go({ view: "scans" });
+  }
+  function scEditor(d, def, onDone) {
+    // the editor works on a copy; Run shows it (unsaved), Save keeps it
+    const ed = JSON.parse(JSON.stringify(def));
+    if (!ed.g.length) ed.g = [[{ k: "r3", op: "gt", a: 80 }]];
+    const box = $("scEd");
+    const vals = (k) => { const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
+    const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `Avg Vol (${d.valueUnit})` : LCOL[k].l;
+    const row = (c, gi, ci) => {
+      const cat = LCOL[c.k].f === "cat";
+      return `<div class="scc" data-g="${gi}" data-c="${ci}">${ci ? `<span class="or">or</span>` : ""}
+        <select class="scf">${SCF.map((k) => `<option value="${k}" ${k === c.k ? "selected" : ""}>${esc(fl(k))}</option>`).join("")}</select>
+        <select class="sco">${(cat ? [["is", "is"], ["not", "is not"]] : [["gt", "above"], ["lt", "below"], ["bt", "between"]]).map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${cat ? `<button type="button" class="ghost scv">${c.vals && c.vals.length ? esc(c.vals.length > 2 ? c.vals.slice(0, 2).join(", ") + ` +${c.vals.length - 2}` : c.vals.join(", ")) : "Choose…"} ▾</button>`
+          : `<input type="number" class="sca" value="${c.a ?? ""}" step="any">${c.op === "bt" ? `<span class="and">and</span><input type="number" class="scb" value="${c.b ?? ""}" step="any">` : ""}`}
+        <button type="button" class="scx" title="Remove this condition" aria-label="Remove">×</button></div>`;
+    };
+    const paint = () => {
+      const live = scClean(ed), n = d.stocks.filter((s) => scMatch(d, s, live)).length;
+      box.innerHTML = `<div class="sce">
+        ${ed.g.map((g, gi) => `${gi ? `<div class="scand">and</div>` : ""}<div class="scg" data-g="${gi}">${g.map((c, ci) => row(c, gi, ci)).join("")}
+          <button type="button" class="ghost scor" data-g="${gi}">+ or</button></div>`).join("")}
+        <button type="button" class="ghost scadd">+ and</button>
+        <div class="scfoot"><span class="scn"><b>${n.toLocaleString()}</b> stock${n === 1 ? "" : "s"} match${n === 1 ? "es" : ""}${d.past ? ` on ${esc(fmtDate(d.asOf))}` : ""}</span><span class="grow"></span>
+          <button type="button" class="ghost" id="scCancel">Cancel</button>
+          <button type="button" class="ghost" id="scRun" title="Show the result without saving">Run</button>
+          ${def.id !== "tmp" && scSaved().some((x) => x.id === def.id) ? `<button type="button" class="ghost" id="scSaveAs">Save as…</button><button type="button" id="scSave">Save</button>` : `<button type="button" id="scSaveAs">Save…</button>`}</div></div>`;
+    };
+    const cond = (el) => { const r = el.closest(".scc"); return r ? ed.g[Number(r.dataset.g)][Number(r.dataset.c)] : null; };
+    box.onchange = (e) => {
+      const c = cond(e.target); if (!c) return;
+      if (e.target.classList.contains("scf")) { const k = e.target.value, cat = LCOL[k].f === "cat"; Object.assign(c, { k, op: cat ? "is" : "gt", a: cat ? null : (LCOL[k].t === "rs" ? 80 : 10), b: null, vals: [] }); paint(); return; }
+      if (e.target.classList.contains("sco")) { c.op = e.target.value; paint(); return; }
+      if (e.target.classList.contains("sca")) c.a = e.target.value === "" ? null : Number(e.target.value);
+      if (e.target.classList.contains("scb")) c.b = e.target.value === "" ? null : Number(e.target.value);
+      paint();
+    };
+    box.onkeydown = (e) => e.stopPropagation();
+    box.onclick = (e) => {
+      const t = e.target;
+      if (t.classList.contains("scx")) { const r = t.closest(".scc"), gi = Number(r.dataset.g); ed.g[gi].splice(Number(r.dataset.c), 1); if (!ed.g[gi].length) ed.g.splice(gi, 1); paint(); return; }
+      if (t.classList.contains("scor")) { ed.g[Number(t.dataset.g)].push({ k: "r6", op: "gt", a: 80 }); paint(); return; }
+      if (t.classList.contains("scadd")) { ed.g.push([{ k: "v", op: "gt", a: 10 }]); paint(); return; }
+      if (t.classList.contains("scv")) {
+        e.stopPropagation(); const c = cond(t), sel = new Set(c.vals || []), vv = vals(c.k);
+        const p = lPop(t, `<div class="lph">${esc(fl(c.k))}</div>${vv.length > 10 ? `<input type="search" id="lfq" placeholder="Find…">` : ""}
+          <div class="lchk">${vv.map(([v, n]) => `<label data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? "checked" : ""}> ${esc(v)} <span class="n">${n}</span></label>`).join("")}</div>
+          <div class="lpb"><button type="button" id="lfok">Done</button></div>`);
+        const fq = p.querySelector("#lfq");
+        if (fq) { fq.addEventListener("input", () => { const q = fq.value.trim().toLowerCase(); p.querySelectorAll(".lchk label").forEach((l) => { l.hidden = q && !l.dataset.v.includes(q); }); }); fq.focus(); }
+        p.querySelector("#lfok").addEventListener("click", () => { c.vals = [...p.querySelectorAll(".lchk input:checked")].map((x) => x.value); p.remove(); paint(); });
+        return;
+      }
+      if (t.id === "scCancel") { onDone(null); return; }
+      if (t.id === "scRun") { scTmpSet({ id: "tmp", name: "Unsaved scan", g: scClean(ed).g }); onDone("tmp"); return; }
+      const dropTmp = () => { if (def.id === "tmp") store.del("mp.sctmp." + S.market); };
+      if (t.id === "scSave") { dropTmp(); const list = scSaved().map((x) => x.id === def.id ? { ...x, g: scClean(ed).g } : x); scSave(list); onDone(def.id); return; }
+      if (t.id === "scSaveAs") {
+        const name = (prompt("Name for this scan", def.id === "tmp" || !def.name ? "My scan" : def.name + " copy") || "").trim().slice(0, 40); if (!name) return;
+        const nd = { id: "c" + Date.now().toString(36), name, g: scClean(ed).g }; dropTmp(); scSave([...scSaved(), nd]); onDone(nd.id);
+      }
+    };
+    paint();
+  }
   async function renderScans(d) {
     const tok = ++scanTok;
+    const custom = S.scan !== "breakout" && S.scan !== "breakdown" ? (scFind(S.scan) || (S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : null)) : null;
+    if (!custom && S.scan !== "breakout" && S.scan !== "breakdown") S.scan = SCANS[0].id;
+    const segs = `<div class="seg scseg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x.id === S.scan ? "on" : ""}">${esc(x.name)}</button>`).join("")}${scSaved().map((x) => `<button type="button" data-k="${esc(x.id)}" class="${x.id === S.scan ? "on" : ""}">${esc(x.name)}</button>`).join("")}${scTmp() ? `<button type="button" data-k="tmp" class="${S.scan === "tmp" ? "on" : ""}"><i>Unsaved</i></button>` : ""}<button type="button" data-k="new" class="scnew" title="Build a new scan">+ New scan</button></div>`;
+    const wireSeg = () => $("scanSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]"); if (!b) return;
+      if (b.dataset.k === "new") { S.scEditOn = true; S.scan = "new"; renderScans(d); return; }
+      if (b.dataset.k === S.scan) return;
+      S.scan = b.dataset.k; S.scEditOn = false; store.set("mp.scan", S.scan); renderScans(d);
+    });
+    if (custom) {
+      const SEEN = seenSet(), def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom;
+      const rows = d.stocks.filter((s) => scMatch(d, s, def) && (!S.hideSeen || !SEEN.has(s.s)));
+      const saved = scSaved().some((x) => x.id === def.id);
+      $("view").innerHTML = `
+        <div class="toolbar">${segs}</div>
+        <div class="scanhead"><div class="scnm">${esc(S.scan === "new" ? "New scan" : def.name)}${saved ? `<span class="sub"> · saved scan</span>` : S.scan === "new" ? "" : `<span class="sub"> · not saved</span>`}</div>
+          <div class="scwords">${scWords(def)}</div>
+          <div class="scbtns"><button type="button" class="ghost" id="scEdit">✎ Edit scan</button>${saved ? `<button type="button" class="ghost" id="scRen">Rename</button><button type="button" class="ghost" id="scDel">Delete</button>` : ""}
+            <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button></div></div>
+        <div id="scEd"></div>
+        ${S.scan === "new" ? "" : stockTable(d, rows, { key: "scan", pageKey: "scan:" + def.id, empty: "No stocks match this scan" + (d.past ? " on this date." : ".") })}`;
+      wireSeg();
+      const done = (id) => { S.scEditOn = false; if (id) { S.scan = id; store.set("mp.scan", id); } else if (S.scan === "new") S.scan = store.get("mp.scan") || SCANS[0].id; renderScans(d); };
+      if (S.scEditOn || S.scan === "new") scEditor(d, def, done);
+      $("scEdit").addEventListener("click", () => { S.scEditOn = true; renderScans(d); });
+      if ($("scRen")) $("scRen").addEventListener("click", () => { const name = (prompt("New name", def.name) || "").trim().slice(0, 40); if (!name) return; scSave(scSaved().map((x) => x.id === def.id ? { ...x, name } : x)); renderScans(d); });
+      if ($("scDel")) $("scDel").addEventListener("click", () => { if (!confirm(`Delete the scan "${def.name}"? This can't be undone.`)) return; scSave(scSaved().filter((x) => x.id !== def.id)); S.scan = SCANS[0].id; store.set("mp.scan", S.scan); renderScans(d); });
+      $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
+      if (S.scan !== "new") wireStockTable(() => renderScans(d));
+      return;
+    }
     const sc = SCANS.find((x) => x.id === S.scan) || SCANS[0];
     if (!valSteps(d).includes(S.scVal)) S.scVal = 0;
     const vu = esc(d.valueUnit), multi = S.scDays > 1, hk = sc.key === "bo" ? "k" : "kd";
@@ -1768,12 +1947,11 @@
     } else live = !(d && d.past) || d[sc.hist];
     const SEEN = seenSet();
     const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal && (!S.hideSeen || !SEEN.has(s.s));
-    const nr = live ? nestRows(d, d.stocks.filter(pass)) : { rows: [], heads: new Map() };
-    const rows = nr.rows;
-    const extra = multi ? [{ label: "Last seen", key: "sd", cls: "sdcol", fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
+    const rows = live ? d.stocks.filter(pass) : [];
+    const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
     $("view").innerHTML = `
       <div class="toolbar" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
-        <div class="seg" id="scanSeg">${SCANS.map((x) => `<button type="button" data-k="${x.id}" class="${x === sc ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
+        ${segs}
         <span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
         <span class="lbl">Avg Vol ≥</span>
@@ -1783,18 +1961,15 @@
         <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} · ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>
         ${cvBtn()}${copyBtn(rows.length)}
       </div>
-      ${stockTable(d, rows, null, null, nr.heads, extra)}`;
+      ${stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." })}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
     $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
     const dIn = $("scDays");
     const setDays = () => { const n = Math.min(60, Math.max(1, Math.round(Number(dIn.value)) || 1)); dIn.value = n; if (n !== S.scDays) { S.scDays = n; store.set("mp.scDays", n); renderScans(d); } };
     dIn.addEventListener("change", setDays);
     dIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") setDays(); });
-    $("scanSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-k]"); if (!b || b.dataset.k === S.scan) return;
-      S.scan = b.dataset.k; store.set("mp.scan", S.scan); renderScans(d);
-    });
-    wireStockTable(d, rows, () => renderScans(d));
+    wireSeg();
+    wireStockTable(() => renderScans(d));
   }
 
 
@@ -1823,25 +1998,6 @@
     return { rows: out, heads };
   }
 
-  // shared stock table. markCore: Set of pure play symbols (theme drilldowns)
-  function stockTable(d, rows, markCore, skipTheme, sectionAt, extra = [], tid = "st") {
-    const c = cur(d);
-    const ncol = 2 + extra.length + visWin().length;
-    const head = `<tr>
-      ${th("Stock", "s", S.sSort)}${extra.map((x) => th(x.label, x.key, S.sSort, "xcol " + (x.cls || ""))).join("")}${th(`Avg Vol (${esc(d.valueUnit)})`, "v", S.sSort, "vcol")}
-      ${visWin().map(([k, l]) => th(rsHead(l), k, S.sSort)).join("")}</tr>`;
-    const SEEN = seenSet();
-    const head2 = (h) => typeof h === "string" ? `<tr class="sect"><td colspan="${ncol}">${esc(h)}</td></tr>`
-      : `${h.sec ? `<tr class="sect lv1" data-sec="${esc(h.sec)}" title="Click to collapse or expand"><td colspan="${ncol}">${esc(h.sec)}<span class="scnt">${h.secN}</span></td></tr>` : ""}<tr class="sect lv2"><td colspan="${ncol}">${esc(h.ind)}<span class="scnt">${h.indN}</span></td></tr>`;
-    const body = rows.length ? rows.map((s) => `${sectionAt && sectionAt.has(s.s) ? head2(sectionAt.get(s.s)) : ""}
-      <tr data-s="${esc(s.s)}" class="${(s.v ?? 0) < groupMin(d) ? "illiq" : ""}${SEEN.has(s.s) ? " seen" : ""}"${(s.v ?? 0) < groupMin(d) ? ` title="Trades under ${floorTxt(d)} a day, so it does not count toward the group numbers"` : ""}>
-        <td>${starBtn(s)}<span class="sym">${esc(s.s)}</span>${sgLive(d) ? vsBadge(s) : ""}${markCore && markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}<span class="nm" title="${esc(s.n)}">${esc(shortName(s.n))}</span>${tagsHtml(d, s, 3, skipTheme)}</td>
-        ${extra.map((x) => `<td class="xcol ${x.cls || ""}"${x.tip ? ` title="${esc(x.tip(s))}"` : ""}>${x.fmt(s)}</td>`).join("")}
-        <td class="vcol">${num(s.v, 0)}</td>
-        ${visWin().map(([k]) => rsTd(s[k])).join("")}
-      </tr>`).join("") : `<tr><td colspan="${ncol}" class="empty">${extra.length ? "No stocks in this list." : "No stocks match these filters."}</td></tr>`;
-    return `<div class="card narrow"><div class="scroll"><table id="${tid}" class="w${visWin().length}${extra.length ? ` x${extra.length}` : ""}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
-  }
   // sectors he has folded away in the Sector > Industry lists (his ask, 5 Dec 2026); kept between visits
   S.coll = new Set((() => { try { return JSON.parse(store.get("mp.coll") || "[]"); } catch (e) { return []; } })());
   const toggleColl = (sec) => { S.coll.has(sec) ? S.coll.delete(sec) : S.coll.add(sec); store.set("mp.coll", JSON.stringify([...S.coll])); };
@@ -1852,69 +2008,18 @@
       if (off) tr.hidden = true;
     }
   }
-  function wireStockTable(d, rows, rerender, tid = "st") {
-    applyColl($(tid));
-    $(tid).querySelector("thead").addEventListener("click", (e) => {
-      const t = e.target.closest("th"); if (!t) return;
-      const k = t.dataset.k;
-      S.sSort = { k, d: S.sSort.k === k ? -S.sSort.d : (k === "s" ? 1 : -1) };
-      rerender();
-    });
-    $(tid).querySelector("tbody").addEventListener("click", (e) => {
-      const sh = e.target.closest("tr.lv1[data-sec]");
-      if (sh) { toggleColl(sh.dataset.sec); applyColl($(tid)); for (const tr of $(tid).tBodies[0].rows) if (!tr.classList.contains("lv1")) tr.hidden = false; applyColl($(tid)); return; }
-      const st = e.target.closest("[data-star]");
-      if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); return; }
-      const tag = e.target.closest("[data-t]");
-      if (tag) { go({ view: "themes", group: tag.dataset.t, q: "" }); return; }
-      const tr = e.target.closest("tr[data-s]"); if (!tr) return;
-      openChart(d, rows.find((s) => s.s === tr.dataset.s), rows);
-    });
-    wireCopy(rows);
-    const cs = $("cvSeg");
-    if (cs) cs.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-cv]"); if (!b || (b.dataset.cv === "1") === S.cv) return;
-      S.cv = b.dataset.cv === "1"; store.set("mp.cv", S.cv ? "1" : "0"); rerender();
-    });
-    const cz = $("cvZoom");
-    if (cz) cz.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-z]"); if (!b || b.dataset.z === S.cvz) return;
-      S.cvz = b.dataset.z; store.set("mp.cvz", S.cvz); rerender();
-    });
-    const cc = $("cvCols");
-    if (cc) cc.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-c]"); if (!b || b.dataset.c === S.cvc) return;
-      S.cvc = b.dataset.c; store.set("mp.cvc", S.cvc); rerender();
-    });
-    if (S.cv && cs) cvGrid(d, rows, tid, rerender); else cvClear();
-  }
-
-  // ---- Chart view (his ask, 5 Dec 2026, like MarketInOut's charts page): a theme / sector / industry list,
-  // All stocks and the Watchlist can show their stocks as a page of charts in the same order as the rows
-  // (watchlist sections become headings). Charts load as they scroll into view (24 at a time) and are dropped
-  // again far out of view; the wheel and touch scroll the page, not the chart. Click a chart for the full chart.
   S.cv = store.get("mp.cv") === "1";
-  // Zoom and charts per row for the chart view (his ask, 5 Dec 2026); the page goes full width in chart view
-  const CVZ = [["3", "3M"], ["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["60", "5Y"]];
-  S.cvz = CVZ.some(([k]) => k === store.get("mp.cvz")) ? store.get("mp.cvz") : "12";
+  S.cvz = ["125", "250", "500", "750"].includes(store.get("mp.cvz")) ? store.get("mp.cvz") : "250";
   S.cvc = ["0", "1", "2", "3", "4"].includes(store.get("mp.cvc")) ? store.get("mp.cvc") : "0";
-  const cvBtn = () => `<div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">☰ List</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">▦ Charts</button></div>` +
-    (S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="How much history each chart shows">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
-      <button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button>
-      <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "");
-  const cvBars = (k) => {   // candles in the zoom span, counted back from the last candle
-    const e = k.t.length - 1; if (e < 0) return 0;
-    const d = new Date(k.t[e] * 86400000), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - Number(S.cvz), d.getUTCDate()) / 86400000;
-    let i = e; while (i > 0 && k.t[i - 1] > from) i--;
-    return Math.max(e - i + 1, Math.min(k.t.length, 12));
-  };
+  const cvBtn = () => "";   // the list bar has Overview | Charts now
+  const cvBars = (k) => Math.max(Math.min(k.t.length, Number(S.cvz) || 250), Math.min(k.t.length, 12));   // candles on screen
   const cvCharts = new Map(), cvCache = new Map();
   let cvIO = null, cvMoreIO = null, cvQ = [], cvRun = 0, cvGen = 0;
-  function cvClear() {
+  function cvClear(keep) {
     cvGen++;
     if (cvIO) cvIO.disconnect(); if (cvMoreIO) cvMoreIO.disconnect(); cvIO = cvMoreIO = null; cvQ = [];
     cvCharts.forEach((c) => c.remove()); cvCharts.clear();
-    document.body.classList.remove("cvwide");
+    if (!keep) document.body.classList.remove("cvwide");
   }
   function cvRaw(m, sym) {   // the last 80 stocks' candles stay in memory
     const key = m + ":" + sym;
@@ -1959,38 +2064,375 @@
         if (!k) { box.innerHTML = `<div class="cvmsg">No candles on or before this date</div>`; return; }
         box.innerHTML = "";
         chartCur = d.currency || "USD";
-        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true }));
+        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true, small: true }));
       } catch (e) {
         if (box && el.isConnected) box.innerHTML = `<div class="cvmsg">${e.message === "nochart" || e.message === "nocharts" ? "Chart arrives with the next update" : "Couldn't load the chart"}</div>`;
       } finally { delete el.dataset.busy; }
     });
     cvPump();
   }
-  function cvGrid(d, rows, tid, rerender) {
-    cvClear();
-    const gen = cvGen, tb = $(tid); if (!tb) return;
-    const by = new Map(rows.map((x) => [x.s, x])), items = [];
-    for (const tr of tb.tBodies[0].rows) {
-      if (tr.hidden) continue;   // inside a folded sector
-      if (tr.classList.contains("sect")) items.push({ sect: tr.cells[0].firstChild ? tr.cells[0].firstChild.textContent.trim() : tr.textContent.trim(), n: tr.querySelector(".scnt")?.textContent || "", lv: tr.classList.contains("lv2") ? 2 : 1, sec: tr.dataset.sec, coll: tr.classList.contains("coll") });
-      else if (tr.dataset.s && by.has(tr.dataset.s)) items.push({ s: by.get(tr.dataset.s) });
+  // ================================================================ stock lists (his spec, 6 Dec 2026)
+  // One list for All stocks, Scans, Watchlist and the sector / industry / theme pages: a wide table (Table 1) or a
+  // page of charts (Charts 2), pages of 50, his chosen columns (one shared set; separate sets for phone portrait and
+  // landscape), every column sorts (last used, per page), filters from the column headers as chips, CSV and copy.
+  // Spec: project doc claude/champion-scan/list-layout-spec.md.
+  const LCOLS = [
+    { k: "n", l: "Name", t: "s" }, { k: "ind", l: "Industry", t: "s", f: "cat" }, { k: "sec", l: "Sector", t: "s", f: "cat" },
+    { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "Avg Vol", t: "v", f: "num" },
+    { k: "d1", l: "Day %", t: "p", f: "num" }, { k: "w1", l: "Week %", t: "p", f: "num" },
+    { k: "r5", l: "5D", t: "rs", f: "num" }, { k: "r21", l: "21D", t: "rs", f: "num" }, { k: "r3", l: "3M", t: "rs", f: "num" },
+    { k: "r6", l: "6M", t: "rs", f: "num" }, { k: "r12", l: "12M", t: "rs", f: "num" },
+  ];
+  const LCOL = Object.fromEntries(LCOLS.map((c) => [c.k, c]));
+  const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "d1", "w1", "r21", "r3", "r6", "r12"] };
+  const LMODE_NAME = { d: "this screen size (desktop / tablet)", p: "phone, upright", l: "phone, sideways" };
+  // extras that sync with the watchlists (columns and saved scans): last write wins
+  function xsGet() { try { const x = JSON.parse(store.get("mp.xs") || "null"); if (x && typeof x === "object") return x; } catch (e) {} return { t: 0, cols: {}, scans: {} }; }
+  function xsSet(x) { x.t = Date.now(); store.set("mp.xs", JSON.stringify(x)); if (typeof wsSoon === "function") wsSoon(); }
+  const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
+  function lCols() {
+    const m = lMode(), c = (xsGet().cols || {})[m];
+    const v = Array.isArray(c) ? c.filter((k) => LCOL[k]) : null;
+    return v && v.length ? v : LCOLS_DEF[m];
+  }
+  function lColsSet(arr) { const x = xsGet(); x.cols = x.cols || {}; x.cols[lMode()] = arr; xsSet(x); }
+
+  // per list: sort, filters, page, chart grouping (all kept between visits)
+  const lGet = (name, key, def) => { try { const v = JSON.parse(store.get(`mp.l${name}.${key}`) || "null"); return v ?? def; } catch (e) { return def; } };
+  const lSet = (name, key, v) => store.set(`mp.l${name}.${key}`, JSON.stringify(v));
+  S.psz = [25, 50, 100].includes(Number(store.get("mp.psz"))) ? Number(store.get("mp.psz")) : 50;
+  S.lpg = (() => { try { return JSON.parse(store.get("mp.lpg") || "{}") || {}; } catch (e) { return {}; } })();
+  const lPgSet = (pk, n) => { S.lpg[pk] = n; store.set("mp.lpg", JSON.stringify(S.lpg)); };
+  const LGROUP_DEF = { all: false, scan: true, watch: true, sectors: true, themes: true, industries: false };
+  // zoom: candles on screen, the same on daily / weekly / monthly (his call, 6 Dec 2026)
+  const CVZ = [["125", "x0.5"], ["250", "x1"], ["500", "x2"], ["750", "x3"]];
+
+  const firstTheme = (d, s) => { const t = stockThemes(d, s)[0]; return t ? t.t.name : null; };
+  function lVal(d, s, k) {
+    if (k === "th") return firstTheme(d, s);
+    if (k === "s") return s.s;
+    return s[k];
+  }
+  function lSort(d, rows, sort) {
+    const { k, d: dir } = sort;
+    const cmp = (x, y) => {
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y);
+    };
+    return rows.slice().sort((a, b) => {
+      if (k === "sec") return cmp(a.sec, b.sec) || cmp(a.ind, b.ind) || a.s.localeCompare(b.s);   // sector, then industry
+      return cmp(lVal(d, a, k), lVal(d, b, k)) || a.s.localeCompare(b.s);
+    });
+  }
+  function lPass(d, s, f) {
+    const c = LCOL[f.k];
+    if (c && c.f === "cat") {
+      const vals = f.k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[f.k] || NCL];
+      const hit = vals.some((v) => f.vals.includes(v));
+      return f.op === "not" ? !hit : hit;
     }
-    const list = items.filter((x) => x.s).map((x) => x.s);
-    if (!list.length) return;   // keep the table's "no stocks" note
-    const card = tb.closest(".card"); card.hidden = true;
-    const grid = document.createElement("div"); grid.className = "cvgrid" + (S.cvc !== "0" ? " n" + S.cvc : ""); grid.id = "cvGrid";
-    document.body.classList.add("cvwide");
-    const tail = document.createElement("div"); tail.className = "cvtail";
-    card.after(grid); grid.after(tail);
+    const x = s[f.k];
+    if (x == null) return false;
+    if (f.op === "gt") return x >= f.a;
+    if (f.op === "lt") return x <= f.a;
+    return x >= Math.min(f.a, f.b) && x <= Math.max(f.a, f.b);
+  }
+  const lFiltTxt = (f) => {
+    const c = LCOL[f.k], l = c.t === "rs" ? "RS " + c.l : c.l;
+    if (c.f === "cat") return `${l} ${f.op === "not" ? "is not" : "is"} ${f.vals.length > 2 ? f.vals.slice(0, 2).join(", ") + ` +${f.vals.length - 2}` : f.vals.join(", ")}`;
+    return f.op === "gt" ? `${l} ≥ ${f.a}` : f.op === "lt" ? `${l} ≤ ${f.a}` : `${l} ${Math.min(f.a, f.b)}–${Math.max(f.a, f.b)}`;
+  };
+
+  // The list's model: filtered, sorted, grouped (chart view), paged. LV = the list on screen.
+  let LV = null;
+  function lModel(d, rows, o) {
+    const key = o.key, pk = o.pageKey || key;
+    const sort = lGet("sort", key, o.sortDef || { k: "r3", d: -1 });
+    const filters = lGet("filt", key, []).filter((f) => LCOL[f.k]);
+    let all = rows.filter((s) => filters.every((f) => lPass(d, s, f)));
+    all = lSort(d, all, sort);
+    const grouped = S.cv && lGet("grp", key, LGROUP_DEF[key] ?? true);
+    if (grouped) {   // sectors A to Z, industries A to Z, the chosen sort inside each industry
+      const az = (a, b) => (a === NCL) - (b === NCL) || a.localeCompare(b);
+      const pos = new Map(all.map((s, i) => [s, i]));
+      all.sort((a, b) => az(a.sec || NCL, b.sec || NCL) || az(a.ind || NCL, b.ind || NCL) || pos.get(a) - pos.get(b));
+    }
+    const pages = Math.max(1, Math.ceil(all.length / S.psz));
+    let pg = Math.min(pages - 1, Math.max(0, S.lpg[pk] || 0));
+    if (o.focus) { const i = all.findIndex((s) => s.s === o.focus); if (i >= 0) pg = Math.floor(i / S.psz); }
+    const page = all.slice(pg * S.psz, (pg + 1) * S.psz);
+    return { key, pk, sort, filters, all, page, pg, pages, grouped, rows, o, d };
+  }
+  const lPager = (m, where) => {
+    if (!m.all.length) return "";
+    const n = m.pages, cur = m.pg, nums = [];
+    for (let i = 0; i < n; i++) if (i < 2 || i >= n - 2 || Math.abs(i - cur) <= 2) nums.push(i); else if (nums[nums.length - 1] !== "…") nums.push("…");
+    const from = m.pg * S.psz + 1, to = Math.min(m.all.length, (m.pg + 1) * S.psz);
+    return `<div class="lpager ${where}">${n > 1 ? `<button type="button" data-pg="${cur - 1}" ${cur ? "" : "disabled"} title="Previous page ( [ )">‹</button>${nums.map((i) => i === "…" ? `<span class="gap">…</span>` : `<button type="button" data-pg="${i}" class="${i === cur ? "on" : ""}">${i + 1}</button>`).join("")}<button type="button" data-pg="${cur + 1}" ${cur < n - 1 ? "" : "disabled"} title="Next page ( ] )">›</button>` : ""}
+      <span class="lshow">${from === 1 && to === m.all.length ? `${m.all.length.toLocaleString()} stock${m.all.length === 1 ? "" : "s"}` : `${from.toLocaleString()}–${to.toLocaleString()} of ${m.all.length.toLocaleString()}`}</span>
+      ${where === "top" ? `<span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>` : ""}</div>`;
+  };
+  const pctCell = (v) => v == null ? `<td class="lp na">·</td>` : `<td class="lp ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
+  function lTable(m) {
+    const { d, o } = m, cols = lCols(), extra = o.extra || [];
     const SEEN = seenSet();
-    const one = (s) => `<div class="cvcard${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span></div>
-      <div class="cvmeta"><span class="cvv">Avg Vol <b>${num(s.v, 0)}</b> ${esc(d.valueUnit)}</span>${s.ind ? `<span class="cvind">${esc(s.ind)}</span>` : ""}${stockThemes(d, s).slice(0, 3).map((x) => `<span class="tag ${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("")}</div>
+    const hd = (k, label, cls = "", filt = false) => {
+      const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
+      return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
+    };
+    const head = `<tr>${hd("s", "Symbol", "lsym")}${cols.map((k) => { const c = LCOL[k]; return hd(k, c.t === "v" ? `Avg Vol <span class="u">${esc(d.valueUnit)}</span>` : c.l, "c-" + c.t, !!c.f); }).join("")}${extra.map((x) => hd(x.key, x.label, "c-x")).join("")}</tr>`;
+    const cell = (s, k) => {
+      const c = LCOL[k];
+      if (k === "n") return `<td class="c-s ln" title="${esc(s.n)}">${esc(shortName(s.n))}</td>`;
+      if (c.t === "s") return `<td class="c-s"><a href="#" class="lg" data-gv="${k === "sec" ? "sectors" : "industries"}" data-gk="${esc(k === "sec" ? (s.sec || "") : (s.sec || "") + " | " + (s.ind || ""))}">${esc(s[k] || "")}</a></td>`;
+      if (c.t === "th") return `<td class="c-th">${o.markCore && o.markCore.has(s.s) ? `<span class="role" title="This theme is the company's main business">Primary</span>` : ""}${tagsHtml(d, s, 3, o.skipTheme)}</td>`;
+      if (c.t === "v") return `<td class="c-v">${num(s.v, 0)}</td>`;
+      if (c.t === "p") return pctCell(s[k]);
+      return rsTd(s[k]);
+    };
+    const body = m.page.length ? m.page.map((s) => `<tr data-s="${esc(s.s)}" class="${SEEN.has(s.s) ? "seen" : ""}${(s.v ?? 0) < groupMin(d) ? " illiq" : ""}">
+        <td class="lsym">${starBtn(s)}<span class="sym">${esc(s.s)}</span></td>${cols.map((k) => cell(s, k)).join("")}${extra.map((x) => `<td class="c-x">${x.fmt(s)}</td>`).join("")}</tr>`).join("")
+      : `<tr><td colspan="${1 + cols.length + extra.length}" class="empty">${o.empty || "No stocks match."}</td></tr>`;
+    return `<div class="card lcard"><div class="scroll"><table id="lt" class="lt"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  }
+  const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} CR</b>` : `<b>$${num(v, 0)}M</b>`;
+  function lCharts(m) {
+    const { d } = m, SEEN = seenSet();
+    const card = (s) => `<div class="cvcard lcc${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
+      <div class="cvh">${starBtn(s)}<span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span></div>
+      <div class="cvmeta"><span class="rs2">3M ${rsCell(s.r3)}</span><span class="rs2">6M ${rsCell(s.r6)}</span>${tagsHtml(d, s, 3, m.o.skipTheme)}</div>
       <div class="cvc"><div class="cvmsg">Loading…</div></div></div>`;
+    if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
+    if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
+    // grouped: sector headings across the page; each industry starts with a tile (or a pinned band at 1 per row)
+    const one = lPerRow() === 1, cnt = (f) => m.all.filter(f).length;
+    let html = "", sec = null, ind = null, open = false;
+    m.page.forEach((s, i) => {
+      const se = s.sec || NCL, in_ = s.ind || NCL;
+      if (se !== sec) {
+        if (open) { html += "</section>"; open = false; }
+        if (m.key !== "industries") html += `<div class="lsec">${esc(se)}<span class="c">${cnt((x) => (x.sec || NCL) === se)} stocks</span></div>`;
+        sec = se; ind = null;
+      }
+      if (in_ !== ind) {
+        const n = cnt((x) => (x.sec || NCL) === se && (x.ind || NCL) === in_);
+        const cont = i === 0 && m.pg > 0 && m.all[m.pg * S.psz - 1] && (m.all[m.pg * S.psz - 1].ind || NCL) === in_;
+        if (m.key !== "industries") {
+          if (one) { if (open) html += "</section>"; html += `<section class="lband-s"><div class="lband"><span class="se">${esc(se)}</span><span class="ar">›</span><span class="in">${esc(in_)}</span><span class="c">${n} stock${n === 1 ? "" : "s"}${cont ? " · continued" : ""}</span><span class="pos"></span></div>`; open = true; }
+          else html += `<div class="ltile"><span class="k">Industry</span><span class="t">${esc(in_)}</span><span class="c">${n} stock${n === 1 ? "" : "s"}${cont ? " · continued" : ""}</span></div>`;
+        }
+        ind = in_;
+      }
+      html += card(s);
+    });
+    if (open) html += "</section>";
+    return `<div class="lgrid grouped" id="cvGrid">${html}</div>`;
+  }
+  const lPerRow = () => {
+    if (S.cvc !== "0") return Number(S.cvc);
+    const w = Math.min(innerWidth, document.documentElement.clientWidth);
+    return w >= 1500 ? 4 : w >= 1100 ? 3 : w >= 700 ? 2 : 1;
+  };
+  // the list bar: Overview | Charts, chart options, filter chips, columns, pages, copy / CSV
+  function lBar(m) {
+    const z = S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="Candles on screen (the same on daily, weekly and monthly)">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
+      <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
+      ${m.key !== "industries" ? `<span class="cvopt"><span class="lbl">Group</span><div class="seg cvseg" id="lGrp" title="Sector headings and industry tiles"><button type="button" data-g="1" class="${m.grouped ? "on" : ""}">Sector › Industry</button><button type="button" data-g="0" class="${m.grouped ? "" : "on"}">None</button></div></span>` : ""}
+      <button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button>` : "";
+    const chips = m.filters.length ? `<div class="lchips">${m.filters.map((f, i) => `<span class="lchip"><button type="button" class="lchipe" data-ce="${i}" title="Change">${esc(lFiltTxt(f))}</button><button type="button" class="lchipx" data-cx="${i}" title="Remove" aria-label="Remove">×</button></span>`).join("")}
+      <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
+    return `<div class="lbar"><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div>
+      ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose and order the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
+      <span class="grow"></span>
+      <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button></span></span>
+    </div>${chips}${lPager(m, "top")}`;
+  }
+  // stockTable(d, rows, o) -> html; wireStockTable(rerender) wires it. o: key (all / scan / watch / sectors / industries /
+  // themes), pageKey, sortDef, extra columns [{key, label, fmt}], markCore, skipTheme, empty text, focus symbol.
+  function stockTable(d, rows, o) {
+    LV = lModel(d, rows, o);
+    document.body.classList.add("cvwide");
+    return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}${LV.pages > 1 ? lPager(LV, "bot") : ""}</div>`;
+  }
+  function lCsv(m) {
+    const cols = lCols(), q = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const head = ["Symbol", ...cols.map((k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `Avg Vol (${m.d.valueUnit})` : LCOL[k].l)];
+    const val = (s, k) => k === "th" ? stockThemes(m.d, s).map((x) => x.t.name).join("; ") : k === "v" ? (s.v == null ? "" : Math.round(s.v)) : s[k];
+    const lines = [head.map(q).join(","), ...m.all.map((s) => [s.s, ...cols.map((k) => val(s, k))].map(q).join(","))];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = `champion-scan-${S.market}-${m.key}-${m.d.asOf || "today"}.csv`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function lPop(anchor, html) {   // a small popover under a button
+    document.querySelectorAll(".lpop").forEach((x) => x.remove());
+    const p = document.createElement("div"); p.className = "lpop"; p.innerHTML = html;
+    document.body.appendChild(p);
+    const r = anchor.getBoundingClientRect();
+    p.style.top = (r.bottom + scrollY + 6) + "px";
+    p.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - p.offsetWidth - 8)) + "px";
+    p.addEventListener("click", (e) => e.stopPropagation());
+    p.addEventListener("keydown", (e) => e.stopPropagation());
+    setTimeout(() => document.addEventListener("click", function off(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener("click", off); } }), 0);
+    return p;
+  }
+  function lFilterPop(anchor, m, k, idx, rerender) {
+    const c = LCOL[k], cur = idx != null ? m.filters[idx] : m.filters.find((f) => f.k === k);
+    const save = (f) => { const fs = m.filters.filter((x) => x !== cur); if (f) fs.push(f); lSet("filt", m.key, fs); lPgSet(m.pk, 0); p.remove(); rerender(); };
+    let p;
+    if (c.f === "num") {
+      const op = cur ? cur.op : "gt";
+      p = lPop(anchor, `<div class="lph">${esc(c.t === "rs" ? "RS " + c.l : c.l)}</div>
+        <div class="seg lop">${[["gt", "above"], ["lt", "below"], ["bt", "between"]].map(([o, l]) => `<button type="button" data-op="${o}" class="${o === op ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="lvals"><input type="number" id="lfa" value="${cur ? cur.a : (c.t === "rs" ? 80 : "")}" step="any"><span class="and" ${op === "bt" ? "" : "hidden"}>and</span><input type="number" id="lfb" value="${cur && cur.b != null ? cur.b : ""}" step="any" ${op === "bt" ? "" : "hidden"}></div>
+        <div class="lpb"><button type="button" class="ghost" id="lfx">${cur ? "Remove" : "Cancel"}</button><button type="button" id="lfok">Apply</button></div>`);
+      let o2 = op;
+      p.querySelector(".lop").addEventListener("click", (e) => { const b = e.target.closest("button[data-op]"); if (!b) return; o2 = b.dataset.op;
+        p.querySelectorAll(".lop button").forEach((x) => x.classList.toggle("on", x === b)); p.querySelector(".and").hidden = p.querySelector("#lfb").hidden = o2 !== "bt"; });
+      const ok = () => { const a = Number(p.querySelector("#lfa").value), b = Number(p.querySelector("#lfb").value);
+        if (p.querySelector("#lfa").value === "" || (o2 === "bt" && p.querySelector("#lfb").value === "")) return;
+        save({ k, op: o2, a, b: o2 === "bt" ? b : null }); };
+      p.querySelector("#lfok").addEventListener("click", ok);
+      p.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); if (e.key === "Escape") p.remove(); });
+      p.querySelector("#lfx").addEventListener("click", () => cur ? save(null) : p.remove());
+      p.querySelector("#lfa").focus();
+    } else {
+      // values present in the list (before this column's own filter), most common first
+      const others = m.filters.filter((f) => f !== cur);
+      const base = m.rows.filter((s) => others.every((f) => lPass(m.d, s, f)));
+      const cnt = new Map();
+      for (const s of base) for (const v of (k === "th" ? stockThemes(m.d, s).map((x) => x.t.name) : [s[k] || NCL])) cnt.set(v, (cnt.get(v) || 0) + 1);
+      const vals = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const sel = new Set(cur ? cur.vals : []);
+      let op = cur ? cur.op : "is";
+      p = lPop(anchor, `<div class="lph">${esc(c.l)}</div>
+        <div class="seg lop">${[["is", "is"], ["not", "is not"]].map(([o, l]) => `<button type="button" data-op="${o}" class="${o === op ? "on" : ""}">${l}</button>`).join("")}</div>
+        ${vals.length > 10 ? `<input type="search" id="lfq" placeholder="Find…">` : ""}
+        <div class="lchk">${vals.map(([v, n]) => `<label data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? "checked" : ""}> ${esc(v)} <span class="n">${n}</span></label>`).join("")}</div>
+        <div class="lpb"><button type="button" class="ghost" id="lfx">${cur ? "Remove" : "Cancel"}</button><button type="button" id="lfok">Apply</button></div>`);
+      p.querySelector(".lop").addEventListener("click", (e) => { const b = e.target.closest("button[data-op]"); if (!b) return; op = b.dataset.op; p.querySelectorAll(".lop button").forEach((x) => x.classList.toggle("on", x === b)); });
+      const fq = p.querySelector("#lfq");
+      if (fq) { fq.addEventListener("input", () => { const q = fq.value.trim().toLowerCase(); p.querySelectorAll(".lchk label").forEach((l) => { l.hidden = q && !l.dataset.v.includes(q); }); }); fq.focus(); }
+      p.querySelector("#lfok").addEventListener("click", () => { const v = [...p.querySelectorAll(".lchk input:checked")].map((x) => x.value); save(v.length ? { k, op, vals: v } : null); });
+      p.querySelector("#lfx").addEventListener("click", () => cur ? save(null) : p.remove());
+    }
+  }
+  function lColsPop(anchor, rerender) {
+    let cols = lCols();
+    const paint = () => {
+      p.querySelector(".lcl").innerHTML = [...cols, ...LCOLS.map((c) => c.k).filter((k) => !cols.includes(k))].map((k) => {
+        const on = cols.includes(k), i = cols.indexOf(k), c = LCOL[k];
+        return `<div class="lcr${on ? "" : " off"}"><label><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}> ${esc(c.t === "rs" ? "RS " + c.l : c.l)}</label>${on ? `<button type="button" data-up="${k}" ${i ? "" : "disabled"} aria-label="Move up">↑</button><button type="button" data-dn="${k}" ${i < cols.length - 1 ? "" : "disabled"} aria-label="Move down">↓</button>` : ""}</div>`;
+      }).join("");
+    };
+    const p = lPop(anchor, `<div class="lph">Columns <span class="sub">for ${esc(LMODE_NAME[lMode()])}</span></div><div class="lnote">Symbol always comes first. Your choice applies to every list.</div><div class="lcl"></div>
+      <div class="lpb"><button type="button" class="ghost" id="lcr">Reset</button><button type="button" id="lcok">Done</button></div>`);
+    paint();
+    const apply = () => { lColsSet(cols); rerender(); };
+    p.querySelector(".lcl").addEventListener("click", (e) => {
+      const ch = e.target.closest("input[data-k]");
+      if (ch) { const k = ch.dataset.k; cols = ch.checked ? [...cols, k] : cols.filter((x) => x !== k); if (!cols.length) cols = ["r3"]; paint(); apply(); return; }
+      const up = e.target.closest("button[data-up]"), dn = e.target.closest("button[data-dn]");
+      const k = (up || dn) && (up || dn).dataset[up ? "up" : "dn"]; if (!k) return;
+      const i = cols.indexOf(k), j = up ? i - 1 : i + 1; if (j < 0 || j >= cols.length) return;
+      [cols[i], cols[j]] = [cols[j], cols[i]]; paint(); apply();
+    });
+    p.querySelector("#lcr").addEventListener("click", () => { cols = LCOLS_DEF[lMode()].slice(); paint(); apply(); });
+    p.querySelector("#lcok").addEventListener("click", () => p.remove());
+  }
+  // star: a click adds / removes in the current list; a double click (or a long press on a phone) picks the list
+  function lStar(root, onToggle) {
+    let tm = null, lp = null, lpDone = false;
+    root.addEventListener("click", (e) => {
+      const st = e.target.closest("[data-star]"); if (!st) return;
+      e.stopPropagation(); e.preventDefault();
+      if (lpDone) { lpDone = false; return; }
+      clearTimeout(tm);
+      tm = setTimeout(() => { tm = null; toggleStar(st.dataset.star); onToggle(st.dataset.star); }, 260);
+    }, true);
+    root.addEventListener("dblclick", (e) => {
+      const st = e.target.closest("[data-star]"); if (!st) return;
+      e.stopPropagation(); e.preventDefault(); clearTimeout(tm); tm = null; wlMenu(st, st.dataset.star);
+    }, true);
+    root.addEventListener("pointerdown", (e) => {
+      const st = e.target.closest("[data-star]"); if (!st || e.pointerType === "mouse") return;
+      clearTimeout(lp); lp = setTimeout(() => { lpDone = true; wlMenu(st, st.dataset.star); }, 520);
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(ev, () => clearTimeout(lp));
+  }
+  function wireStockTable(rerender) {
+    const m = LV; if (!m) return;
+    m.rerender = rerender;
+    const wrap = document.querySelector("#view .lwrap"); if (!wrap) return;
+    const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); scrollTo({ top: Math.max(0, wrap.getBoundingClientRect().top + scrollY - 80) }); };
+    wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
+    const ps = wrap.querySelector(".lpszsel");
+    if (ps) ps.addEventListener("change", () => { S.psz = Number(ps.value); store.set("mp.psz", S.psz); lPgSet(m.pk, 0); rerender(); });
+    $("cvSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-cv]"); if (!b || (b.dataset.cv === "1") === S.cv) return;
+      S.cv = b.dataset.cv === "1"; store.set("mp.cv", S.cv ? "1" : "0"); rerender(); });
+    if ($("cvZoom")) $("cvZoom").addEventListener("click", (e) => { const b = e.target.closest("button[data-z]"); if (!b || b.dataset.z === S.cvz) return; S.cvz = b.dataset.z; store.set("mp.cvz", S.cvz); rerender(); });
+    if ($("cvCols")) $("cvCols").addEventListener("click", (e) => { const b = e.target.closest("button[data-c]"); if (!b || b.dataset.c === S.cvc) return; S.cvc = b.dataset.c; store.set("mp.cvc", S.cvc); rerender(); });
+    if ($("lGrp")) $("lGrp").addEventListener("click", (e) => { const b = e.target.closest("button[data-g]"); if (!b) return; lSet("grp", m.key, b.dataset.g === "1"); lPgSet(m.pk, 0); rerender(); });
+    if ($("cvMa")) $("cvMa").addEventListener("click", (e) => { e.stopPropagation(); maMenu(e.currentTarget); });
+    if ($("lColsBtn")) $("lColsBtn").addEventListener("click", (e) => { e.stopPropagation(); lColsPop(e.currentTarget, rerender); });
+    if ($("lClear")) $("lClear").addEventListener("click", () => { lSet("filt", m.key, []); lPgSet(m.pk, 0); rerender(); });
+    if ($("lSaveScan")) $("lSaveScan").addEventListener("click", () => scanFromChips(m));
+    wrap.querySelectorAll("[data-cx]").forEach((b) => b.addEventListener("click", () => { lSet("filt", m.key, m.filters.filter((_, i) => i !== Number(b.dataset.cx))); lPgSet(m.pk, 0); rerender(); }));
+    wrap.querySelectorAll("[data-ce]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); const f = m.filters[Number(b.dataset.ce)]; lFilterPop(b, m, f.k, Number(b.dataset.ce), rerender); }));
+    // copy / CSV: the whole list (every page), in this order
+    const cb = $("copyBtn"), menu = $("copyMenu");
+    cb.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+    menu.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-fmt]"); if (!b) return;
+      e.stopPropagation(); menu.hidden = true;
+      if (b.dataset.fmt === "csv") { lCsv(m); return; }
+      const tv = b.dataset.fmt === "tv", txt = m.all.map(tv ? tvSymbol : mioSymbol).join(",");
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {
+        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
+      }
+      cb.textContent = ok ? `Copied ${m.all.length} for ${tv ? "TradingView" : "MarketInOut"}` : "Copy failed";
+      setTimeout(() => { if (cb.isConnected) cb.textContent = "Copy list ▾"; }, 2200);
+    });
+    lStar(wrap, (sym) => { if (S.view === "watch") rerender(); else wlPaint(sym); });
+    const open = (sym) => { const s = m.all.find((x) => x.s === sym); if (s) openChart(m.d, s, m.all); };   // ‹ › walk the whole list
+    const tb = $("lt");
+    if (tb) {
+      tb.querySelector("thead").addEventListener("click", (e) => {
+        const fb = e.target.closest("button[data-f]");
+        if (fb) { e.stopPropagation(); lFilterPop(fb, m, fb.dataset.f, null, rerender); return; }
+        const t = e.target.closest("th[data-k]"); if (!t) return;
+        const k = t.dataset.k, str = ["s", "n", "ind", "sec", "th"].includes(k) || (m.o.extra || []).some((x) => x.key === k && x.str);
+        lSet("sort", m.key, { k, d: m.sort.k === k ? -m.sort.d : (str ? 1 : -1) }); lPgSet(m.pk, 0); rerender();
+      });
+      tb.querySelector("tbody").addEventListener("click", (e) => {
+        const a = e.target.closest("a[data-gv]");
+        if (a) { e.preventDefault(); if (a.dataset.gk.replace(/[ |]/g, "")) go({ view: a.dataset.gv, group: a.dataset.gk, q: "" }); return; }
+        const tag = e.target.closest("[data-t]");
+        if (tag) { go({ view: "themes", group: tag.dataset.t, q: "" }); return; }
+        const tr = e.target.closest("tr[data-s]"); if (tr) open(tr.dataset.s);
+      });
+    }
+    if (S.cv) cvGrid(m, open); else cvClear(true);
+  }
+  // [ and ] : previous / next page of the list on screen
+  document.addEventListener("keydown", (e) => {
+    if ($("modal").classList.contains("open") || e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key === "[" || e.key === "]") && LV && LV.rerender && document.querySelector("#view .lwrap")) {
+      const n = LV.pg + (e.key === "]" ? 1 : -1); if (n < 0 || n >= LV.pages) return;
+      e.preventDefault(); lPgSet(LV.pk, n); LV.rerender();
+    }
+  });
+  function cvGrid(m, open) {
+    cvClear(true);
+    const gen = cvGen, grid = $("cvGrid"); if (!grid) return;
+    const n = lPerRow();
+    grid.style.setProperty("--n", n); grid.classList.toggle("one", n === 1);
     cvIO = new IntersectionObserver((ents) => {
       for (const en of ents) {
         const el = en.target;
-        if (en.isIntersecting) { el.dataset.vis = "1"; cvDraw(el, d, gen); }
+        if (en.isIntersecting) { el.dataset.vis = "1"; cvDraw(el, m.d, gen); }
         else {
           delete el.dataset.vis;
           const ch = cvCharts.get(el);
@@ -1998,30 +2440,26 @@
         }
       }
     }, { rootMargin: "900px 0px" });
-    let shown = 0;
-    const more = () => {
-      if (gen !== cvGen) return;
-      let n = 0, html = "";
-      while (shown < items.length && n < 24) { const x = items[shown++]; if (x.s) n++; html += x.sect ? `<div class="cvsect lv${x.lv}${x.coll ? " coll" : ""}"${x.sec ? ` data-sec="${esc(x.sec)}" title="Click to collapse or expand"` : ""}>${esc(x.sect)}${x.n ? `<span class="scnt">${esc(x.n)}</span>` : ""}</div>` : one(x.s); }
-      grid.insertAdjacentHTML("beforeend", html);
-      grid.querySelectorAll(".cvcard:not([data-o])").forEach((el) => { el.dataset.o = "1"; cvIO.observe(el); });
-      tail.textContent = shown < items.length ? `Loading more charts…` : `${list.length} chart${list.length === 1 ? "" : "s"}`;
-    };
-    more();
-    cvMoreIO = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting) && shown < items.length) more(); }, { rootMargin: "1200px 0px" });
-    cvMoreIO.observe(tail);
+    grid.querySelectorAll(".lcc").forEach((el) => cvIO.observe(el));
+    if (n === 1) {   // the pinned band says where you are: stock x of y in this industry, n of N overall
+      cvMoreIO = new IntersectionObserver((ents) => {
+        for (const en of ents) {
+          if (!en.isIntersecting) continue;
+          const el = en.target, sec = el.closest(".lband-s"); if (!sec) continue;
+          const cards = [...sec.querySelectorAll(".lcc")], i = cards.indexOf(el);
+          const all = m.all.findIndex((x) => x.s === el.dataset.s);
+          const pos = sec.querySelector(".pos"); if (pos) pos.textContent = `${i + 1} of ${cards.length} here · ${all + 1} of ${m.all.length}`;
+        }
+      }, { threshold: 0.55 });
+      grid.querySelectorAll(".lcc").forEach((el) => cvMoreIO.observe(el));
+    }
     grid.addEventListener("click", (e) => {
-      const st = e.target.closest("[data-star]");
-      if (st) { toggleStar(st.dataset.star); if (S.view === "watch") rerender(); else wlPaint(st.dataset.star); return; }
       const tg = e.target.closest("[data-t]");
       if (tg) { go({ view: "themes", group: tg.dataset.t, q: "" }); return; }
-      const sh = e.target.closest(".cvsect[data-sec]");
-      if (sh) { toggleColl(sh.dataset.sec); rerender(); return; }
-      const c = e.target.closest(".cvcard"); if (!c) return;
-      const s = by.get(c.dataset.s); if (s) openChart(d, s, list);
+      const c = e.target.closest(".lcc"); if (c) open(c.dataset.s);
     });
   }
-  const copyBtn = (n) => n ? `<span class="copyw"><button class="ghost" id="copyBtn" type="button">Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button></span></span>` : "";
+  const copyBtn = () => "";   // the list bar has Copy list (and CSV) now
   function wireCopy(rows) {
     const cb = $("copyBtn"), menu = $("copyMenu"); if (!cb) return;
     cb.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
@@ -2125,7 +2563,7 @@
     if (!g) { S.group = null; return renderGroups(d); }
     const isTh = S.view === "themes";
     if (!valSteps(d).includes(S.gVal)) S.gVal = 0;
-    let rows = sortBy(g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal), S.sSort);
+    const rows = g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal);
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
@@ -2140,11 +2578,11 @@
         <select id="gVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.gVal ? "selected" : ""}>${n ? `${n} (${esc(d.valueUnit)})` : "Any"}</option>`).join("")}</select>
         <span class="note">${rows.length} of ${g.stocks.length} stocks</span><span class="grow"></span>${cvBtn()}${copyBtn(rows.length)}</div>
 
-      ${stockTable(d, rows, isTh ? g.core : null, isTh ? g.key : null)}`;
-    $("gVal").addEventListener("change", (e) => { S.gVal = Number(e.target.value); store.set("mp.gVal", S.gVal); renderStocks(d); });
+      ${stockTable(d, rows, { key: S.view, pageKey: S.view + ":" + S.group, markCore: isTh ? g.core : null, skipTheme: isTh ? g.key : null })}`;
+    $("gVal").addEventListener("change", (e) => { S.gVal = Number(e.target.value); store.set("mp.gVal", S.gVal); lPgSet(S.view + ":" + S.group, 0); renderStocks(d); });
     wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
-    wireStockTable(d, rows, () => renderStocks(d));
+    wireStockTable(() => renderStocks(d));
   }
 
   // every rated stock, with filters: a leaders list across the whole market
@@ -2156,9 +2594,7 @@
     let rows = d.stocks.filter((s) => (!S.hideSeen || !SEEN.has(s.s)) && (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
       (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
         stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
-    rows = sortBy(rows, S.sSort);
     const total = rows.length;
-    const page = rows.slice(0, S.shown);
     const vu = esc(d.valueUnit);
     S.fWin = winOk(S.fWin);
     const winL = WIN.find(([k]) => k === S.fWin)[1];
@@ -2172,8 +2608,7 @@
         <span class="lbl">Avg Vol ≥</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="grow"></span>
-        <span class="note" title="${total > page.length ? `First ${page.length} shown; scroll down for more` : ""}">${total.toLocaleString()} stocks</span>
-        ${cvBtn()}${copyBtn(page.length)}
+        <span class="note">${total.toLocaleString()} stocks</span>
       </div>
 
       <div class="scanbar">
@@ -2181,26 +2616,24 @@
         <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
         <span class="note">${SEEN.size ? `${SEEN.size} chart${SEEN.size === 1 ? "" : "s"} seen since ${esc(fmtDate(scanGet().start))}` : "No charts seen yet in this scan"} · seen stocks have a <span class="seendot"></span> in every list</span>
       </div>
-      ${stockTable(d, page)}
-      ${total > page.length ? `<div class="more"><button class="ghost" id="more">Show ${Math.min(200, total - page.length)} more</button></div>` : ""}`;
+      ${stockTable(d, rows, { key: "all", empty: "No stocks match these filters." })}`;
     $("q").addEventListener("input", (e) => {
-      S.q = e.target.value; S.shown = 200;
+      S.q = e.target.value; lPgSet("all", 0);
       const pos = e.target.selectionStart; renderAll(d);
       const q2 = $("q"); q2.focus(); q2.setSelectionRange(pos, pos);
     });
     $("fWinSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-w]"); if (!b) return;
-      S.fWin = b.dataset.w; store.set("mp.fWin", S.fWin); S.sSort = { k: S.fWin, d: -1 }; S.shown = 200; renderAll(d); });
-    $("fRs").addEventListener("change", (e) => { S.fRs = Number(e.target.value); store.set("mp.fRs", S.fRs); S.shown = 200; renderAll(d); });
-    $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); S.shown = 200; renderAll(d); });
-    if ($("more")) $("more").addEventListener("click", () => { S.shown += 200; renderAll(d); });
+      S.fWin = b.dataset.w; store.set("mp.fWin", S.fWin); lSet("sort", "all", { k: S.fWin, d: -1 }); lPgSet("all", 0); renderAll(d); });
+    $("fRs").addEventListener("change", (e) => { S.fRs = Number(e.target.value); store.set("mp.fRs", S.fRs); lPgSet("all", 0); renderAll(d); });
+    $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); lPgSet("all", 0); renderAll(d); });
     wireSg(() => renderAll(d));
-    $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); S.shown = 200; renderAll(d); });
+    $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); lPgSet("all", 0); renderAll(d); });
     $("newScan").addEventListener("click", () => {
       const n = scanGet().syms.length;
       if (n && !confirm(`Start a new scan? This forgets the ${n} chart${n === 1 ? "" : "s"} seen so far (${S.market === "in" ? "India" : "US"}).`)) return;
-      store.set(scanKey(), JSON.stringify({ start: "", syms: [] })); S.shown = 200; renderAll(d);
+      store.set(scanKey(), JSON.stringify({ start: "", syms: [] })); renderAll(d);
     });
-    wireStockTable(d, page, () => renderAll(d));
+    wireStockTable(() => renderAll(d));
   }
 
   let renderSeq = 0;
@@ -2524,7 +2957,7 @@
     const LC = window.LightweightCharts;
     const ch = LC.createChart(el, {
       autoSize: true,
-      layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: innerWidth < 700 ? 10 : 11 },
+      layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: opt.small ? 9 : innerWidth < 700 ? 10 : 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
       timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 4 },
@@ -3115,6 +3548,7 @@
   function closeChart(silent, keepReplay) {
     descClose();
     if (!$("modal").classList.contains("open")) return;
+    const lastSym = S.chartStock && S.chartStock.s;
     if (history.state && history.state.chart) history.replaceState({ mp: 1 }, "", location.href);   // closed by hand: Back won't reopen it
     $("modal").classList.remove("open");
     document.body.style.overflow = "";
@@ -3125,7 +3559,11 @@
     // before (his call, 5 Dec 2026). Not when the chart closes to open such a list (keepReplay).
     if (!keepReplay && (S.rp.day != null || S.rp.pick || S.rp.off || "rpListPrev" in S)) {
       S.rp.day = null; S.rp.pick = false; S.rpRs = null; S.rp.off = false;
-      if ("rpListPrev" in S) { S.asOf = S.rpListPrev; delete S.rpListPrev; S.showNext = false; S.shown = 200; if (!silent) render(); }
+      if ("rpListPrev" in S) { S.asOf = S.rpListPrev; delete S.rpListPrev; S.showNext = false; S.shown = 200; if (!silent) render(); return; }
+    }
+    if (!keepReplay && !silent && lastSym && LV && LV.rerender && document.querySelector("#view .lwrap")) {
+      const i = LV.all.findIndex((x) => x.s === lastSym), pg = i >= 0 ? Math.floor(i / S.psz) : LV.pg;
+      if (pg !== LV.pg) { lPgSet(LV.pk, pg); LV.rerender(); }
     }
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });

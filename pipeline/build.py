@@ -402,6 +402,7 @@ def compute(stocks, prices, cfg):
             "x": stocks[sym].get("x") or cfg["mics"][stocks[sym]["mic"]],
             "c": round(c, 2),
             "d1": round((c / float(close[-2]) - 1) * 100, 2) if len(close) > 1 and close[-2] else None,
+            "w1": round((c / float(close[-6]) - 1) * 100, 2) if len(close) > 5 and close[-6] else None,   # Week %: last 5 trading days
             "v": round(value, 2),
         }
         # Turnover trend: average traded value of the last 50 days vs the last 200 days
@@ -462,6 +463,8 @@ def compute_history(prices, cfg, start=HIST_START):
     day64 = np.array(days, dtype="datetime64[D]")
     T, N = len(days), len(syms)
     V = np.full((T, N), np.nan)
+    DP = np.full((T, N), np.nan, np.float32)   # Day % and Week % (5 trading days) for the lists on past dates (his ask, 6 Dec 2026)
+    WP = np.full((T, N), np.nan, np.float32)
     R = {k: np.full((T, N), np.nan) for k in WINDOWS}
     for j, sym in enumerate(syms):
         p = prices[sym]
@@ -479,6 +482,10 @@ def compute_history(prices, cfg, start=HIST_START):
         v = (cs[pc + 1] - cs[pc + 1 - n50]) / n50 / cfg["value_divisor"]
         ok &= np.isfinite(v) & (v >= cfg["min_value"])   # same test as compute(): before rounding
         V[ok, j] = np.round(v[ok], 2)
+        for arr, n in ((DP, 1), (WP, 5)):
+            prev = close[np.clip(pc - n, 0, None)]
+            good = ok & (pc - n >= 0) & (prev > 0)
+            arr[good, j] = (c[good] / prev[good] - 1) * 100
         for key, n in WINDOWS.items():
             prev = close[np.clip(pc - n, 0, None)]
             good = ok & (pc - n >= 0) & (prev > 0)
@@ -501,6 +508,7 @@ def compute_history(prices, cfg, start=HIST_START):
         ri = np.array([], int)          # rated but not shown: none since every rated stock shows (kept for the format)
         snaps.append({"n": int(rated.sum()), "i": shown, "a": RS["r3"][t, shown], "b": RS["r6"][t, shown],
                       "c": RS["r12"][t, shown], "w": RS["r5"][t, shown], "m": RS["r21"][t, shown], "v": np.round(V[t, shown], 1),
+                      "dp": np.round(DP[t, shown], 1), "wp": np.round(WP[t, shown], 1),
                       "ri": ri, "rr": np.stack([RS[k][t, ri] for k in ("r3", "r6", "r12", "r5", "r21")], 1)})
     log(f"History: {T} trading days from {days[0]} to {days[-1]}")
     return days, syms, snaps
@@ -872,7 +880,9 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
     for day, x in zip(days, snaps):
         m = months.setdefault(day[:7], {})
         m[day] = {"n": x["n"], "i": remap[x["i"]].tolist(), "a": x["a"].tolist(), "b": x["b"].tolist(),
-                  "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist()}
+                  "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist(),
+                  "dp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["dp"]],
+                  "wp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["wp"]]}
         for hk in ("k", "kd"):   # Big Gainers / Big Losers that day (stock indices; [] = scanned, none)
             if hk in x:
                 m[day][hk] = remap[np.asarray(x[hk])].tolist()
