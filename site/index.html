@@ -454,6 +454,47 @@
   .stchip:hover { border-color: var(--blue); }
   .stchip.off { opacity: .5; cursor: default; }
   .stchip.hit { outline: 2px solid #0C86D0; outline-offset: 1px; }
+  /* Chart view, layout A (his pick, 6 Dec 2026): a header strip above the chart, nothing over the candles;
+     peers in a side panel he opens with the Peers button */
+  #modal .mbar { position: static !important; max-width: none !important; display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 14px !important;
+    border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; background: var(--card) !important;
+    padding: 8px 18px !important; flex-shrink: 0; left: auto; top: auto; }
+  #modal .mbar .mid { flex: 0 1 auto !important; }
+  #modal .mbar .mth { flex: 1 1 100% !important; width: auto !important; min-width: 0 !important; }
+  #modal .mbar .mleg, #modal #mtags, #modal #mrel { display: none !important; }
+  .mbar .pbtn { font: 600 12px Montserrat, system-ui, sans-serif; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--body); cursor: pointer; margin-left: auto; }
+  .mbar .pbtn.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  .mbar:not(.rson) .pbtn { margin-left: 8px; }
+  .mfoot .hk { cursor: help; }
+  .peers { position: relative; flex: 0 0 var(--pw, 320px); width: var(--pw, 320px); border-left: 1px solid var(--line); background: var(--card); display: flex; min-height: 0; }
+  .peers[hidden] { display: none; }
+  .pgrip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 4; }
+  .pgrip:hover, .pgrip.on { background: color-mix(in srgb, var(--blue-l) 40%, transparent); }
+  .pin { flex: 1; overflow: auto; padding: 10px 12px 14px; font-size: 12.5px; }
+  .pin .ptop { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+  .pin .ptop .lb { font-size: 11px; color: var(--mute); font-weight: 600; margin-right: 2px; }
+  .pin .ptop button { border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .pin .ptop button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
+  .pin .psec { margin-top: 10px; }
+  .pin .phd { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .pin .phd a { font-weight: 700; color: var(--ink); text-decoration: none; } .pin .phd a:hover { text-decoration: underline; }
+  .pin .phd .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+  .pin .phd .c { font-size: 11px; color: var(--mute); margin-left: auto; }
+  .pin .prow, .pin .pcols { display: grid; grid-template-columns: minmax(0, 1fr) 52px repeat(var(--pk, 2), 38px); align-items: center; gap: 6px; padding: 3px 0; }
+  .pin .pcols { font-size: 10.5px; color: var(--mute); font-weight: 700; text-align: right; padding-top: 6px; }
+  .pin .prow { border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+  .pin .prow.me { background: var(--tint); border-radius: 6px; }
+  .pin .pname { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .pin .ps { border: 0; background: none; padding: 0; font: 700 12.5px Montserrat, system-ui, sans-serif; color: var(--blue-d); cursor: pointer; white-space: nowrap; }
+  .pin .ps:hover { text-decoration: underline; }
+  .pin .pth { border: 1px solid var(--chip-line, var(--line)); background: var(--chip, var(--card)); color: var(--body); border-radius: 999px; padding: 0 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pin .pv { text-align: right; color: var(--body); font-variant-numeric: tabular-nums; }
+  .pin .rs { font-size: 11.5px; padding: 1px 4px; min-width: 0; text-align: center; }
+  .pin .pmore { display: block; margin-top: 4px; font-size: 11.5px; color: var(--blue-d); text-decoration: none; }
+  @media (max-width: 699px), (pointer: coarse) {
+    .peers { position: absolute; right: 0; top: 0; bottom: 0; z-index: 8; width: min(92vw, var(--pw, 320px)); box-shadow: -8px 0 24px rgba(18,43,69,.15); }
+    #modal .mbar { padding: 6px 10px !important; gap: 4px 10px !important; }
+  }
   .lvtabs button .c { font-weight: 600; opacity: .7; margin-left: 4px; }
   .lvhelp { font-size: 12.5px; color: var(--body); margin: 0 0 12px; line-height: 1.5; }
   .lvcard .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
@@ -819,8 +860,8 @@
 <div id="modal" role="dialog" aria-modal="true">
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
+    <div class="mbar" id="mbar"></div>
     <div class="mcharts">
-      <div class="mbar" id="mbar"></div>
       <div class="rpbar" id="rpBar" hidden>
         <span class="rphint" id="rpTxt"></span>
         <span class="rpsep"></span>
@@ -834,12 +875,13 @@
         <button type="button" class="rpi rpx" id="rpExit" title="Leave replay" aria-label="Leave replay">×</button>
       </div>
       <div class="pane"><div class="carea" id="chartIn"></div></div>
+      <aside class="peers" id="peers" hidden><div class="pgrip" id="pGrip" title="Drag to widen or narrow"></div><div class="pin" id="peersIn"></div></aside>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
     <div class="mfoot">
-      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note"> · ← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · Shift + click measure · , search</span>
+      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note hk" title="← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · Shift + click measure · , search · P peers">⌨ Keys</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
@@ -2781,6 +2823,7 @@
       <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${num(s.v, 0)}</b> ${esc((S.data[S.market] || {}).valueUnit || "")}<span class="mavd"></span></span>` : ""}${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span><button type="button" class="rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)">⏪<span class="rpl"> Replay</span></button></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
+      <button type="button" class="pbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)">Peers ${S.peersOn ? "▸" : "◂"}</button>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
@@ -2793,6 +2836,8 @@
     $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
+    $("peerBtn").addEventListener("click", (e) => { e.stopPropagation(); togglePeers(); });
+    renderPeers(d, s);
     const ts = stockThemes(d, s);
     $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
       ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Primary: main business" : "Secondary: a real segment"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
@@ -2935,6 +2980,79 @@
   }, { passive: true });
   // RS shown above the chart: its own choice, separate from the table columns
   const chartWin = () => { const v = WIN.filter(([k]) => S.chartRs.includes(k)); return v.length ? v : [WIN[2]]; };
+  // ---- Peers side panel (his ask, 6 Dec 2026): same industry and same theme stocks, two RS of his choice
+  // (more as the panel widens), Avg Vol; a symbol opens its chart, a theme tag opens that theme's list.
+  S.peersOn = store.get("mp.peers") === "1";
+  S.pw = Math.min(700, Math.max(240, Number(store.get("mp.pw")) || 320));
+  S.peerRs = (store.get("mp.peerRs") || "r3,r6").split(",").filter((k) => WIN.some(([x]) => x === k)).slice(0, 2);
+  if (S.peerRs.length < 2) S.peerRs = ["r3", "r6"];
+  S.peerAll = {};
+  function peerCols() {
+    const k = Math.max(2, Math.min(5, 2 + Math.floor((S.pw - 320) / 46)));
+    const rest = WIN.map(([x]) => x).filter((x) => !S.peerRs.includes(x));
+    return [...S.peerRs, ...rest].slice(0, k);
+  }
+  function renderPeers(d, s) {
+    const box = $("peers"); if (!box) return;
+    box.hidden = !S.peersOn; box.style.setProperty("--pw", S.pw + "px");
+    if (!S.peersOn || !s || !d) return;
+    const cols = peerCols(), lab = Object.fromEntries(WIN), key = cols[0];
+    const sections = [];
+    if (s.sec && s.ind) sections.push({ k: "Industry", name: s.ind, gv: "industries", gk: s.sec + " | " + s.ind, list: d.stocks.filter((o) => o.sec === s.sec && o.ind === s.ind) });
+    for (const x of stockThemes(d, s).slice(0, 3)) {
+      const ti = d.themes.indexOf(x.t);
+      sections.push({ k: "Theme", name: x.t.name, gv: "themes", gk: x.t.id, ti, list: d.stocks.filter((o) => (o.th || []).some(([t]) => t === ti)) });
+    }
+    const otherTheme = (o, ti) => { const t = stockThemes(d, o).find((x) => d.themes.indexOf(x.t) !== ti); return t ? t.t : null; };
+    S.peerLists = [];
+    const html = sections.map((sec, si) => {
+      sec.list.sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
+      S.peerLists[si] = sec.list;
+      const all = S.peerAll[sec.gk], shown = all ? sec.list : sec.list.slice(0, 30);
+      if (!all && !shown.includes(s) && sec.list.includes(s)) shown.push(s);
+      return `<div class="psec" data-si="${si}">
+        <div class="phd"><span class="k">${sec.k}</span><a href="#" data-gv="${sec.gv}" data-gk="${esc(sec.gk)}" title="Open the full ${sec.k.toLowerCase()} list">${esc(sec.name)}</a><span class="c">${sec.list.length}</span></div>
+        <div class="pcols"><span style="text-align:left">Stock</span><span>Avg Vol</span>${cols.map((c) => `<span>${lab[c]}</span>`).join("")}</div>
+        ${shown.map((o) => { const t = otherTheme(o, sec.ti); return `<div class="prow${o === s ? " me" : ""}"><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${t ? `<button type="button" class="pth" data-t="${esc(t.id)}" title="Open the ${esc(t.name)} theme">${esc(t.name)}</button>` : ""}</span><span class="pv">${o.v != null ? num(o.v, 0) : "·"}</span>${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`; }).join("")}
+        ${!all && sec.list.length > shown.length ? `<a href="#" class="pmore" data-all="${esc(sec.gk)}">Show all ${sec.list.length}</a>` : ""}
+      </div>`;
+    }).join("");
+    $("peersIn").innerHTML = `<div class="ptop"><span class="lb">RS</span>${WIN.map(([k, l]) => `<button type="button" data-rk="${k}" class="${S.peerRs.includes(k) ? "on" : ""}" title="Show this RS (the two chosen come first; sorted by the first)">${l}</button>`).join("")}</div>
+      <div style="--pk:${cols.length}">${html || `<div class="none">No industry or theme for this stock.</div>`}</div>`;
+    $("peersIn").style.setProperty("--pk", cols.length);
+  }
+  $("peersIn").addEventListener("click", (e) => {
+    const rk = e.target.closest("button[data-rk]");
+    if (rk) { const k = rk.dataset.rk; S.peerRs = [k, ...S.peerRs.filter((x) => x !== k)].slice(0, 2); store.set("mp.peerRs", S.peerRs.join(",")); renderPeers(curData(), S.chartStock); return; }
+    const a = e.target.closest("a[data-gv]");
+    if (a) { e.preventDefault(); goFromChart({ view: a.dataset.gv, group: a.dataset.gk, q: "" }); return; }
+    const all = e.target.closest("a[data-all]");
+    if (all) { e.preventDefault(); S.peerAll[all.dataset.all] = 1; renderPeers(curData(), S.chartStock); return; }
+    const t = e.target.closest("button[data-t]");
+    if (t) { goFromChart({ view: "themes", group: t.dataset.t, q: "" }); return; }
+    const b = e.target.closest("button[data-s]");
+    if (b) {
+      const list = S.peerLists[Number(b.closest(".psec").dataset.si)] || [];
+      const o = list.find((x) => x.s === b.dataset.s);
+      if (o) openChart(curData(), o, list);   // previous / next walks this list
+    }
+  });
+  function togglePeers() {
+    S.peersOn = !S.peersOn; store.set("mp.peers", S.peersOn ? "1" : "");
+    const b = $("peerBtn"); if (b) { b.classList.toggle("on", S.peersOn); b.textContent = "Peers " + (S.peersOn ? "▸" : "◂"); }
+    renderPeers(curData(), S.chartStock);
+  }
+  {
+    let drag = null;
+    $("pGrip").addEventListener("pointerdown", (e) => { drag = { x: e.clientX, w: S.pw }; $("pGrip").classList.add("on"); $("pGrip").setPointerCapture(e.pointerId); e.preventDefault(); });
+    $("pGrip").addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const w = Math.min(700, Math.max(240, drag.w + (drag.x - e.clientX)));
+      if (w !== S.pw) { const before = peerCols().length; S.pw = w; $("peers").style.setProperty("--pw", w + "px"); if (peerCols().length !== before) renderPeers(curData(), S.chartStock); }
+    });
+    const end = () => { if (!drag) return; drag = null; $("pGrip").classList.remove("on"); store.set("mp.pw", String(S.pw)); };
+    $("pGrip").addEventListener("pointerup", end); $("pGrip").addEventListener("pointercancel", end);
+  }
   const chartRsHtml = (s) => chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(s[k])}`).join("");
   // RS of the stock's themes (click a theme to switch); falls back to the industry when it has no theme
   const groupCache = new WeakMap();
@@ -3012,6 +3130,7 @@
     const typing = e.target.closest("input, textarea, select");
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
+    if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
     if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select") && S.chartStock) {
