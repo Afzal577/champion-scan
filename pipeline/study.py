@@ -486,6 +486,50 @@ def sheet_themes(market, csv_text, prices, idx_prices, names, log):
     return out, need
 
 
+def anchor(market, csv_text, prices, base, log, win=30):
+    """For each sheet theme: the theme's own stocks as an equal-weight line divided by the benchmark; the new start is
+    that line's lowest close within `win` trading days of the sheet's start, the new end its highest close after that
+    within `win` trading days of the sheet's end."""
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(csv_text)))
+    head = [c.strip().lower() for c in rows[0]]
+    col = {k: head.index(k) for k in head if k}
+    bd, bc = list(base["dates"]), np.asarray(base["close"], float)
+    out = []
+    for r in rows[1:]:
+        if r[col["market"]].strip().lower() not in MARKET_WORDS[market]:
+            continue
+        a, b = _date(r[col["start"]]), _date(r[col["end"]])
+        syms = [x for x in re.split(r"[\s,;]+", r[col["stocks"]].upper()) if x and x in prices]
+        if not a or not b or len(syms) < 2:
+            continue
+        ia, ib = _bisect(bd, a) - 1, _bisect(bd, b) - 1
+        lo, hi = max(1, ia - win), min(len(bd) - 1, ib + win)
+        days = bd[lo - 1:hi + 1]
+        rets = []
+        for x in syms:
+            p = prices[x]
+            d, c = p["dates"], np.asarray(p["close"], float)
+            pos = np.array([_bisect(d, k) - 1 for k in days])
+            v = np.where(pos >= 0, c[np.clip(pos, 0, None)], np.nan)
+            rets.append(v[1:] / v[:-1] - 1)
+        m = np.nanmean(np.array(rets), 0)
+        m = np.nan_to_num(m)
+        ew = np.cumprod(1 + m)
+        rel = ew / (bc[lo:hi + 1] / bc[lo - 1])
+        s0, s1 = 0, min(len(rel) - 1, (ia - lo) + win)
+        i0 = s0 + int(np.argmin(rel[s0:s1 + 1]))
+        e0 = max(i0 + 1, (ib - lo) - win)
+        if e0 > len(rel) - 1:
+            continue
+        i1 = e0 + int(np.argmax(rel[e0:]))
+        out.append({"name": r[col["theme"]], "old": [a, b], "new": [days[1:][i0], days[1:][i1]],
+                    "gain": round(float(rel[i1] / rel[i0] - 1), 3)})
+    log(f"Theme Study {market}: re-anchored {len(out)} themes against the benchmark")
+    return out
+
+
 def _bisect(dates, day):
     import bisect
     return bisect.bisect_right(dates, day)

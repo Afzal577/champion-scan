@@ -1528,6 +1528,10 @@ def main():
                 ix = {k: v for k, v in ix.items() if v}
         if text:
             study_rows, need = study.sheet_themes(args.market, text, prices, ix or {}, {k: v["name"] for k, v in stocks.items()}, log)
+            if os.environ.get("STUDY_RUN") == "1" and args.market == "in" and ix.get("Nifty 500"):   # dates re-anchored on the Nifty 500
+                json.dump(study.seal_for(os.path.join(ROOT, "pipeline", "study_pub.pem"),
+                                         study.anchor(args.market, text, prices, ix["Nifty 500"], log)),
+                          open(os.path.join(STATE_DIR, "study_anchor_in.sealed.json"), "w"))
             if os.environ.get("STUDY_RUN") == "1":   # the measured rows, sealed for the study author (fills the sheet's numbers)
                 json.dump(study.seal_for(os.path.join(ROOT, "pipeline", "study_pub.pem"), study_rows),
                           open(os.path.join(STATE_DIR, f"study_rows_{args.market}.sealed.json"), "w"))
