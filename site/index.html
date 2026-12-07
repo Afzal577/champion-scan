@@ -1071,6 +1071,19 @@
   @media (max-width: 1250px) { body.top2 header.top { gap: 10px; } body.top2 header.top .asof > span { display: none; } body.top2 header.top .asof input { width: 122px; }
     body.top2 header.top .gs { flex: 0 1 130px; min-width: 110px; } body.top2 header.top .logo { height: 26px; } body.top2 header.top .tabs { gap: 11px; } }
   @media (max-width: 960px) { body.top2 header.top .gs { display: none; } body.top2 header.top .tabs { gap: 8px; } body.top2 header.top .tabs button { font-size: 12px; } body.top2 header.top .asof input { width: 112px; } }
+  /* the boxes between the top bar and the View line: smaller buttons and type (his ask, 7 Dec 2026) */
+  @media (min-width: 700px) {
+    #view > .toolbar, #view .scbox { font-size: 12px; padding: 6px 10px; }
+    #view > .toolbar { gap: 8px; }
+    #view > .toolbar input[type="search"], #view > .toolbar input[type="text"], #view > .toolbar .fq, #view > .toolbar .search { height: 30px; font-size: 12.5px; padding-top: 4px; padding-bottom: 4px; }
+    #view > .toolbar select, #view .scbox select { font-size: 12px; height: 28px; padding: 2px 6px; }
+    #view > .toolbar .seg button { padding: 3px 10px; font-size: 12px; }
+    #view > .toolbar button.ghost, #view > .toolbar .scanbtn, #view .scbox button.ghost { padding: 3px 11px; font-size: 12px; min-height: 0; height: 28px; }
+    #view > .toolbar .note, #view > .toolbar .lbl, #view > .toolbar .mute { font-size: 11.5px; }
+    #view .scbox .scic { width: 26px; height: 26px; font-size: 12px; }
+    #view .scbox .scn1 { font-size: 13px; } #view .scbox .scw { font-size: 12px; }
+    #view .scbox .scdays { height: 26px; width: 56px; font-size: 12px; padding: 2px 6px; }
+  }
   /* soft blue top band, full width (his ask, 7 Dec 2026) */
   :root { --hband: #E3F1FC; --hbandl: #CFE5F7; }
   html.dark { --hband: #10263B; --hbandl: #1C3A55; }
