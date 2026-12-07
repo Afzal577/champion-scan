@@ -384,10 +384,12 @@ def search_b(market, g, G, floor, log, down=False):
                 if fired.sum() < 2:
                     continue
                 raw.append(dict(t=t, name=name, z=z, js=set(cols[fired].tolist()), n=int(nl[t])))
-    raw.sort(key=lambda e: -e["z"])
+    # the FIRST event of a move is kept (his aim is the ignition): a later event of the same stocks within 60 days is
+    # the same move. On the same day, the group with the biggest z names it.
+    raw.sort(key=lambda e: (e["t"], -e["z"]))
     kept = []
-    for e in raw:   # the biggest z wins; a later burst of the same stocks within 60 days is the same move
-        if any(abs(e["t"] - k["t"]) <= 60 and len(e["js"] & k["js"]) >= max(1, 0.5 * min(len(e["js"]), len(k["js"]))) for k in kept):
+    for e in raw:
+        if any(0 <= e["t"] - k["t"] <= 60 and len(e["js"] & k["js"]) >= max(1, 0.5 * min(len(e["js"]), len(k["js"]))) for k in kept):
             continue
         kept.append(e)
     events = []
@@ -396,24 +398,48 @@ def search_b(market, g, G, floor, log, down=False):
         ext120 = [_best(g, j, t, down=down) for j in js]
         ok = [x for x in ext120 if x is not None and np.isfinite(x)]
         lvl = -0.3 if down else 0.5
+        with np.errstate(invalid="ignore"):
+            kp = int(np.sum(np.nanmax(np.where(big[max(0, t - 4):t + 1, js], g.VR[max(0, t - 4):t + 1, js], 0), 0) >= P["power_vr"]))
+        med = lambda xs: float(np.nanmedian(xs)) if np.isfinite(xs).any() else None
         events.append(dict(t=t, name=e["name"], n=e["n"], z=e["z"], syms=[g.syms[j] for j in js], base=float(base[t]),
                            b120=float(np.median(ok)) if ok else None, each=dict(zip([g.syms[j] for j in js], ext120)),
-                           big50=sum(1 for x in ok if (x <= lvl if down else x >= lvl))))
+                           big50=sum(1 for x in ok if (x <= lvl if down else x >= lvl)), kp=kp,
+                           off=med(np.array([g.off[t, j] for j in js], float)), prior=med(np.array([g.r126[t, j] for j in js], float)),
+                           f60=med(np.array([np.nan if _fwd(g, j, t, 60) is None else _fwd(g, j, t, 60) for j in js], float))))
     D = np.array(g.days)
     edge = lambda e: (e["base"] - e["b120"]) if down else (e["b120"] - e["base"])
     judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n and np.isfinite(e["base"])]
     strong = [e for e in judged if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])]
-    log(f"{tag} {market}: {len(events)} events at 3.5+ sd; {len(judged)} judged; {len(strong)} strong ({len(strong) / max(1, len(judged)):.0%})")
+    log(f"{tag} {market}: {len(events)} events at 3.5+ sd; {len(judged)} judged; {len(strong)} strong ({len(strong) / max(1, len(judged)):.0%});"
+        f" median edge {np.median([edge(e) for e in judged]) * 100 if judged else 0:+.0f} points vs the typical stock")
+    win = lambda e: edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])
+    def rate(label, buckets, f):
+        parts = []
+        for lo, hi, nm in buckets:
+            grp = [e for e in judged if f(e) is not None and lo <= f(e) < hi]
+            if grp:
+                parts.append(f"{nm}: {len(grp)}, {sum(map(win, grp)) / len(grp):.0%} strong, edge {np.median([edge(e) for e in grp]) * 100:+.0f}")
+        log(f"{tag} {market} by {label} | " + " | ".join(parts))
+    inf = float("inf")
+    rate("z", ((3.5, 4, "3.5-4"), (4, 5, "4-5"), (5, 7, "5-7"), (7, inf, "7+")), lambda e: e["z"])
+    rate("distance from 52w high", ((-inf, 0.05, "<5%"), (0.05, 0.15, "5-15%"), (0.15, 0.3, "15-30%"), (0.3, 0.5, "30-50%"), (0.5, inf, "50%+")), lambda e: e["off"])
+    rate("prior 6 months", ((-inf, -0.2, "<-20%"), (-0.2, 0.1, "-20..+10%"), (0.1, 0.4, "+10..40%"), (0.4, 1.0, "+40..100%"), (1.0, inf, "100%+")), lambda e: e["prior"])
+    rate("4x-volume days", ((0, 1, "0"), (1, 2, "1"), (2, inf, "2+")), lambda e: e["kp"])
+    rate("stocks in the event", ((2, 3, "2"), (3, 4, "3"), (4, inf, "4+")), lambda e: len(e["syms"]))
+    rate("group size", ((2, 6, "2-5"), (6, 15, "6-14"), (15, 61, "15-60")), lambda e: e["n"])
+    rate("market's typical 120d", ((-inf, 0.1, "<10%"), (0.1, 0.2, "10-20%"), (0.2, 0.35, "20-35%"), (0.35, inf, "35%+")), lambda e: abs(e["base"]))
     if not down:
         for name, a_, b_, syms in EXAMPLES.get(market, []):
             hits = [e for e in events if a_ <= str(D[e["t"]]) <= b_ and len(set(e["syms"]) & set(syms)) >= 2]
-            log(f"Pass B example check {name}: " + ("; ".join(f"{D[e['t']]} {e['name']} z {e['z']:.1f} {' '.join(e['syms'][:8])}" for e in hits) if hits else "not found"))
+            log(f"Pass B example check {name}: " + ("; ".join(f"{D[e['t']]} {e['name']} z {e['z']:.1f} {' '.join(e['syms'][:8])} | off high"
+                f" {pct(e['off'])}, prior 6M {pct(e['prior'])}, {e['kp']} on 4x volume, best 120d {pct(e['b120'])} vs typical {pct(e['base'])}"
+                for e in hits) if hits else "not found"))
     word = "worst" if down else "best"
     key = (lambda x: x[1] if x[1] is not None else 9) if down else (lambda x: -(x[1] if x[1] is not None else -9))
     for e in strong:
         top = " ".join(f"{s}{'' if v is None else f'({v * 100:+.0f}%)'}" for s, v in sorted(e["each"].items(), key=key)[:10])
-        log(f"{tag} {market} {D[e['t']]} | {e['name']} ({e['n']} liquid) z {e['z']:.1f} | {top} | {word} 120d {pct(e['b120'])};"
-            f" {e['big50']} of {len(e['syms'])} | typical stock {pct(e['base'])}")
+        log(f"{tag} {market} {D[e['t']]} | {e['name']} ({e['n']} liquid) z {e['z']:.1f}, {e['kp']} on 4x volume | {top} | before: off high"
+            f" {pct(e['off'])}, 6M {pct(e['prior'])} | 60d {pct(e['f60'])}, {word} 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} | typical stock {pct(e['base'])}")
     return events
 
 
