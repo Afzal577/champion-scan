@@ -532,6 +532,9 @@
   .lchip .lchipx { padding: 3px 9px 3px 4px; font-size: 14px; line-height: 1; }
   .lpager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); }
   .lpager.bot { margin-top: 10px; justify-content: center; }
+  .lpicks { display: inline-flex; gap: 6px; }
+  .lpick { font: 600 12.5px Montserrat, system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); max-width: 200px; }
+  .lpick.on { border-color: #E8730C; color: #A8530A; background: color-mix(in srgb, #F5A623 10%, var(--card)); }
   .lfoot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0 20px; }
   .lmark { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .lmark button { font-size: 12.5px; }
@@ -1008,6 +1011,31 @@
   #modal .mbar .pbtn.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   #modal .mbar .rpbtn.on { background: #7A4B00; border-color: #7A4B00; color: #fff; }
   @media (max-width: 699px) { #modal .mbar .mact { margin-left: 0; } #modal .mbar .mbtn { height: 26px; padding: 0 9px; } #modal .mbar .mbtn .rpl { display: none; } }
+  /* Navy top (his pick, 7 Dec 2026): row 1 dark navy with white tabs, the settings strip a shade lighter; full width */
+  :root { --hdr: #122B45; --hdr2: #1C3B5C; --hdrl: #2B4D70; --hdrt: #9FB6CC; }
+  html.dark { --hdr: #08131F; --hdr2: #0F2133; --hdrl: #1E3550; --hdrt: #8DA4BA; }
+  .wrap { padding-top: 0 !important; }
+  header.top { background: var(--hdr); box-shadow: 0 0 0 100vmax var(--hdr); clip-path: inset(0 -100vmax); border-bottom: 0 !important; padding-top: 9px; padding-bottom: 9px; }
+  body.top2 header.top { padding-top: 0; padding-bottom: 0; }
+  header.top .tabs button { color: var(--hdrt); }
+  header.top .tabs button:hover { color: #fff; }
+  header.top .tabs button.on { color: #fff; border-color: var(--blue); }
+  header.top .gs input { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
+  header.top .gs input::placeholder { color: var(--hdrt); }
+  header.top .gs .ic, header.top .gs .kbd { color: var(--hdrt); border-color: var(--hdrl); }
+  header.top .themebtn, header.top .iconbtn { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
+  header.top .mlabel { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
+  header.top.searching .gs { background: var(--hdr) !important; }
+  body.top2 .ctx { background: var(--hdr2) !important; box-shadow: 0 0 0 100vmax var(--hdr2); clip-path: inset(0 -100vmax); border-bottom: 0 !important; color: #fff; margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+  body.top2 .ctx .k, body.top2 .ctx .asof { color: var(--hdrt); }
+  body.top2 .ctx .vsep { background: var(--hdrl); }
+  body.top2 .ctx .seg { background: var(--hdr); border-color: var(--hdrl); }
+  body.top2 .ctx .seg button { color: #C9D7E4; }
+  body.top2 .ctx .seg button.on { color: #fff; }
+  body.top2 .ctx .asof input { background: var(--hdr); border-color: var(--hdrl); color: #fff; color-scheme: dark; }
+  body.top2 .ctx .asof.on input { background: #FFF6DB; color: #7A4B00; border-color: #E3A008; color-scheme: light; }
+  body.top2 .ctx .meta { color: var(--hdrt); } body.top2 .ctx .meta b { color: #fff; }
+  @media (max-width: 699px) { header.top { margin-bottom: 8px !important; } }
 </style>
 </head>
 <body>
@@ -1028,7 +1056,7 @@
 <div id="app" hidden>
   <div class="wrap">
     <header class="top">
-      <img class="logo" src="img/logo.png" alt="Champions Club">
+      <img class="logo" src="img/logo-white.png" alt="Champions Club">
       <span class="mlabel" id="mLabel"></span>
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
@@ -2415,7 +2443,14 @@
     const key = o.key, pk = o.pageKey || key;
     const sort = lGet("sort", key, o.sortDef || { k: "r3", d: -1 });
     const filters = lGet("filt", key, []).filter((f) => LCOL[f.k]);
-    let all = rows.filter((s) => filters.every((f) => lPass(d, s, f)));
+    const base = rows.filter((s) => filters.every((f) => lPass(d, s, f)));
+    const pick = lGet("pick", pk, { sec: "", ind: "" });
+    const secs = new Map(), inds = new Map();
+    for (const s of base) secs.set(s.sec || NCL, (secs.get(s.sec || NCL) || 0) + 1);
+    if (pick.sec && !secs.has(pick.sec)) pick.sec = "";
+    for (const s of base) if (!pick.sec || (s.sec || NCL) === pick.sec) inds.set(s.ind || NCL, (inds.get(s.ind || NCL) || 0) + 1);
+    if (pick.ind && !inds.has(pick.ind)) pick.ind = "";
+    let all = base.filter((s) => (!pick.sec || (s.sec || NCL) === pick.sec) && (!pick.ind || (s.ind || NCL) === pick.ind));
     all = lSort(d, all, sort);
     const grouped = S.cv && lGet("grp", key, LGROUP_DEF[key] ?? true);
     if (grouped) {   // sectors A to Z, industries A to Z, the chosen sort inside each industry
@@ -2427,7 +2462,7 @@
     let pg = Math.min(pages - 1, Math.max(0, S.lpg[pk] || 0));
     if (o.focus) { const i = all.findIndex((s) => s.s === o.focus); if (i >= 0) pg = Math.floor(i / S.psz); }
     const page = all.slice(pg * S.psz, (pg + 1) * S.psz);
-    return { key, pk, sort, filters, all, page, pg, pages, grouped, rows, o, d };
+    return { key, pk, sort, filters, all, page, pg, pages, grouped, rows, o, d, pick, secs, inds };
   }
   const lPager = (m, where) => {
     if (!m.all.length) return "";
@@ -2504,6 +2539,13 @@
     return w >= 1500 ? 4 : w >= 1100 ? 3 : w >= 700 ? 2 : 1;
   };
   // the list bar: Overview | Charts, chart options, filter chips, columns, pages, copy / CSV
+  function lPicks(m) {   // "All sectors ▾" "All industries ▾": hidden where the list has only one
+    const az = (a, b) => (a[0] === NCL) - (b[0] === NCL) || a[0].localeCompare(b[0]);
+    const sel = (id, all, map, cur) => `<select class="lpick${cur ? " on" : ""}" id="${id}"><option value="">${all}</option>${[...map].sort(az).map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(v)} (${n})</option>`).join("")}</select>`;
+    const s = m.secs.size > 1 || m.pick.sec ? sel("lSec", "All sectors", m.secs, m.pick.sec) : "";
+    const i = m.inds.size > 1 || m.pick.ind ? sel("lInd", "All industries", m.inds, m.pick.ind) : "";
+    return s || i ? `<span class="lpicks">${s}${i}</span>` : "";
+  }
   function lBar(m) {
     const z = S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="Candles on screen (the same on daily, weekly and monthly)">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
@@ -2515,6 +2557,7 @@
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
       ${S.cv ? "" : `<span class="cvopt"><span class="lbl">Rows</span><div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div></span>`}
       <span class="grow"></span>
+      ${lPicks(m)}
       ${m.pages > 1 ? `<span class="lbl lpgl">Page</span>` : ""}${lPager(m, "top")}
       <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
       <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
@@ -2655,6 +2698,10 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
+    for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
+      const p = { ...LV.pick }; if (id === "lSec") { p.sec = e.target.value; p.ind = ""; } else p.ind = e.target.value;
+      lSet("pick", LV.pk, p); lPgSet(LV.pk, 0); rerender();
+    });
     if ($("lUndo")) { $("lUndo").addEventListener("click", markUndo); clearTimeout(S.undoT); if (S.lastMark) S.undoT = setTimeout(() => { S.lastMark = null; const u = $("lUndo"); if (u) u.hidden = true; }, 8000); }
     if ($("lDens")) $("lDens").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b || b.dataset.d === S.dens) return; S.dens = b.dataset.d; store.set("mp.dens", S.dens); rerender(); });
     // the column names stay on screen while scrolling, when the table fits the width (a sideways-scrolling table can't pin them)
