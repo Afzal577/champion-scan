@@ -38,7 +38,7 @@ EXAMPLES = {
 # and they need not have been dead for months (SMCI / NVDA ran up, based, then broke out the same day): no 6-month
 # limit; only a stock already up 50%+ in 3 months (mid-run) doesn't count.
 P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.6, 0.50), quiet126=None,
-         window=3, min_hits=2, grp_max=60, power_vr=4.0, max_chance=0.01, min_s=3.0, gap=40)
+         window=3, min_hits=2, grp_max=60, power_vr=4.0, max_chance=0.01, min_s=3.0, gap=15)
 # pass A (8 Dec 2026, his calls): big day = the Big Gainers scan; pairs count; no quiet / mid-run filter (STLTECH was
 # up 96% in 3 months on 9 Apr 2026). Clusters are judged by how unlikely they are on that market (see search()).
 # v3 (8 Dec): the share a group needs is 3x the market's, but never more than 30% (v2's 4x with no cap asked up to 70%
@@ -271,7 +271,7 @@ def search(market, g, G, floor, log, down=False):
     raw.sort(key=lambda e: (e["t"], e["chance"]))
     merged = []
     for e in raw:
-        m = next((x for x in merged if e["t"] - x["t"] <= W and x["js"] & e["js"]), None)
+        m = next((x for x in merged if e["t"] - x["t"] <= W and len(x["js"] & e["js"]) >= max(1, 0.5 * min(len(x["js"]), len(e["js"])))), None)
         if m:
             m["js"] |= e["js"]; m["groups"].append((e["k"], e["name"], e["n"])); m["chance"] = min(m["chance"], e["chance"])
             m["t"] = max(m["t"], e["t"]); m["a"] = min(m["a"], e["a"]); m["kp"] = max(m["kp"], e["kp"])
@@ -304,13 +304,28 @@ def search(market, g, G, floor, log, down=False):
             win = sum(1 for e in grp if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"]))
             log(f"{tag} {market} surprise {lo}-{hi}: {len(grp)} clusters, {win} strong ({win / len(grp):.0%}), median edge "
                 f"{np.median([edge(e) for e in grp]) * 100:+.0f} points vs the typical stock")
+    def rate(label, buckets, f):   # strong share and edge for each bucket of one feature
+        parts = []
+        for lo, hi, nm in buckets:
+            grp = [e for e in judged if f(e) is not None and lo <= f(e) < hi]
+            if grp:
+                win = sum(1 for e in grp if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"]))
+                parts.append(f"{nm}: {len(grp)}, {win / len(grp):.0%} strong, edge {np.median([edge(e) for e in grp]) * 100:+.0f}")
+        log(f"{tag} {market} by {label} | " + " | ".join(parts))
+    inf = float("inf")
+    rate("distance from 52w high", ((-inf, 0.05, "<5%"), (0.05, 0.15, "5-15%"), (0.15, 0.3, "15-30%"), (0.3, 0.5, "30-50%"), (0.5, inf, "50%+")), lambda e: e["off"])
+    rate("prior 6 months", ((-inf, -0.2, "<-20%"), (-0.2, 0.1, "-20..+10%"), (0.1, 0.4, "+10..40%"), (0.4, 1.0, "+40..100%"), (1.0, inf, "100%+")), lambda e: e["prior"])
+    rate("4x-volume days", ((0, 1, "0"), (1, 2, "1"), (2, 3, "2"), (3, inf, "3+")), lambda e: e["kp"])
+    rate("cluster size", ((2, 3, "2"), (3, 4, "3"), (4, 6, "4-5"), (6, inf, "6+")), lambda e: len(e["syms"]))
+    rate("market's typical best/worst 120d", ((-inf, 0.1, "<10%"), (0.1, 0.2, "10-20%"), (0.2, 0.35, "20-35%"), (0.35, inf, "35%+")), lambda e: abs(e["base"]))
     if not down:
         for name, a_, b_, syms in EXAMPLES.get(market, []):
             ranked = sorted(events, key=lambda e: -e["s"])
             hits = [e for e in events if a_ <= str(D[e["t"]]) <= b_ and len(set(e["syms"]) & set(syms)) >= 2]
             log(f"Ignition example check {name}: " + ("; ".join(
                 f"{D[e['start']]}..{D[e['t']]} surprise {e['s']:.1f} (top {100 * (ranked.index(e) + 1) / len(ranked):.0f}% of all clusters)"
-                f" {' '.join(e['syms'][:10])}" for e in hits) if hits else "not found"))
+                f" {' '.join(e['syms'][:10])} | off high {pct(e['off'])}, prior 6M {pct(e['prior'])}, {e['kp']} on 4x volume,"
+                f" best 120d {pct(e['b120'])} vs typical {pct(e['base'])}" for e in hits) if hits else "not found"))
     def line(e):
         gr = ", ".join(f"{n} {k}/{nl}" for k, n, nl in e["groups"][:3])
         key = (lambda x: x[1] if x[1] is not None else 9) if down else (lambda x: -(x[1] if x[1] is not None else -9))
