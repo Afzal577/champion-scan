@@ -11,6 +11,7 @@ Run with IGNITION_RUN=1 (run-request "ignition": 1). Log only: symbols, dates an
   - search(): every theme and industry since 2013 (2021 for stocks no longer listed), clusters of big days among quiet members, ranked by what the
     ignited stocks did next.
 """
+import math
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -36,8 +37,10 @@ EXAMPLES = {
 # v5 (his notes, 8 Dec 2026): two stocks can be enough (MAZDOCK + COCHINSHIP 26 Aug 2022; HFCL + STLTECH 9 Apr 2026),
 # and they need not have been dead for months (SMCI / NVDA ran up, based, then broke out the same day): no 6-month
 # limit; only a stock already up 50%+ in 3 months (mid-run) doesn't count.
-P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.6, 0.50), quiet126=None, mkt_day=0.05,
-         window=6, min_hits=2, grp_hits=2, grp_share=0.2, grp_cap=0.3, grp_max=60, mkt_x=3.0, gap=40)
+P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.6, 0.50), quiet126=None,
+         window=3, min_hits=2, grp_max=60, power_vr=4.0, max_chance=0.01, min_s=3.0, gap=40)
+# pass A (8 Dec 2026, his calls): big day = the Big Gainers scan; pairs count; no quiet / mid-run filter (STLTECH was
+# up 96% in 3 months on 9 Apr 2026). Clusters are judged by how unlikely they are on that market (see search()).
 # v3 (8 Dec): the share a group needs is 3x the market's, but never more than 30% (v2's 4x with no cap asked up to 70%
 # of a group in busy years and lost India railways Apr 2023)
 
@@ -207,101 +210,120 @@ def calibrate(market, g, G, floor, log):
         log(f"  groups holding 2+ of them: " + "; ".join(f"{k} ({n} of its {m})" for n, k, m in shared) if shared else "  no group holds 2+ of them")
 
 
+def _binom_sf(k, n, p):
+    """P(X >= k) for X ~ Binomial(n, p)."""
+    if k <= 0:
+        return 1.0
+    if p <= 0:
+        return 0.0
+    p = min(p, 0.999999)
+    return float(min(1.0, sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))))
+
+
 def search(market, g, G, floor, log, down=False):
-    """down=False: Big Gainers clusters and the best close within 120 days; down=True: Big Losers clusters (tops,
-    or stocks falling further) and the worst close within 120 days."""
+    """Pass A (8 Dec 2026). A cluster = a theme or industry where so many members had a Big Gainers day (Big Losers,
+    down=True) within 3 trading days that it would rarely happen by chance on such a market: the chance is a binomial
+    tail on the day's market-wide share of such days, taken two ways - any scan day, and power days (the scan day
+    with volume 4x+ its 50-day average) - and the smaller one counts. Surprise = -log10(chance). Groups are scored
+    on their own; clusters in different groups that share a stock within 3 days are merged."""
     tag = "LOS" if down else "IGN"
     big = big_days(g, floor, down)
     liq = g.TV20 >= floor
-    mshare = np.nansum(big & liq, 1) / np.maximum(1, np.nansum(liq, 1))
-    # the market's busiest 5% of days don't count (whole-market moves), but never a cut below 2% / 3x a typical day
-    cut = max(float(np.nanpercentile(mshare[130:], 95)), 3 * float(np.nanmedian(mshare[130:])), 0.02)
-    ign = big & (mshare < cut)[:, None]
-    if not down:
-        ign &= quiet(g)
+    with np.errstate(invalid="ignore"):
+        power = big & (g.VR >= P["power_vr"])
+    nl_all = np.maximum(1, np.nansum(liq, 1))
+    ms = np.nansum(big & liq, 1) / nl_all
+    mp = np.nansum(power & liq, 1) / nl_all
+    cut = max(float(np.nanpercentile(ms[130:], 95)), 3 * float(np.nanmedian(ms[130:])), 0.02)
+    busy = ms >= cut
     D = np.array(g.days)
     W = P["window"]
-    log(f"{tag} {market}: a {'Big Losers' if down else 'Big Gainers'} day hits {np.nanmedian(mshare[130:]):.1%} of liquid stocks on a"
-        f" typical day; days above {cut:.1%} are left out")
-    # baseline: the typical liquid stock's best (worst) close within 120 days from each day
+    log(f"{tag} {market}: a {'Big Losers' if down else 'Big Gainers'} day hits {np.nanmedian(ms[130:]):.1%} of liquid stocks on a typical day"
+        f" ({np.nanmedian(mp[130:]):.2%} with 4x volume); days above {cut:.1%} are left out")
     ext = _prior_max((-g.C if down else g.C)[::-1], 120)[::-1]
     with np.errstate(invalid="ignore", divide="ignore"):
         allx = np.where(liq, (-ext if down else ext) / g.C - 1, np.nan)
     base = np.array([np.nanmedian(r) if np.isfinite(r).any() else np.nan for r in allx])
-    gl = [(name, np.array(cols)) for name, cols in G.items()]
+    raw = []
+    for name, cols in G.items():
+        cols = np.array(cols)
+        B = big[:, cols] & ~busy[:, None]; Pw = power[:, cols] & ~busy[:, None]; L = liq[:, cols]
+        last = -10 ** 9
+        for t in range(130, g.n):
+            if not B[t].any():
+                continue
+            a = max(0, t - W + 1)
+            hit = B[a:t + 1].any(0) & L[t]; k = int(hit.sum())
+            if k < P["min_hits"]:
+                continue
+            n = int(L[t].sum())
+            if n < 2 or n > P["grp_max"]:
+                continue
+            pb = 1 - (1 - float(np.mean(ms[a:t + 1]))) ** W
+            pp = 1 - (1 - float(np.mean(mp[a:t + 1]))) ** W
+            kp = int((Pw[a:t + 1].any(0) & L[t]).sum())
+            chance = min(_binom_sf(k, n, pb), _binom_sf(kp, n, pp) if kp >= P["min_hits"] else 1.0)
+            if chance > P["max_chance"]:
+                continue
+            last = t
+            raw.append(dict(t=t, a=a, name=name, n=n, k=k, kp=kp, js=set(cols[hit].tolist()), chance=chance))
+    # merge: same stocks within W days -> one cluster (keeps the most surprising group's name first)
+    raw.sort(key=lambda e: (e["t"], e["chance"]))
+    merged = []
+    for e in raw:
+        m = next((x for x in merged if e["t"] - x["t"] <= W and x["js"] & e["js"]), None)
+        if m:
+            m["js"] |= e["js"]; m["groups"].append((e["k"], e["name"], e["n"])); m["chance"] = min(m["chance"], e["chance"])
+            m["t"] = max(m["t"], e["t"]); m["a"] = min(m["a"], e["a"]); m["kp"] = max(m["kp"], e["kp"])
+        else:
+            merged.append(dict(t=e["t"], a=e["a"], js=set(e["js"]), groups=[(e["k"], e["name"], e["n"])], chance=e["chance"], kp=e["kp"]))
+    # one per burst: a cluster whose stocks mostly fired in a cluster in the last 40 days is a continuation
     events, recent = [], []
-    for t in range(130, g.n):
-        a = max(0, t - W + 1)
-        if not ign[t].any():
+    for m in merged:
+        if any(m["t"] - rt <= P["gap"] and len(m["js"] & rs) >= max(2, 0.5 * len(m["js"])) for rt, rs in recent):
             continue
-        fired = ign[a:t + 1].any(0)
-        ms = float(np.mean(mshare[a:t + 1]))
-        S = set(np.flatnonzero(fired & liq[t]).tolist())
-        if len(S) < P["min_hits"]:
-            continue
-        active = []
-        for name, cols in gl:
-            nl = int(liq[t, cols].sum())
-            if nl < 2 or nl > P["grp_max"]:
-                continue
-            hit = [int(j) for j in cols if int(j) in S]
-            if len(hit) >= P["grp_hits"] and len(hit) / nl >= max(P["grp_share"], min(P["grp_cap"], P["mkt_x"] * ms * W)):
-                active.append((name, hit, nl))
-        if not active:
-            continue
-        parent = {}
-        def find(x):
-            while parent.setdefault(x, x) != x:
-                parent[x] = parent[parent[x]]; x = parent[x]
-            return x
-        for _, hit, _ in active:
-            for j in hit[1:]:
-                parent[find(j)] = find(hit[0])
-        comps = defaultdict(set)
-        for _, hit, _ in active:
-            for j in hit:
-                comps[find(j)].add(j)
-        for comp in comps.values():
-            if len(comp) < P["min_hits"] or not any(ign[t, j] for j in comp):
-                continue
-            if any(t - rt <= P["gap"] and len(comp & rs) >= 0.5 * len(comp) for rt, rs in recent):
-                continue
-            recent.append((t, comp))
-            js = sorted(comp)
-            first = {j: a + int(np.argmax(ign[a:t + 1, j])) for j in js}
-            grp = sorted(((len(set(h) & comp), name, nl) for name, h, nl in active if set(h) & comp), reverse=True)
-            ext120 = [_best(g, j, t, down=down) for j in js]
-            med = lambda xs: float(np.median([x for x in xs if x is not None and np.isfinite(x)])) if any(x is not None and np.isfinite(x) for x in xs) else None
-            hit_lvl = -0.3 if down else 0.5
-            events.append(dict(t=t, start=min(first.values()), syms=[g.syms[j] for j in js], groups=grp, ms=ms, base=float(base[t]),
-                               f20=med([_fwd(g, j, t, 20) for j in js]), f60=med([_fwd(g, j, t, 60) for j in js]), b120=med(ext120),
-                               prior=med([float(g.r126[t, j]) for j in js]), off=med([float(g.off[t, j]) for j in js]),
-                               big50=sum(1 for x in ext120 if x is not None and (x <= hit_lvl if down else x >= hit_lvl)),
-                               each=dict(zip([g.syms[j] for j in js], ext120))))
+        recent.append((m["t"], m["js"]))
+        t = m["t"]; js = sorted(m["js"])
+        ext120 = [_best(g, j, t, down=down) for j in js]
+        med = lambda xs: float(np.median([x for x in xs if x is not None and np.isfinite(x)])) if any(x is not None and np.isfinite(x) for x in xs) else None
+        lvl = -0.3 if down else 0.5
+        first = [a_ for a_ in [m["a"] + int(np.argmax(big[m["a"]:t + 1, j])) for j in js]]
+        events.append(dict(t=t, start=min(first), syms=[g.syms[j] for j in js], groups=sorted(m["groups"], reverse=True),
+                           s=-math.log10(max(m["chance"], 1e-300)), kp=m["kp"], ms=float(ms[t]), base=float(base[t]),
+                           f20=med([_fwd(g, j, t, 20) for j in js]), f60=med([_fwd(g, j, t, 60) for j in js]), b120=med(ext120),
+                           prior=med([float(g.r126[t, j]) for j in js]), off=med([float(g.off[t, j]) for j in js]),
+                           big50=sum(1 for x in ext120 if x is not None and (x <= lvl if down else x >= lvl)),
+                           each=dict(zip([g.syms[j] for j in js], ext120))))
     word = "worst" if down else "best"
-    judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n]
-    log(f"{tag} {market}: {len(events)} clusters from {D[130]}; {len(judged)} with 60+ days after")
+    judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n and np.isfinite(e["base"])]
+    edge = lambda e: (e["base"] - e["b120"]) if down else (e["b120"] - e["base"])
+    log(f"{tag} {market}: {len(events)} clusters from {D[130]} at chance <= {P['max_chance']}; {len(judged)} with 60+ days after")
+    for lo, hi in ((2, 3), (3, 4), (4, 6), (6, 999)):   # does a more surprising cluster lead to a bigger move?
+        grp = [e for e in judged if lo <= e["s"] < hi]
+        if grp:
+            win = sum(1 for e in grp if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"]))
+            log(f"{tag} {market} surprise {lo}-{hi}: {len(grp)} clusters, {win} strong ({win / len(grp):.0%}), median edge "
+                f"{np.median([edge(e) for e in grp]) * 100:+.0f} points vs the typical stock")
     if not down:
         for name, a_, b_, syms in EXAMPLES.get(market, []):
+            ranked = sorted(events, key=lambda e: -e["s"])
             hits = [e for e in events if a_ <= str(D[e["t"]]) <= b_ and len(set(e["syms"]) & set(syms)) >= 2]
-            log(f"Ignition example check {name}: " + ("; ".join(f"{D[e['start']]}..{D[e['t']]} {' '.join(e['syms'][:10])}" for e in hits) if hits else "not found"))
+            log(f"Ignition example check {name}: " + ("; ".join(
+                f"{D[e['start']]}..{D[e['t']]} surprise {e['s']:.1f} (top {100 * (ranked.index(e) + 1) / len(ranked):.0f}% of all clusters)"
+                f" {' '.join(e['syms'][:10])}" for e in hits) if hits else "not found"))
     def line(e):
         gr = ", ".join(f"{n} {k}/{nl}" for k, n, nl in e["groups"][:3])
         key = (lambda x: x[1] if x[1] is not None else 9) if down else (lambda x: -(x[1] if x[1] is not None else -9))
         top = " ".join(f"{s}{'' if v is None else f'({v * 100:+.0f}%)'}" for s, v in sorted(e["each"].items(), key=key)[:12])
-        return (f"{tag} {market} {D[e['start']]}..{D[e['t']]} | {gr} | market {e['ms']:.1%} a day | {top}{' …' if len(e['syms']) > 12 else ''}"
-                f" | before: 6M {pct(e['prior'])}, off 52w high {pct(e['off'])} | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])},"
-                f" {word} 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} {'fell 30%+' if down else 'made +50%'}"
-                f" | typical stock {word} 120d {pct(e['base'])}")
-    # strong: gainers beat the typical stock's best by 30+ points with half +50%; losers fell 15+ points more than the
-    # typical stock's worst with half down 30%+
-    if down:
-        strong = [e for e in judged if np.isfinite(e["base"]) and e["b120"] - e["base"] <= -0.15 and e["big50"] >= 0.5 * len(e["syms"])]
-    else:
-        strong = [e for e in judged if np.isfinite(e["base"]) and e["b120"] - e["base"] >= 0.3 and e["big50"] >= 0.5 * len(e["syms"])]
-    by_year = Counter(str(D[e["t"]])[:4] for e in events); by_year_s = Counter(str(D[e["t"]])[:4] for e in strong)
-    log(f"{tag} {market}: {len(strong)} strong; by year (strong / all): " + " ".join(f"{y} {by_year_s[y]}/{by_year[y]}" for y in sorted(by_year)))
-    for e in sorted(strong, key=lambda e: e["t"])[:600]:
+        return (f"{tag} {market} {D[e['start']]}..{D[e['t']]} | surprise {e['s']:.1f}, {e['kp']} on 4x volume | {gr} | market {e['ms']:.1%}"
+                f" | {top}{' …' if len(e['syms']) > 12 else ''} | before: 6M {pct(e['prior'])}, off 52w high {pct(e['off'])}"
+                f" | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])}, {word} 120d {pct(e['b120'])};"
+                f" {e['big50']} of {len(e['syms'])} {'fell 30%+' if down else 'made +50%'} | typical stock {word} 120d {pct(e['base'])}")
+    strong = [e for e in judged if e["s"] >= P["min_s"] and edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])]
+    by_year = Counter(str(D[e["t"]])[:4] for e in judged if e["s"] >= P["min_s"]); by_year_s = Counter(str(D[e["t"]])[:4] for e in strong)
+    log(f"{tag} {market}: surprise {P['min_s']}+: {sum(by_year.values())} clusters, {len(strong)} strong; by year (strong / all): "
+        + " ".join(f"{y} {by_year_s[y]}/{by_year[y]}" for y in sorted(by_year)))
+    for e in sorted(strong, key=lambda e: e["t"])[:500]:
         log(line(e))
     return events
 
