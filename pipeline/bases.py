@@ -92,6 +92,26 @@ def scan(h, l, c, P, eval_from=0):
     return out
 
 
+def why_not(h, l, c, P, i):
+    """Which condition a bar fails, with the numbers (ratios only, no prices), for the log."""
+    h, l, c = (np.asarray(x, float) for x in (h, l, c))
+    a = max(0, i - P["look"] + 1)
+    H = float(np.max(h[a:i + 1]))
+    s = a + int(np.argmax(h[a:i + 1] >= P["near"] * H))
+    L = i - s
+    run_low = float(np.min(l[max(0, s - P["run_look"]):s + 1]))
+    base_low = float(np.min(l[s:i + 1]))
+    sma = float(np.mean(c[max(0, i - P["sma"] + 1):i + 1]))
+    depth = 1 - base_low / H
+    gb = np.log(H / base_low) / np.log(H / run_low) if run_low > 0 and H > run_low else 9
+    parts = [f"base {L} bars", f"run {H / run_low:.2f}x", f"pullback {depth:.0%}", f"gives back {gb:.0%}",
+             f"off high {1 - c[i] / H:.0%}", f"vs SMA {c[i] / sma - 1:+.0%}", f"high set {i - (a + int(np.argmax(h[a:i + 1])))} bars ago"]
+    fails = [n for n, bad in (("base length", not P["min_len"] <= L <= P["max_len"]), ("run", H < P["min_run"] * run_low),
+                              ("pullback", not P["min_depth"] <= depth <= P["max_depth"]), ("give-back", gb > P["giveback"]),
+                              ("off high", c[i] < (1 - P["max_off"]) * H), ("SMA", c[i] < P["sma_slack"] * sma)) if bad]
+    return f"fails {', '.join(fails) or 'nothing?'} ({'; '.join(parts)})"
+
+
 def _week_done(dates):
     """For each daily date: True if that day's close completes its week (a Friday, or the last trading day before
     a later week starts and it is a Friday) - here simply: weekday Friday and the next date is in another week."""
@@ -309,5 +329,16 @@ def example_line(sym, tf, approx, p, long_entry, dflags, wflags, helpers):
     yr = [d for d in pd_[max(0, k - 250):k] if d in flags]
     last60 = [d for d in pd_[max(0, k - 60):k] if d in flags]
     d20 = pd_[k - 20] if k >= 20 else None
+    why = ""
+    if d20 and d20 not in flags:   # why not: on the daily candles, or the last complete week before that day
+        with_old_daily, tf_series, clip_wicks = helpers
+        if tf == "d":
+            o_, h_, l_, c_ = clip_wicks(dd["open"], dd["high"], dd["low"], dd["close"], "d", None)
+            why = " | 20 days before it " + why_not(h_, l_, c_, DAILY, dates.index(d20))
+        else:
+            bars, _ = tf_series(p, long_entry, "w")
+            o_, h_, l_, c_ = clip_wicks(bars["open"], bars["high"], bars["low"], bars["close"], "w", None)
+            q = int(np.searchsorted(np.array([str(x)[:10] for x in bars["dates"]]), d20, side="right")) - 2
+            why = f" | week of {str(bars['dates'][q])[:10]} " + why_not(h_, l_, c_, WEEKLY, q) + f" ({len(c_)} weeks of data)"
     return (f"{sym} ({tf}): breakout {dates[bo]}; first flagged {yr[0] if yr else 'never'} in the year before; "
-            f"20 days before ({d20}): {'yes' if d20 in flags else 'no'}; flagged {len(last60)} of the last 60 days before")
+            f"20 days before ({d20}): {'yes' if d20 in flags else 'no'}; flagged {len(last60)} of the last 60 days before{why}")
