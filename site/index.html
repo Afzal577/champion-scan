@@ -618,7 +618,7 @@
   table.lt .c-v { font-weight: 700; color: var(--ink); }
   table.lt .c-a { color: var(--body); font-variant-numeric: tabular-nums; }
   table.lt th .u { font-weight: 600; color: var(--mute); font-size: 11px; }
-  table.lt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+  table.lt tbody tr:nth-child(even) td:not(.hc) { background: color-mix(in srgb, var(--tint) 45%, transparent); }   /* stripes never cover the RS colours */
   table.lt tbody tr { cursor: pointer; } table.lt tbody tr:hover td { background: var(--tint); }
   table.lt .lp.up { color: #0C8F69; font-weight: 600; } table.lt .lp.dn { color: #C9363E; font-weight: 600; } table.lt .lp.na { color: var(--mute); }
   table.lt .lfil { border: 0; background: none; color: var(--mute); font-size: 11px; padding: 0 0 0 3px; cursor: pointer; opacity: .55; }
