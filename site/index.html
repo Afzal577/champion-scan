@@ -3412,7 +3412,7 @@
       autoSize: true,
       layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: opt.small ? 9 : innerWidth < 700 ? 10 : 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.03, bottom: 0.26 } },
+      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.03, bottom: 0.15 } },
       timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 4 },
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => { const a = Math.abs(p), dec = a >= 100 ? 0 : a >= 10 ? 1 : 2;
@@ -3425,7 +3425,7 @@
     });
     candles.setData(k.c.map((c, i) => ({ time: time(i), open: k.o[i], high: k.h[i], low: k.l[i], close: c })));
     const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
-    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
     vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
     for (const ma of S.mas) {   // his moving averages: SMA on this chart's own candles (daily / weekly / monthly)
       if (!ma.on) continue;
