@@ -16,7 +16,7 @@ Weekly (on weekly candles: the cached ones from 2012, then weeks built from the 
 are scanned separately and may overlap the daily list):
   1. H = highest high of the last 5 years (260 weeks), or since listing.  2. Base start as above (within 5%).
   3. Base length 26-156 weeks (6 months to 3 years).  4. Run >= 2x the lowest low of the 2 years (104 weeks) before.
-  5. Base low 15-60% under H, gives back <= 50% of the run (log).  6. Close within 35% of H.
+  5. Base low 15-60% under H, gives back <= 60% of the run (log).  6. Close within 35% of H.
   7. Close no more than 5% under the 30-week SMA.
 A history day uses the last week that was complete at that day's close (the week of a Friday counts on that Friday;
 otherwise the week before), so nothing is seen early.
@@ -26,7 +26,9 @@ import numpy as np
 DAILY = dict(look=750, near=0.95, min_len=30, max_len=250, run_look=250, min_run=1.75,
              min_depth=0.10, max_depth=0.45, giveback=0.5, max_off=0.30, sma=100, sma_slack=0.95)
 WEEKLY = dict(look=260, near=0.95, min_len=26, max_len=156, run_look=104, min_run=2.0,
-              min_depth=0.15, max_depth=0.60, giveback=0.5, max_off=0.35, sma=30, sma_slack=0.95)
+              min_depth=0.15, max_depth=0.60, giveback=0.6, max_off=0.35, sma=30, sma_slack=0.95)
+# weekly give-back 0.6, not 0.5 (7 Dec 2026): SALASAR's older Twelve Data prices make its run 3.2x (his TradingView ~10x,
+# likely an unadjusted bonus / split), so its base read as giving back 51%. Broad on purpose: his call, "don't miss any".
 
 # His examples, for the check line in the log: (symbol, timeframe, when it broke out). Read off his charts, so all but
 # ATHERENERG (exact, from his CSV) are "about": the log finds the first close above the prior high near that date.
