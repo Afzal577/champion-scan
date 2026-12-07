@@ -1613,6 +1613,30 @@
   const wsApi = (method, body) => fetch(`https://api.github.com/repos/${WS_REPO}/contents/${WS_PATH}${method === "GET" ? "?ref=main" : ""}`, {
     method, cache: "no-store", body: body ? JSON.stringify(body) : undefined,
     headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+  // the saved scans in the last versions of the synced file (one-time recovery, 7 Dec 2026)
+  async function wsHistScans(salt) {
+    const out = { t: 0, scans: {} };
+    const r = await fetch(`https://api.github.com/repos/${WS_REPO}/commits?path=${WS_PATH}&per_page=60`, { cache: "no-store",
+      headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+    if (!r.ok) return out;
+    const shas = (await r.json()).map((c) => c.sha);
+    for (const sh of shas) {
+      try {
+        const g = await fetch(`https://api.github.com/repos/${WS_REPO}/contents/${WS_PATH}?ref=${sh}`, { cache: "no-store",
+          headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+        if (!g.ok) continue;
+        const enc = JSON.parse(atob(String((await g.json()).content).replace(/\s/g, "")));
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, await wsKey(enc.salt), b64(enc.data));
+        const x = (JSON.parse(new TextDecoder().decode(plain)) || {}).x;
+        if (x && x.scans) for (const m of Object.keys(x.scans)) for (const sc of x.scans[m] || []) {
+          if (!sc || !sc.id) continue;
+          const have = (out.scans[m] = out.scans[m] || []);
+          if (!have.some((y) => y.id === sc.id)) have.push({ ...sc, t: sc.t || x.t || 0 });   // newest version first
+        }
+      } catch (e) {}
+    }
+    return out;
+  }
   function wsSoon(ms = 2000) { if (!wsTok()) return; clearTimeout(wsTimer); wsTimer = setTimeout(wsSync, ms); }
   async function wsSync() {
     if (!wsTok() || !S.password) return;
@@ -1641,10 +1665,13 @@
           if (canon(mg) !== canon(loc)) { wmApply(mg, m); local = true; }
           if (canon(mg) !== canon(rem)) push = true;
         }
-        {   // columns and saved scans
-          const lx = xsGet(), rx = remote.x && typeof remote.x === "object" ? remote.x : { t: 0 };
-          if ((rx.t || 0) > (lx.t || 0)) { store.set("mp.xs", JSON.stringify(rx)); local = true; doc.x = rx; }
-          else { doc.x = lx; if (canon(lx) !== canon(rx)) push = true; }
+        {   // columns and saved scans: merged item by item, so one device can't wipe another's scans
+          let lx = xsGet();
+          const rx = remote.x && typeof remote.x === "object" ? remote.x : { t: 0 };
+          if (!store.get("mp.wsrec1") && sha) { try { lx = xsMerge(lx, await wsHistScans(salt)); } catch (e) {} }   // one-time: scans lost to the old sync
+          const mg = xsMerge(lx, rx);
+          if (canon(mg) !== canon(xsGet())) { store.set("mp.xs", JSON.stringify(mg)); local = true; }
+          doc.x = mg; if (canon(mg) !== canon(rx)) push = true;
         }
         if (local) wsRefresh();
         if (!push) break;
@@ -1658,7 +1685,7 @@
         if (p.status === 401 || p.status === 403 || p.status === 404) throw new Error("GitHub didn't let this token save (it needs Contents: Read and write on champion-scan).");
         throw new Error(`GitHub answered ${p.status} when saving.`);
       }
-      WS.t = Date.now(); WS.err = "";
+      WS.t = Date.now(); WS.err = ""; store.set("mp.wsrec1", "1");
     } catch (e) {
       WS.err = e.message || "Sync failed.";
     } finally {
@@ -1914,7 +1941,13 @@
   // across devices with the watchlists. They run on the page's date, so a past date shows what the scan caught then.
   const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th"];   // + the SMA fields, added where they are defined
   const scSaved = (m = S.market) => ((xsGet().scans || {})[m] || []).filter((x) => x && x.id && Array.isArray(x.g));
-  function scSave(list, m = S.market) { const x = xsGet(); x.scans = x.scans || {}; x.scans[m] = list; xsSet(x); }
+  function scSave(list, m = S.market) {   // each scan carries its own time; a removed one leaves a dated tombstone
+    const x = xsGet(), now = Date.now(); x.scans = x.scans || {}; x.del = x.del || {};
+    const old = Object.fromEntries((x.scans[m] || []).map((y) => [y.id, y])), bare = (y) => { const { t, ...r } = y || {}; return canon(r); };
+    x.scans[m] = list.map((y) => (old[y.id] && bare(old[y.id]) === bare(y) ? { ...y, t: old[y.id].t || x.t || now } : { ...y, t: now }));
+    for (const id of Object.keys(old)) if (!list.some((y) => y.id === id)) x.del[id] = now;
+    xsSet(x);
+  }
   const scTmp = () => { try { const v = JSON.parse(store.get("mp.sctmp." + S.market) || "null"); if (v && Array.isArray(v.g)) return v; } catch (e) {} return null; };
   const scTmpSet = (v) => store.set("mp.sctmp." + S.market, JSON.stringify(v));
   const scFind = (id) => id === "tmp" ? scTmp() : scSaved().find((x) => x.id === id);
@@ -2216,6 +2249,28 @@
   // extras that sync with the watchlists (columns and saved scans): last write wins
   function xsGet() { try { const x = JSON.parse(store.get("mp.xs") || "null"); if (x && typeof x === "object") return x; } catch (e) {} return { t: 0, cols: {}, scans: {} }; }
   function xsSet(x) { x.t = Date.now(); store.set("mp.xs", JSON.stringify(x)); if (typeof wsSoon === "function") wsSoon(); }
+  // merge two copies of the settings: columns per view by time, scans one by one by time, deletions kept
+  function xsMerge(a, b) {
+    a = a || { t: 0 }; b = b || { t: 0 };
+    const out = { ...b, ...a, t: Math.max(a.t || 0, b.t || 0), cols: {}, ct: {}, scans: {}, del: {} };
+    for (const k of ["adrIn"]) if (a[k] || b[k]) out[k] = 1;
+    for (const m of new Set([...Object.keys(a.cols || {}), ...Object.keys(b.cols || {})])) {
+      const ta = (a.ct || {})[m] || a.t || 0, tb = (b.ct || {})[m] || b.t || 0, pa = (a.cols || {})[m], pb = (b.cols || {})[m];
+      const w = pa && (!pb || ta >= tb) ? "a" : "b";
+      out.cols[m] = w === "a" ? pa : pb; out.ct[m] = w === "a" ? ta : tb;
+    }
+    for (const id of new Set([...Object.keys(a.del || {}), ...Object.keys(b.del || {})])) out.del[id] = Math.max((a.del || {})[id] || 0, (b.del || {})[id] || 0);
+    for (const m of new Set([...Object.keys(a.scans || {}), ...Object.keys(b.scans || {})])) {
+      const by = new Map();
+      for (const [src, list] of [[a, (a.scans || {})[m]], [b, (b.scans || {})[m]]]) for (const sc of list || []) {
+        if (!sc || !sc.id) continue;
+        const t = sc.t || src.t || 0, cur = by.get(sc.id);
+        if (!cur || t > cur.t) by.set(sc.id, { ...sc, t });
+      }
+      out.scans[m] = [...by.values()].filter((sc) => !(out.del[sc.id] >= sc.t)).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));   // ids carry the creation time
+    }
+    return out;
+  }
   const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
   { const x = xsGet();   // ADR % joins the saved column sets once, after AVOL
     if (x.cols && !x.adrIn) { for (const m of Object.keys(x.cols)) { if (m === "p") continue; const c = x.cols[m]; if (Array.isArray(c) && !c.includes("adr")) { const i = c.indexOf("v"); c.splice(i < 0 ? c.length : i + 1, 0, "adr"); } } x.adrIn = 1; xsSet(x); } }
@@ -2224,7 +2279,7 @@
     const v = Array.isArray(c) ? c.filter((k) => LCOL[k]) : null;
     return v && v.length ? v : LCOLS_DEF[m];
   }
-  function lColsSet(arr) { const x = xsGet(); x.cols = x.cols || {}; x.cols[lMode()] = arr; xsSet(x); }
+  function lColsSet(arr) { const x = xsGet(); x.cols = x.cols || {}; x.ct = x.ct || {}; x.cols[lMode()] = arr; x.ct[lMode()] = Date.now(); xsSet(x); }
 
   // per list: sort, filters, page, chart grouping (all kept between visits)
   const lGet = (name, key, def) => { try { const v = JSON.parse(store.get(`mp.l${name}.${key}`) || "null"); return v ?? def; } catch (e) { return def; } };
