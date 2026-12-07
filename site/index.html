@@ -3759,7 +3759,12 @@
       const i0 = at(F.a), i1 = at(F.b), i2 = F.c != null ? Math.max(i1, at(F.c)) : i1;
       if (i1 > i0) {
         const pad = Math.max(15, Math.round((i2 - i0) * (F.c != null ? 0.25 : 0.45)));
-        charts[0].timeScale().setVisibleLogicalRange({ from: i0 - pad, to: Math.min(k.c.length - 1 + 4, i2 + pad) });
+        let from = i0 - pad, to = Math.min(k.c.length - 1 + 4, i2 + pad);
+        if (F.c != null) {   // Past Breakouts: never tighter than his normal chart (his report, 7 Dec 2026: "very zoomed in");
+          const w = Math.max(to - from, zoomBars(k));   // the extra width goes mostly to the left, where the prior run is
+          to = Math.min(k.c.length - 1 + 4, to + Math.round((w - (to - from)) * 0.25)); from = to - w;
+        }
+        charts[0].timeScale().setVisibleLogicalRange({ from, to });
         const mk = F.c != null
           ? [{ time: k.t[i0] * 86400, position: "aboveBar", color: "#1DA1F2", shape: "arrowDown", text: "Base start" },
              { time: k.t[i1] * 86400, position: "belowBar", color: "#0C8F69", shape: "arrowUp", text: "Breakout" },
