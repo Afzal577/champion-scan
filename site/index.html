@@ -3331,6 +3331,14 @@
     }
     return out;
   }
+  const AVOL_DAYS = 20;
+  function dayAt(k, arr, i) {   // a daily series' value on the last day of candle i (daily, weekly or monthly)
+    if (!k.adrT) return null;
+    const end = i + 1 < k.t.length ? k.t[i + 1] - 1 : Infinity;
+    let lo = 0, hi = k.adrT.length - 1, j = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (k.adrT[mid] <= end) { j = mid; lo = mid + 1; } else hi = mid - 1; }
+    return j < 0 ? null : arr[j];
+  }
   function adrAt(k, i) {   // the daily ADR on the last day of candle i (daily, weekly or monthly)
     if (!k.adrT) return null;
     const end = i + 1 < k.t.length ? k.t[i + 1] - 1 : Infinity;
@@ -3349,7 +3357,7 @@
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     $("chartLegend").innerHTML = `${d} &nbsp; <span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`;
-    // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 50-day average, else the last bar's
+    // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
     const av = document.querySelector("#mbar .mav"); if (!av) return;
     const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
     av.querySelector("b").textContent = v == null ? "·" : chartCur === "INR" ? `${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
@@ -3358,7 +3366,7 @@
     const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
     if (dl) dl.textContent = last ? "" : " · " + short;
     av.classList.toggle("hov", !last);
-    av.title = `50-day average traded value on ${d}`;
+    av.title = `20-day average traded value on ${d}`;
   }
   const isDark = () => document.documentElement.classList.contains("dark");
   // desktop: the tabs move into the header and the market / timeframe / date controls into the strip below; phones keep
@@ -3639,13 +3647,14 @@
     }
     const zd = zoomBars(k);   // weekly / monthly open with as many candles as the daily chart (his ask, 4 Dec 2026)
     const adrT = k.t, adrA = adrArr(k.h, k.l, ADR_DAYS);   // ADR % always from daily candles, also on W / M
+    const tovA = smaArr(k.c.map((c, i) => c * k.v[i]), AVOL_DAYS);   // Avg Vol: 20 daily candles (his call, 7 Dec 2026), also on W / M
     if (S.tf !== "d") k = tfCandles(k, S.tf);
     k.adrT = adrT; k.adrA = adrA;
     k.tf = S.tf;
     k.zoom = S.tf === "d" ? null : zd;
     k.sma = smaArr(k.c, SMA_LEN);
     k.sma20 = smaArr(k.c, 20);
-    k.tov = smaArr(k.c.map((c, i) => c * k.v[i]), 50);
+    k.tov = k.t.map((_, i) => dayAt(k, tovA, i));
     k.asIdx = null;
     if (lim != null && S.showNext && !rp) {
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
@@ -3703,7 +3712,7 @@
         <button class="x" id="mclose" aria-label="Close">×</button>
       </div>`;
     $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="50-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
+      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="20-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
       <span class="mact"><span class="mwl" id="mwl">${wlButton(s)}</span><button type="button" class="rpbtn mbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 2 8l5.5 4.5zM14 3.5 8.5 8l5.5 4.5z" fill="currentColor"/></svg><span class="rpl">Replay</span></button><button type="button" class="pbtn mbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg><span class="rpl">Peers</span></button></span>

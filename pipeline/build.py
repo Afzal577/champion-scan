@@ -50,7 +50,7 @@ MARKETS = {
         "value_divisor": 1e6,   # show average daily traded value in $ millions
         "value_unit": "$M",
         "min_price": 1.0,       # ignore stocks below $1
-        "min_value": 1.0,       # ignore stocks trading under $1M a day (50-day avg)
+        "min_value": 1.0,       # ignore stocks trading under $1M a day (20-day avg)
         "group_min_value": 20,  # only stocks trading $20M+ a day count toward group RS, breadth and trend
     },
     "in": {
@@ -60,7 +60,7 @@ MARKETS = {
         "value_divisor": 1e7,   # show average daily traded value in ₹ crores
         "value_unit": "₹ Cr",
         "min_price": 10.0,      # ignore stocks below ₹10
-        "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (50-day avg)
+        "min_value": 0.5,       # ignore stocks trading under ₹0.5 Cr a day (20-day avg)
         "group_min_value": 10,  # only stocks trading ₹10 Cr+ a day count toward group RS, breadth and trend
     },
     "tw": {   # added 4 Dec 2026 (Afzal: "Try Taiwan"); taken off the page 5 Dec 2026 at his call. Kept here, unused,
@@ -73,7 +73,7 @@ MARKETS = {
         "value_divisor": 1e6,   # replaced at run time by 1e6 x (NT$ per US$), so values are in $ millions
         "value_unit": "$M",
         "min_price": 10.0,      # ignore stocks below NT$10
-        "min_value": 0.3,       # ignore stocks trading under $0.3M a day (50-day avg)
+        "min_value": 0.3,       # ignore stocks trading under $0.3M a day (20-day avg)
         "group_min_value": 5,   # only stocks trading $5M+ a day count toward groups (all rated stocks show, 5 Dec 2026)
         "boards": True,         # keep only TWSE / TPEx listed stocks (drops the emerging board)
     },
@@ -93,7 +93,7 @@ HISTORY_BARS = 5000         # Twelve Data maximum; start_date decides the real l
 PROFILE_REFRESH_DAYS = 120  # re-check a stock's sector / industry after this many days
 STALE_DAYS = 7              # drop stocks whose last bar is this much older than the market's latest
 IDLE_REFRESH_DAYS = 7       # stocks far below the liquidity floor are downloaded only this often (Afzal, 3 Dec 2026)
-IDLE_VALUE = 0.3            # "far below": 50-day traded value under 30% of the rated floor ...
+IDLE_VALUE = 0.3            # "far below": 20-day traded value under 30% of the rated floor ...
 IDLE_PRICE = 0.5            # ... or price under half the price floor
 
 # ----------------------------------------------------------------------------
@@ -381,6 +381,7 @@ RATED = [0]
 
 
 SMA_SCAN = (10, 20, 50, 100, 150, 200)
+AVOL_DAYS = 20       # Avg Vol (AVOL) = average daily traded value over the last 20 days (his call, 7 Dec 2026; was 50)
 SMA_RISE_CAP = 250   # "rising for N candles" is counted up to this
 ADR_DAYS = 30        # ADR % window (his call, 6 Dec 2026)
 
@@ -397,7 +398,7 @@ def compute(stocks, prices, cfg):
         c = float(close[-1])
         if c < cfg["min_price"]:
             continue
-        n50 = min(50, len(close))
+        n50 = min(AVOL_DAYS, len(close))
         value = float(np.mean(close[-n50:] * vol[-n50:])) / cfg["value_divisor"]
         if not np.isfinite(value) or value < cfg["min_value"]:
             continue
@@ -476,7 +477,7 @@ def compute(stocks, prices, cfg):
 
 
 def compute_history(prices, cfg, start=HIST_START):
-    """RS 3M/6M/12M and 50-day traded value for every stock on every trading day since `start`,
+    """RS 3M/6M/12M and 20-day traded value for every stock on every trading day since `start`,
     using exactly the rules of compute() as they would have applied on that day.
     Returns (days, syms, snaps); snaps[t] = dict(n=rated count, i=stock indexes shown, a/b/c=RS 3M/6M/12M (0 = none), v=value)."""
     syms = list(prices.keys())            # same order as compute(), so ties rank the same way
@@ -507,7 +508,7 @@ def compute_history(prices, cfg, start=HIST_START):
         c = close[pc]
         ok &= c >= cfg["min_price"]
         cs = np.concatenate([[0.0], np.cumsum(val)])
-        n50 = np.minimum(50, pc + 1)
+        n50 = np.minimum(AVOL_DAYS, pc + 1)
         v = (cs[pc + 1] - cs[pc + 1 - n50]) / n50 / cfg["value_divisor"]
         ok &= np.isfinite(v) & (v >= cfg["min_value"])   # same test as compute(): before rounding
         V[ok, j] = np.round(v[ok], 2)
@@ -583,7 +584,7 @@ SPLIT_CHECKS = {"us": [("NVDA", "2024-06-10"), ("AVGO", "2024-07-15")], "in": [(
 def _idle(p, cfg):
     """Far below the floors: not worth downloading every day."""
     c, v = np.asarray(p["close"], float), np.asarray(p["volume"], float)
-    n = min(50, len(c))
+    n = min(AVOL_DAYS, len(c))
     value = float(np.mean(c[-n:] * v[-n:])) / cfg["value_divisor"] if n else 0.0
     return (not np.isfinite(value)) or value < IDLE_VALUE * cfg["min_value"] or c[-1] < IDLE_PRICE * cfg["min_price"]
 
