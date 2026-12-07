@@ -30,7 +30,9 @@ EXAMPLES = {
 #  cluster = 3+ quiet stocks with big days within 6 trading days, linked through small groups (themes / industries of
 #            up to 60 liquid members) where 2+ members fired and the share that fired stands 4x above the market's
 P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.5, 0.35), quiet126=0.50, mkt_day=0.05,
-         window=6, min_hits=3, grp_hits=2, grp_share=0.2, grp_max=60, mkt_x=4.0, gap=40)
+         window=6, min_hits=3, grp_hits=2, grp_share=0.2, grp_cap=0.3, grp_max=60, mkt_x=3.0, gap=40)
+# v3 (8 Dec): the share a group needs is 3x the market's, but never more than 30% (v2's 4x with no cap asked up to 70%
+# of a group in busy years and lost India railways Apr 2023)
 
 
 class Grid:
@@ -216,7 +218,7 @@ def search(market, g, G, floor, log, names=None):
             if nl < 2 or nl > P["grp_max"]:
                 continue
             hit = [int(j) for j in cols if int(j) in S]
-            if len(hit) >= P["grp_hits"] and len(hit) / nl >= max(P["grp_share"], P["mkt_x"] * ms * W):
+            if len(hit) >= P["grp_hits"] and len(hit) / nl >= max(P["grp_share"], min(P["grp_cap"], P["mkt_x"] * ms * W)):
                 active.append((name, hit, nl))
         if not active:
             continue
@@ -259,7 +261,10 @@ def search(market, g, G, floor, log, names=None):
         top = " ".join(f"{s}{'' if v is None else f'({v * 100:+.0f}%)'}" for s, v in sorted(e["each"].items(), key=lambda x: -(x[1] if x[1] is not None else -9))[:12])
         return (f"IGN {market} {D[e['start']]}..{D[e['t']]} | {gr} | market {e['ms']:.1%} a day | {top}{' …' if len(e['syms']) > 12 else ''}"
                 f" | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])}, best 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} made +50%")
-    for e in sorted(events, key=lambda e: -(e["b120"] if e["b120"] is not None else -9))[:120]:
+    strong = [e for e in events if (e["b120"] or 0) >= 0.4]
+    by_year = Counter(str(D[e["t"]])[:4] for e in events); by_year_s = Counter(str(D[e["t"]])[:4] for e in strong)
+    log(f"Ignition {market} by year (strong / all): " + " ".join(f"{y} {by_year_s[y]}/{by_year[y]}" for y in sorted(by_year)))
+    for e in sorted(strong, key=lambda e: e["t"])[:400]:   # every strong one, in date order
         log(line(e))
     return events
 
