@@ -3412,7 +3412,7 @@
       autoSize: true,
       layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: opt.small ? 9 : innerWidth < 700 ? 10 : 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.26 } },
+      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.03, bottom: 0.26 } },
       timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 4 },
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => { const a = Math.abs(p), dec = a >= 100 ? 0 : a >= 10 ? 1 : 2;
