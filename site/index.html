@@ -79,7 +79,25 @@
   body.top2 header.top .tabs { border: 0; margin: 0 0 0 8px; gap: 22px; align-self: stretch; flex-wrap: nowrap; }
   body.top2 header.top .tabs button { padding: 0; display: flex; align-items: center; white-space: nowrap; margin-bottom: -1px; }
   body.top2 header.top .gs { margin-left: auto; flex: 0 1 280px; }
-  body.top2 .ctx { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 calc(-1 * var(--padx, 16px)) 12px; padding: 6px var(--padx, 16px); background: color-mix(in srgb, var(--tint) 45%, var(--bg)); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  body.top2 .ctx { display: none !important; }
+  body.top2 header.top .hsep { width: 1px; height: 22px; background: var(--hdrl); flex: 0 0 auto; }
+  body.top2 header.top { gap: 16px; min-height: 48px; }
+  body.top2 header.top .logo { height: 30px; }
+  body.top2 header.top .tabs { margin-left: 0; gap: 18px; }
+  body.top2 header.top .tabs button { font-size: 13px; }
+  body.top2 header.top #mktSeg { background: var(--hdr2); border-color: var(--hdrl); padding: 2px; flex: 0 0 auto; }
+  body.top2 header.top #mktSeg button { padding: 3px 10px; font-size: 12px; color: #C9D7E4; }
+  body.top2 header.top #mktSeg button.on { color: #fff; }
+  body.top2 header.top .gs { flex: 0 1 220px; }
+  body.top2 header.top .gs input { padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
+  body.top2 header.top .asof { flex: 0 0 auto; color: var(--hdrt); font-size: 11.5px; }
+  body.top2 header.top .asof input { height: 30px; font-size: 12px; background: var(--hdr2); border-color: var(--hdrl); color: #fff; color-scheme: dark; padding: 2px 8px; }
+  body.top2 header.top .asof.on input { background: #FFF6DB; color: #7A4B00; border-color: #E3A008; color-scheme: light; }
+  body.top2 header.top .themebtn { height: 30px; font-size: 12px; padding: 0 10px; }
+  body.top2 #view { margin-top: 12px; }
+  @media (max-width: 1450px) { body.top2 header.top .tabs { gap: 13px; } body.top2 header.top .tabs button { font-size: 12.5px; } body.top2 header.top .themebtn .tbt { display: none; } body.top2 header.top .gs { flex-basis: 170px; } }
+  @media (max-width: 1250px) { body.top2 header.top .tabs .dk { display: none; } body.top2 header.top .tabs .ph { display: inline; } }
+  body.top2 .ctx.__old { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 calc(-1 * var(--padx, 16px)) 12px; padding: 6px var(--padx, 16px); background: color-mix(in srgb, var(--tint) 45%, var(--bg)); border-bottom: 1px solid var(--line); font-size: 12.5px; }
   body.top2 .ctx .ck { display: inline-flex; align-items: center; gap: 8px; }
   body.top2 .ctx .k { color: var(--mute); font-weight: 600; }
   body.top2 .ctx .vsep { width: 1px; height: 20px; background: var(--line); }
@@ -533,6 +551,10 @@
   .lpager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); }
   .lpager.bot { margin-top: 10px; justify-content: center; }
   .lpicks { display: inline-flex; gap: 6px; }
+  .lbar { flex-direction: column; align-items: stretch !important; }
+  .lbar .lbr1, .lbar .lbr2 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; justify-content: flex-end; }
+  .lbar .lbr2 { margin-top: 4px; }
+  @media (max-width: 699px) { .lbar .lbr1, .lbar .lbr2 { justify-content: flex-start; gap: 8px; } }
   .lpick { font: 600 12.5px Montserrat, system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); max-width: 200px; }
   .lpick.on { border-color: #E8730C; color: #A8530A; background: color-mix(in srgb, #F5A623 10%, var(--card)); }
   .lfoot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0 20px; }
@@ -640,7 +662,7 @@
   .scic { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--blue-d); font: 600 13px Montserrat, system-ui, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .scic:hover { border-color: var(--blue-l); background: var(--tint); }
   @media (min-width: 700px) {
-    .lbar { gap: 6px 16px !important; font-size: 12.5px; }
+    .lbar { gap: 0 !important; font-size: 12.5px; }
     .lbar .lbl { font-weight: 700; color: var(--ink); font-size: 12.5px; }
     .lbar .lbl::after { content: ":"; }
     .lbar .cvopt { display: inline-flex; align-items: center; gap: 5px; }
@@ -2189,7 +2211,7 @@
         <button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length)}
         <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
       </div></div>
-      ${stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." })}`;
+      ${stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, tf: true, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." })}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
     $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
     const dIn = $("scDays");
@@ -2553,15 +2575,19 @@
       <span class="cvopt"><span class="lbl">MA</span><button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button></span>` : "";
     const chips = m.filters.length ? `<div class="lchips">${m.filters.map((f, i) => `<span class="lchip"><button type="button" class="lchipe" data-ce="${i}" title="Change">${esc(lFiltTxt(f))}</button><button type="button" class="lchipx" data-cx="${i}" title="Remove" aria-label="Remove">×</button></span>`).join("")}
       <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
-    return `<div class="lbar"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
+    // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
+    // Timeframe sits here, on chart pages (and the Big movers scans, which use it)
+    const tf = S.cv || m.o.tf ? `<span class="cvopt"><span class="lbl">Timeframe</span><div class="seg cvseg" id="lTf" title="Daily, weekly or monthly candles (keys 1, 2, 3)">${[["d", "D"], ["w", "W"], ["m", "M"]].map(([k, l]) => `<button type="button" data-tf="${k}" class="${S.tf === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "";
+    return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
+      ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
       ${S.cv ? "" : `<span class="cvopt"><span class="lbl">Rows</span><div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div></span>`}
-      <span class="grow"></span>
+      </div><div class="lbr2">
       ${lPicks(m)}
       ${m.pages > 1 ? `<span class="lbl lpgl">Page</span>` : ""}${lPager(m, "top")}
       <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
       <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
-    </div>${chips}`;
+    </div></div>${chips}`;
   }
   // stockTable(d, rows, o) -> html; wireStockTable(rerender) wires it. o: key (all / scan / watch / sectors / industries /
   // themes), pageKey, sortDef, extra columns [{key, label, fmt}], markCore, skipTheme, empty text, focus symbol.
@@ -2698,6 +2724,7 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
+    if ($("lTf")) $("lTf").addEventListener("click", (e) => { const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
       const p = { ...LV.pick }; if (id === "lSec") { p.sec = e.target.value; p.ind = ""; } else p.ind = e.target.value;
       lSet("pick", LV.pk, p); lPgSet(LV.pk, 0); rerender();
@@ -3298,13 +3325,16 @@
     const parts = [["tabs", null], ["mktSeg", "Market"], ["tfSeg", "Timeframe"], [".asof", null], ["meta", null]];
     for (const [id] of parts) { const el = id[0] === "." ? hd.querySelector(id) || ctx.querySelector(id) : $(id); if (el && !topHome[id]) topHome[id] = { el, parent: el.parentNode, next: el.nextSibling }; }
     if (desk) {
-      hd.insertBefore(topHome.tabs.el, hd.querySelector(".gs"));
-      if (!ctx.childElementCount) ctx.innerHTML = `<span class="ck"><span class="k">Market</span><span id="ctxM"></span></span><span class="vsep"></span><span class="ck"><span class="k">Timeframe</span><span id="ctxT"></span></span><span class="vsep"></span><span class="ck" id="ctxA"></span><span id="ctxMeta"></span>`;
-      $("ctxM").appendChild(topHome.mktSeg.el); $("ctxT").appendChild(topHome.tfSeg.el); $("ctxA").appendChild(topHome[".asof"].el); $("ctxMeta").appendChild(topHome.meta.el);
+      const logo = hd.querySelector(".logo");
+      let sep = hd.querySelector(".hsep"); if (!sep) { sep = document.createElement("span"); sep.className = "hsep"; }
+      logo.after(topHome.mktSeg.el); topHome.mktSeg.el.after(sep); sep.after(topHome.tabs.el);
+      hd.querySelector(".gs").after(topHome[".asof"].el);
+      ctx.append(topHome.tfSeg.el, topHome.meta.el);   // kept for the code, not shown
       document.body.classList.add("top2");
     } else {
       for (const id of ["meta", ".asof", "tfSeg", "mktSeg"]) { const h = topHome[id]; if (h) h.parent.insertBefore(h.el, h.next && h.next.parentNode === h.parent ? h.next : null); }
       const t = topHome.tabs; t.parent.insertBefore(t.el, $("ctx"));
+      const sp = hd.querySelector(".hsep"); if (sp) sp.remove();
       document.body.classList.remove("top2");
     }
   }
