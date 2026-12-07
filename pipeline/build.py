@@ -1501,9 +1501,16 @@ def main():
     except Exception as e:  # never stop the update for this
         longd = {}
         log(f"Long history skipped: {type(e).__name__}")
+    bo_out = None
     try:   # Base Watch scans, daily and weekly (pipeline/bases.py; his ask, 7 Dec 2026), today and every history day
         import bases
-        bases.apply(prices, rows, days, hsyms, snaps, latest, longd, (with_old_daily, tf_series, clip_wicks), args.market, log)
+        _, bo_out = bases.apply(prices, rows, days, hsyms, snaps, latest, longd, (with_old_daily, tf_series, clip_wicks), args.market, log,
+                                min_raw_value=cfg["min_value"] * cfg["value_divisor"], value_divisor=cfg["value_divisor"])
+        if bo_out:   # names and exchanges for the list and the TradingView / MarketInOut copy
+            for x in bo_out["list"]:
+                st = stocks.get(x["s"]) or {}
+                x["n"] = st.get("name") or x["s"]
+                x["x"] = st.get("x") or cfg["mics"].get(st.get("mic"), "")
     except Exception as e:  # never stop the update for this
         log(f"Base Watch skipped: {type(e).__name__}: {e}")
     if SCAN_FLAGS:
@@ -1703,6 +1710,8 @@ def main():
         payload["study"] = study_rows
     if phases_out:
         payload["phases"] = phases_out
+    if bo_out:
+        payload["breakouts"] = bo_out   # Past breakouts tab (pipeline/bases.py)
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
     os.makedirs(STATE_DIR, exist_ok=True)

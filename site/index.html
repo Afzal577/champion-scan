@@ -471,6 +471,10 @@
   .descpop { position: fixed; z-index: 1000; background: var(--card); color: var(--body); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 12px 14px; font-size: 13.5px; line-height: 1.5; }
   .descpop .dh { font-weight: 700; color: var(--ink); margin-bottom: 4px; }
   .descpop .df { margin-top: 8px; font-size: 12px; color: var(--ind-ink); font-weight: 600; }
+  .bohead { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--ink); }
+  .boyrs { display: flex; flex-wrap: wrap; gap: 6px; } .boyr { font-size: 12px; background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 2px 9px; }
+  .botab tbody tr[data-i] { cursor: pointer; } .botab tr.boy td { font-weight: 700; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
+  .botab td, .botab th { white-space: nowrap; }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
   .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
@@ -1153,6 +1157,7 @@
       <button data-v="scans">Scans</button>
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
+      <button data-v="breakouts"><span class="dk">Past Breakouts</span><span class="ph">Breakouts</span></button>
       <button data-v="watch">★ Watchlist</button>
       <div class="rspick" id="rsPick" hidden></div>
     </div>
@@ -1996,6 +2001,65 @@
       S.focusPending = { a: dayNum(t.start), b: dayNum(t.end), syms: new Set(objs.map((o) => o.s)), name: t.name };
       openChart(live, s, objs);
     });
+  }
+
+  // ---------------------------------------------------------------- Past Breakouts (his ask, 7 Dec 2026)
+  // Breakouts from his daily setup (pipeline/bases.py) since 2012 that followed through: on the daily Base Watch at the
+  // previous close, a green close above the base high, then a close 30% higher within 120 trading days before any close
+  // under the breakout candle's low. One per base. Tapping one opens the chart framed on the base and the move after it.
+  S.boSort = store.get("mp.boSort") || "new";
+  S.boQ = "";
+  S.boVal = Number(store.get("mp.boVal")) || 0;
+  function renderBreakouts(d) {
+    const live = S.data[S.market] || d, B = live.breakouts;
+    if (!B || !Array.isArray(B.list)) { $("view").innerHTML = `<div class="card empty">Past Breakouts arrive with the next update.</div>`; return; }
+    const q = S.boQ.trim().toLowerCase().replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
+    const steps = valSteps(live); if (!steps.includes(S.boVal)) S.boVal = 0;
+    const byStock = new Map(live.stocks.map((x) => [x.s, x]));
+    let rows = B.list.filter((x) => (x.v ?? 0) >= S.boVal && (!q || x.s.toLowerCase().startsWith(q) || (x.n || "").toLowerCase().includes(q)));
+    const SORTS = { new: (a, b) => b.d.localeCompare(a.d), gain: (a, b) => b.g - a.g, fast: (a, b) => a.t - b.t || b.g - a.g, long: (a, b) => b.wk - a.wk };
+    rows = rows.slice().sort(SORTS[S.boSort] || SORTS.new);
+    const rate = B.all ? Math.round(B.good / B.all * 100) : 0;
+    const yrs = Object.entries(B.years || {}).map(([y, [a, g]]) => `<span class="boyr" title="${g} of ${a} breakouts in ${y} followed through">${y} <b>${a ? Math.round(g / a * 100) : 0}%</b></span>`).join("");
+    const objs = rows.map((x) => Object.assign({}, byStock.get(x.s) || { s: x.s, n: x.n || x.s, x: x.x || "" },
+      { _bo: { a: dayNum(x.a), b: dayNum(x.d), c: dayNum(x.p), lc: `Best close +${x.g}%` } }));
+    let body = "", year = null;
+    rows.forEach((x, i) => {
+      if (S.boSort === "new" && x.d.slice(0, 4) !== year) { year = x.d.slice(0, 4); body += `<tr class="boy"><td colspan="9">${year}</td></tr>`; }
+      const st = byStock.get(x.s);
+      body += `<tr data-i="${i}"><td class="lsym"><span class="sym">${esc(x.s)}</span></td><td class="c-s ln" title="${esc(x.n || "")}">${esc(shortName(x.n || ""))}</td>
+        <td>${esc(monYr(x.d))}</td><td>${x.wk}</td><td>−${x.dp}%</td><td>${x.run.toFixed(1)}x</td><td>${x.t}</td><td class="lp up">+${x.g}%</td>
+        <td class="c-s">${esc((st && st.ind) || "")}</td></tr>`;
+    });
+    const th = (k, l, t) => `<th ${k ? `data-k="${k}"` : ""} title="${esc(t)}" class="${S.boSort === k ? "sorted" : ""}">${l}</th>`;
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Past Breakouts · ${rows.length}`)}">
+        <input type="search" id="boQ" class="stq" placeholder="Search a stock" value="${esc(S.boQ)}">
+        <div class="seg" id="boSort">${[["new", "Newest"], ["gain", "Biggest gain"], ["fast", "Fastest"], ["long", "Longest base"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.boSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="lbl">Avg Vol ≥</span><select id="boVal">${steps.map((n) => `<option value="${n}" ${n === S.boVal ? "selected" : ""}>${n ? `${n} (${esc(live.valueUnit)})` : "Any"}</option>`).join("")}</select>
+        <span class="grow"></span>
+        <span class="note">${rows.length.toLocaleString()} breakout${rows.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="card bohead"><div>Daily setup breakouts that closed <b>+${B.gain}%</b> above the breakout close within <b>${B.days} trading days</b> before closing under the breakout candle's low. One per base.
+        Of every breakout from the daily Base Watch, <b>${rate}%</b> did this (${B.good.toLocaleString()} of ${B.all.toLocaleString()}).</div><div class="boyrs">${yrs}</div></div>
+      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab"><thead><tr>${th("", "Symbol", "")}${th("", "Name", "")}${th("new", "Breakout", "The breakout candle's date")}${th("long", "Base wks", "Weeks from the base start to the breakout")}${th("", "Pullback", "Deepest low in the base, under the base high")}${th("", "Prior run", "The run into the base high")}${th("fast", "Days to +" + B.gain + "%", "Trading days from the breakout to the first close " + B.gain + "% higher")}${th("gain", "Best gain", "Best close within " + B.days + " trading days of the breakout")}${th("", "Industry", "")}</tr></thead><tbody>${body}</tbody></table></div></div>`
+        : `<div class="card empty">${B.list.length ? "No breakout matches." : "No breakouts found yet."}</div>`}`;
+    const qi = $("boQ");
+    qi.addEventListener("input", () => { S.boQ = qi.value; const at = qi.selectionStart; renderBreakouts(d); const n = $("boQ"); n.focus(); n.setSelectionRange(at, at); });
+    qi.addEventListener("keydown", (e) => e.stopPropagation());
+    $("boSort").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.boSort = b.dataset.k; store.set("mp.boSort", S.boSort); renderBreakouts(d); });
+    $("boVal").addEventListener("change", (e) => { S.boVal = Number(e.target.value); store.set("mp.boVal", S.boVal); renderBreakouts(d); });
+    const tb = $("view").querySelector(".botab");
+    if (tb) {
+      tb.querySelector("thead").addEventListener("click", (e) => { const t = e.target.closest("th[data-k]"); if (!t) return; S.boSort = t.dataset.k; store.set("mp.boSort", S.boSort); renderBreakouts(d); });
+      tb.querySelector("tbody").addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+        const s = objs[Number(tr.dataset.i)];
+        if (S.tf !== "d") setTf("d");   // a daily setup: the daily chart
+        S.focusPending = { per: true, syms: new Set(objs.map((o) => o.s)) };
+        openChart(live, s, objs);
+      });
+    }
   }
 
   // ---------------------------------------------------------------- Live Themes (his ask, 6 Dec 2026)
@@ -3081,10 +3145,11 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" || S.view === "live" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "live" || S.view === "breakouts" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
+    else if (S.view === "breakouts") renderBreakouts(d);
     else if (S.view === "live") renderLive(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
@@ -3097,7 +3162,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -3688,15 +3753,20 @@
       if (to < n - 1 + 1 || to - prevRange.w > n - 1) to = n - 1 + 4;
       charts[0].timeScale().setVisibleLogicalRange({ from: to - prevRange.w, to });
     }
-    if (S.focus && S.focus.syms.has(s.s) && !rp) {   // Theme Study: frame the run and mark its start and end
+    const F = S.focus && S.focus.syms.has(s.s) && !rp ? (S.focus.per ? s._bo : S.focus) : null;
+    if (F) {   // Theme Study: frame the run and mark its start and end. Past Breakouts: base start, breakout, best close
       const at = (day) => { let i = k.t.length - 1; while (i > 0 && k.t[i] > day) i--; return i; };
-      const i0 = at(S.focus.a), i1 = at(S.focus.b);
+      const i0 = at(F.a), i1 = at(F.b), i2 = F.c != null ? Math.max(i1, at(F.c)) : i1;
       if (i1 > i0) {
-        const pad = Math.max(15, Math.round((i1 - i0) * 0.45));
-        charts[0].timeScale().setVisibleLogicalRange({ from: i0 - pad, to: Math.min(k.c.length - 1 + 4, i1 + pad) });
-        charts[0]._candles.setMarkers([
-          { time: k.t[i0] * 86400, position: "belowBar", color: "#1DA1F2", shape: "arrowUp", text: "Theme start" },
-          { time: k.t[i1] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: "Theme end" }]);
+        const pad = Math.max(15, Math.round((i2 - i0) * (F.c != null ? 0.25 : 0.45)));
+        charts[0].timeScale().setVisibleLogicalRange({ from: i0 - pad, to: Math.min(k.c.length - 1 + 4, i2 + pad) });
+        const mk = F.c != null
+          ? [{ time: k.t[i0] * 86400, position: "aboveBar", color: "#1DA1F2", shape: "arrowDown", text: "Base start" },
+             { time: k.t[i1] * 86400, position: "belowBar", color: "#0C8F69", shape: "arrowUp", text: "Breakout" },
+             ...(i2 > i1 ? [{ time: k.t[i2] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: F.lc || "Best close" }] : [])]
+          : [{ time: k.t[i0] * 86400, position: "belowBar", color: "#1DA1F2", shape: "arrowUp", text: "Theme start" },
+             { time: k.t[i1] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: "Theme end" }];
+        charts[0]._candles.setMarkers(mk);
       }
     }
     charts[0].subscribeClick((p) => { if (S.rp.pick && p && p.time != null) rpPickAt(p.time); });

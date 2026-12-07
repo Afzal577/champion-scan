@@ -88,7 +88,7 @@ def scan(h, l, c, P, eval_from=0):
             continue
         if np.log(H[i] / base_low) > P["giveback"] * np.log(H[i] / run_low):
             continue
-        out[int(i)] = (int(L), round(float((1 - c[i] / H[i]) * 100), 1), round(float(H[i] / run_low), 1))
+        out[int(i)] = (int(L), round(float((1 - c[i] / H[i]) * 100), 1), round(float(H[i] / run_low), 1), float(H[i]), round(depth * 100))
     return out
 
 
@@ -110,8 +110,10 @@ def stock_flags(p, long_entry, hist_from, helpers, market=None):
     dates = list(dd["dates"])
     o, h, l, c = clip_wicks(dd["open"], dd["high"], dd["low"], dd["close"], "d", market)
     start = int(np.searchsorted(np.array(dates), hist_from))
-    res_d = scan(h, l, c, DAILY, eval_from=start)
-    daily = {dates[i]: v for i, v in res_d.items()}
+    res_d = scan(h, l, c, DAILY, eval_from=0)          # every bar since 2012: the breakouts need the old years too
+    daily = {dates[i]: v for i, v in res_d.items() if i >= start}
+    vol = np.asarray(dd["volume"], float)
+    bos = breakouts(dates, np.asarray(dd["open"], float), h, l, c, vol, res_d)
 
     weekly = {}
     bars, n_old = tf_series(p, long_entry, "w")
@@ -134,7 +136,48 @@ def stock_flags(p, long_entry, hist_from, helpers, market=None):
                 q = idx_of[prior[0]] if prior else None
             if q is not None and q in res_w:
                 weekly[pdates[t]] = res_w[q]
-    return daily, weekly
+    return daily, weekly, bos
+
+
+# ---- Past breakouts (his ask, 7 Dec 2026): breakouts from the daily Base Watch that followed through, since 2012.
+# Breakout: the stock was on the daily list at the previous close and today closes above that base high on a green
+# candle (close above the open). Good follow-through: within FT_DAYS trading days it closes FT_GAIN above the breakout
+# close before any close under the breakout candle's low (his stop). One entry per base: its first good breakout.
+FT_DAYS, FT_GAIN = 120, 0.30
+
+
+def breakouts(dates, o, h, l, c, v, res):
+    """[(breakout bar, base start bar, base weeks, pullback %, run x, outcome, bar of +30% or stop, peak bar, peak gain,
+    20-day traded value)] for every breakout attempt; outcome 1 good, 0 stopped / not enough, -1 too recent to judge."""
+    n = len(c)
+    val = np.convolve(c * v, np.ones(20) / 20, mode="full")[:n]
+    out = []
+    last_i, last_stop = -1, None   # one attempt per base: after a breakout, the next one needs a new base (one that
+    for i in range(1, n):          # started after it), unless the last attempt was stopped out (his Ather 27 Mar -> 9 Apr)
+        r = res.get(i - 1)
+        if not r or not (c[i] > r[3] and c[i] > o[i]):
+            continue
+        s = i - 1 - r[0]
+        if last_i >= 0 and s <= last_i and not (last_stop is not None and last_stop < i):
+            continue
+        hit = stop = None
+        for j in range(i + 1, min(n, i + 1 + FT_DAYS)):
+            if c[j] < l[i]:
+                stop = j; break
+            if c[j] >= (1 + FT_GAIN) * c[i]:
+                hit = j; break
+        if hit is not None:
+            res_ = 1
+        elif stop is not None or i + FT_DAYS < n:
+            res_ = 0
+        else:
+            res_ = -1
+        end = min(n, i + 1 + FT_DAYS)
+        pk = i + 1 + int(np.argmax(c[i + 1:end])) if end > i + 1 else i
+        last_i, last_stop = i, stop
+        out.append((i, s, round(r[0] / 5), r[4], r[2], res_, hit if hit is not None else stop, pk,
+                    round(float(c[pk] / c[i] - 1) * 100), float(val[i])))
+    return out
 
 
 _W = {}
@@ -144,15 +187,15 @@ def _one(j):
     sym = _W["syms"][j]
     p = _W["prices"].get(sym)
     if not p or len(p["close"]) < 40:
-        return j, {}, {}
+        return j, {}, {}, []
     try:
-        d, w = stock_flags(p, _W["longd"].get(sym), _W["hist_from"], _W["helpers"], _W["market"])
+        d, w, b = stock_flags(p, _W["longd"].get(sym), _W["hist_from"], _W["helpers"], _W["market"])
     except Exception:
-        return j, {}, {}
-    return j, d, w
+        return j, {}, {}, []
+    return j, d, w, b
 
 
-def apply(prices, rows, days, hsyms, snaps, latest, longd, helpers, market, log):
+def apply(prices, rows, days, hsyms, snaps, latest, longd, helpers, market, log, min_raw_value=0.0, value_divisor=1.0):
     """Today: r["bwd"] / r["bww"] = 1 with r["bdl"] / r["bwl"] base length in weeks and r["bdo"] / r["bwo"] % under
     the high. History: x["kb"] / x["kw"] stock indices and x["kbx"] / x["kwx"] [[weeks, % under high]] alongside."""
     import concurrent.futures as cf
@@ -171,8 +214,9 @@ def apply(prices, rows, days, hsyms, snaps, latest, longd, helpers, market, log)
         log(f"Base Watch on one core ({type(e).__name__})")
         results = [_one(j) for j in range(len(syms))]
     _W.clear()
-    D = {syms[j]: d for j, d, _ in results}
-    W = {syms[j]: w for j, _, w in results}
+    D = {syms[j]: d for j, d, _, _ in results}
+    W = {syms[j]: w for j, _, w, _ in results}
+    B = {syms[j]: b for j, _, _, b in results if b}
     nt = {"d": 0, "w": 0, "both": 0}
     for r in rows:
         a = D.get(r["s"], {}).get(latest)
@@ -207,7 +251,37 @@ def apply(prices, rows, days, hsyms, snaps, latest, longd, helpers, market, log)
             log("Base Watch example " + example_line(sym, tf, approx, prices.get(sym), (longd or {}).get(sym), D.get(sym), W.get(sym), helpers))
         except Exception as e:
             log(f"Base Watch example {sym}: skipped ({type(e).__name__})")
-    return nt
+    return nt, breakout_list(B, prices, longd, helpers, min_raw_value, value_divisor, market, log)
+
+
+def breakout_list(B, prices, longd, helpers, min_raw_value, value_divisor, market, log):
+    """The good breakouts for the page, one per base, plus the hit rate of every judged attempt (liquid ones only)."""
+    with_old_daily = helpers[0]
+    good, n_all, n_good, by_year = [], 0, 0, {}
+    for sym, bos in B.items():
+        dates = list(with_old_daily(prices[sym], ((longd or {}).get(sym) or {}).get("d"))["dates"])
+        seen = set()
+        for i, s, wk, dp, run, res, k, pk, gain, val in bos:
+            if val < min_raw_value or res < 0:
+                continue
+            n_all += 1
+            y = dates[i][:4]
+            by_year.setdefault(y, [0, 0])[0] += 1
+            if res != 1:
+                continue
+            n_good += 1
+            by_year[y][1] += 1
+            if s in seen:
+                continue
+            seen.add(s)
+            good.append({"s": sym, "d": dates[i], "a": dates[s], "p": dates[pk], "wk": wk, "dp": dp, "run": run,
+                         "g": gain, "t": k - i, "v": round(val / value_divisor, 1)})
+    good.sort(key=lambda x: x["d"], reverse=True)
+    yrs = " ".join(f"{y} {g}/{a}" for y, (a, g) in sorted(by_year.items()))
+    log(f"Past breakouts {market}: {n_good} of {n_all} judged breakouts reached +{FT_GAIN:.0%} within {FT_DAYS} days "
+        f"before a close under the breakout candle's low; {len(good)} bases listed | by year (good/all): {yrs}")
+    return {"list": good, "all": n_all, "good": n_good, "days": FT_DAYS, "gain": round(FT_GAIN * 100),
+            "years": {y: [a, g] for y, (a, g) in sorted(by_year.items())}}
 
 
 def example_line(sym, tf, approx, p, long_entry, dflags, wflags, helpers):
