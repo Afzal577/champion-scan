@@ -12,6 +12,7 @@ Run with IGNITION_RUN=1 (run-request "ignition": 1). Log only: symbols, dates an
     ignited stocks did next.
 """
 import math
+import re
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -38,7 +39,7 @@ EXAMPLES = {
 # and they need not have been dead for months (SMCI / NVDA ran up, based, then broke out the same day): no 6-month
 # limit; only a stock already up 50%+ in 3 months (mid-run) doesn't count.
 P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.6, 0.50), quiet126=None,
-         window=3, min_hits=2, grp_max=60, power_vr=4.0, max_chance=0.01, min_s=3.0, gap=15)
+         window=3, min_hits=2, grp_max=60, power_vr=4.0, max_chance=0.01, min_s=3.0, gap=15, z_min=3.5)
 # pass A (8 Dec 2026, his calls): big day = the Big Gainers scan; pairs count; no quiet / mid-run filter (STLTECH was
 # up 96% in 3 months on 9 Apr 2026). Clusters are judged by how unlikely they are on that market (see search()).
 # v3 (8 Dec): the share a group needs is 3x the market's, but never more than 30% (v2's 4x with no cap asked up to 70%
@@ -377,7 +378,7 @@ def search_b(market, g, G, floor, log, down=False):
                 if v <= 0:
                     continue
                 z = sign * (x[t] - m) / math.sqrt(v)
-                if z < 3.5:
+                if z < P["z_min"]:
                     continue
                 a = t - w + 1
                 fired = big[max(0, a - 2):t + 1, cols].any(0) & liq[t, cols]
@@ -410,7 +411,7 @@ def search_b(market, g, G, floor, log, down=False):
     edge = lambda e: (e["base"] - e["b120"]) if down else (e["b120"] - e["base"])
     judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n and np.isfinite(e["base"])]
     strong = [e for e in judged if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])]
-    log(f"{tag} {market}: {len(events)} events at 3.5+ sd; {len(judged)} judged; {len(strong)} strong ({len(strong) / max(1, len(judged)):.0%});"
+    log(f"{tag} {market}: {len(events)} events at {P['z_min']}+ sd; {len(judged)} judged; {len(strong)} strong ({len(strong) / max(1, len(judged)):.0%});"
         f" median edge {np.median([edge(e) for e in judged]) * 100 if judged else 0:+.0f} points vs the typical stock")
     win = lambda e: edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])
     def rate(label, buckets, f):
@@ -477,3 +478,9 @@ def run(market, prices, rows, themes, divisor, min_value, min_price, log, longd=
         A = search(market, g, G, min_value, log, down=down)
         B = search_b(market, g, G, min_value, log, down=down)
         compare(market, g, A, B, down, log)
+        # robustness (pass B redone at other thresholds): summary, buckets and example checks only
+        for zt in (3.0, 4.5):
+            keep = P["z_min"]; P["z_min"] = zt
+            quietlog = lambda m, zt=zt: log(f"[z {zt}] {m}") if not re.match(r"(IGNB|LOSB) \w+ \d{4}-", m) else None
+            search_b(market, g, G, min_value, quietlog, down=down)
+            P["z_min"] = keep
