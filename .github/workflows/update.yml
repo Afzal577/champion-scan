@@ -16,6 +16,13 @@ on:
       profile_minutes:
         description: Minutes allowed per market for loading sector / industry labels (use 150 on the first run)
         default: "60"
+      ignition:
+        description: Also run the theme ignition research (log only)
+        type: boolean
+        default: false
+      end_date:
+        description: Drop candles after this date (YYYY-MM-DD; use during market hours)
+        default: ""
 
 permissions:
   actions: read
@@ -56,6 +63,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             m="${{ inputs.market }}"; pm="${{ inputs.profile_minutes }}"
+            if [ "${{ inputs.ignition }}" = "true" ]; then echo "ignition=1" >> "$GITHUB_OUTPUT"; fi
+            echo "end=${{ inputs.end_date }}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "push" ]; then
             m=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('market','both'))")
             pm=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('profile_minutes',60))")
