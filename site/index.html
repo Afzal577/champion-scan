@@ -1972,7 +1972,7 @@
   // ---- His own scans (his ask, 6 Dec 2026): conditions on RS 5D / 21D / 3M / 6M / 12M, Avg Vol, sector, industry and
   // theme; OR inside a group, AND between groups; run once (unsaved) or saved and renamed. Saved per market, synced
   // across devices with the watchlists. They run on the page's date, so a past date shows what the scan caught then.
-  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th"];   // + the SMA fields, added where they are defined
+  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th", "wl"];   // + the SMA fields, added where they are defined
   const scSaved = (m = S.market) => ((xsGet().scans || {})[m] || []).filter((x) => x && x.id && Array.isArray(x.g));
   function scSave(list, m = S.market) {   // each scan carries its own time; a removed one leaves a dated tombstone
     const x = xsGet(), now = Date.now(); x.scans = x.scans || {}; x.del = x.del || {};
@@ -1998,7 +1998,8 @@
     const ed = JSON.parse(JSON.stringify(def));
     if (!ed.g.length) ed.g = [[{ k: "r3", op: "gt", a: 80 }]];
     const box = $("scEd");
-    const vals = (k) => { const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
+    const vals = (k) => { if (k === "wl") return wlsLoad().lists.map((l) => [l.id, l.syms.length, l.name]);
+      const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
     const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `AVOL (${d.valueUnit})` : LCOL[k].l;
     const row = (c, gi, ci) => {
       const cat = LCOL[c.k].f === "cat", noVal = LCOL[c.k].f === "pos" || LCOL[c.k].f === "yes";
@@ -2006,9 +2007,9 @@
         : LCOL[c.k].cnt ? [["gt", "at least"], ["lt", "at most"], ["bt", "between"]] : [["gt", "above"], ["lt", "below"], ["bt", "between"]];
       const opt = (k) => `<option value="${k}" ${k === c.k ? "selected" : ""}>${esc(fl(k))}</option>`;
       return `<div class="scc" data-g="${gi}" data-c="${ci}">${ci ? `<span class="or">or</span>` : ""}
-        <select class="scf"><optgroup label="RS, volume, range">${["r5", "r21", "r3", "r6", "r12", "v", "adr"].map(opt).join("")}</optgroup><optgroup label="Sector, industry, theme">${["sec", "ind", "th"].map(opt).join("")}</optgroup><optgroup label="Moving averages (daily, today only)">${LSMA.map((x) => opt(x.k)).join("")}</optgroup></select>
+        <select class="scf"><optgroup label="RS, volume, range">${["r5", "r21", "r3", "r6", "r12", "v", "adr"].map(opt).join("")}</optgroup><optgroup label="Sector, industry, theme, watchlist">${["sec", "ind", "th", "wl"].map(opt).join("")}</optgroup><optgroup label="Moving averages (daily, today only)">${LSMA.map((x) => opt(x.k)).join("")}</optgroup></select>
         <select class="sco">${ops.map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
-        ${noVal ? "" : cat ? `<button type="button" class="ghost scv">${c.vals && c.vals.length ? esc(c.vals.length > 2 ? c.vals.slice(0, 2).join(", ") + ` +${c.vals.length - 2}` : c.vals.join(", ")) : "Choose…"} ▾</button>`
+        ${noVal ? "" : cat ? (() => { const vs = (c.vals || []).map((v) => (c.k === "wl" ? wlNameOf(v) : v)); return `<button type="button" class="ghost scv">${vs.length ? esc(vs.length > 2 ? vs.slice(0, 2).join(", ") + ` +${vs.length - 2}` : vs.join(", ")) : "Choose…"} ▾</button>`; })()
           : `<input type="number" class="sca" value="${c.a ?? ""}" step="any">${c.op === "bt" ? `<span class="and">and</span><input type="number" class="scb" value="${c.b ?? ""}" step="any">` : ""}`}
         ${canAllow(c.k) ? `<label class="scal" title="Allow: a stock too new to have this (e.g. under 100 candles for a 100 SMA) passes this condition"><input type="checkbox" class="scallow" ${c.allow ? "checked" : ""}> allow new</label>` : ""}
         <button type="button" class="scx" title="Remove this condition" aria-label="Remove">×</button></div>`;
@@ -2049,7 +2050,7 @@
       if (t.classList.contains("scv")) {
         e.stopPropagation(); const c = cond(t), sel = new Set(c.vals || []), vv = vals(c.k);
         const p = lPop(t, `<div class="lph">${esc(fl(c.k))}</div>${vv.length > 10 ? `<input type="search" id="lfq" placeholder="Find…">` : ""}
-          <div class="lchk">${vv.map(([v, n]) => `<label data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? "checked" : ""}> ${esc(v)} <span class="n">${n}</span></label>`).join("")}</div>
+          <div class="lchk">${vv.map(([v, n, lab = v]) => `<label data-v="${esc(lab.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? "checked" : ""}> ${esc(lab)} <span class="n">${n}</span></label>`).join("")}</div>
           <div class="lpb"><button type="button" id="lfok">Done</button></div>`);
         const fq = p.querySelector("#lfq");
         if (fq) { fq.addEventListener("input", () => { const q = fq.value.trim().toLowerCase(); p.querySelectorAll(".lchk label").forEach((l) => { l.hidden = q && !l.dataset.v.includes(q); }); }); fq.focus(); }
@@ -2277,7 +2278,9 @@
     ...SMA_N.map((n) => ({ k: "ma" + n, l: `% from ${n} SMA`, t: "sma", f: "num", today: true })),
     ...SMA_N.map((n) => ({ k: "mu" + n, l: `${n} SMA rising (candles)`, t: "sma", f: "num", cnt: true, today: true })),
     { k: "stk", l: "SMAs stacked 50 › 150 › 200", t: "sma", f: "yes", today: true }];
-  const LCOL = Object.fromEntries([...LCOLS, ...LSMA].map((c) => [c.k, c]));
+  const LWL = { k: "wl", l: "Watchlist", t: "wl", f: "cat" };
+  const wlNameOf = (id) => { const l = (wlsLoad().lists || []).find((x) => x.id === id); return l ? l.name : "a deleted list"; };
+  const LCOL = Object.fromEntries([...LCOLS, ...LSMA, LWL].map((c) => [c.k, c]));
   SCF.push(...LSMA.map((c) => c.k));
   const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "adr", "d1", "w1", "r21", "r3", "r6", "r12"] };
   const LMODE_NAME = { d: "this screen size (desktop / tablet)", p: "phone, upright", l: "phone, sideways" };
@@ -2363,6 +2366,10 @@
       if (s[f.k] == null) return true;
       if (f.op === "gt" && s["mk" + n] && s[f.k] < f.a) return true;
     }
+    if (c && c.k === "wl") {
+      const w = wlsLoad(), hit = (f.vals || []).some((id) => { const l = w.lists.find((x) => x.id === id); return l && l.syms.includes(s.s); });
+      return f.op === "not" ? !hit : hit;
+    }
     if (c && c.f === "cat") {
       const vals = f.k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[f.k] || NCL];
       const hit = vals.some((v) => f.vals.includes(v));
@@ -2382,7 +2389,7 @@
     if (c.f === "pos") return `Price ${f.op === "below" ? "below" : "above"} ${c.src.slice(2)} SMA`;
     if (c.f === "yes") return f.op === "no" ? "SMAs not stacked 50 › 150 › 200" : "SMAs stacked 50 › 150 › 200";
     if (c.cnt) { const n = c.k.slice(2); return f.op === "gt" ? `${n} SMA rising ≥ ${f.a} candles` : f.op === "lt" ? `${n} SMA rising ≤ ${f.a} candles` : `${n} SMA rising ${Math.min(f.a, f.b)}–${Math.max(f.a, f.b)} candles`; }
-    if (c.f === "cat") return `${l} ${f.op === "not" ? "is not" : "is"} ${f.vals.length > 2 ? f.vals.slice(0, 2).join(", ") + ` +${f.vals.length - 2}` : f.vals.join(", ")}`;
+    if (c.f === "cat") { const vs = f.k === "wl" ? f.vals.map(wlNameOf) : f.vals; return f.k === "wl" ? `${f.op === "not" ? "Not in" : "In"} ${vs.join(" or ")}` : `${l} ${f.op === "not" ? "is not" : "is"} ${vs.length > 2 ? vs.slice(0, 2).join(", ") + ` +${vs.length - 2}` : vs.join(", ")}`; }
     return f.op === "gt" ? `${l} ≥ ${f.a}` : f.op === "lt" ? `${l} ≤ ${f.a}` : `${l} ${Math.min(f.a, f.b)}–${Math.max(f.a, f.b)}`;
   };
 
