@@ -328,6 +328,103 @@ def search(market, g, G, floor, log, down=False):
     return events
 
 
+def search_b(market, g, G, floor, log, down=False):
+    """Pass B (8 Dec 2026), built differently from pass A to check it: a group's equal-weight move against the
+    market's median stock, as a z-score on the group's own last 250 days; an event is a day or a 3-day stretch at
+    3.5+ sd (below -3.5 for the losers) with 2+ members on a Big Gainers (Big Losers) day. No binomial test, no
+    merging across groups: overlapping groups keep only the one with the biggest z."""
+    tag = "LOSB" if down else "IGNB"
+    big = big_days(g, floor, down)
+    liq = g.TV20 >= floor
+    with np.errstate(invalid="ignore"):
+        R = np.where(liq, g.R, np.nan)
+        mkt = np.nanmedian(R, 1)
+    ext = _prior_max((-g.C if down else g.C)[::-1], 120)[::-1]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        allx = np.where(liq, (-ext if down else ext) / g.C - 1, np.nan)
+    base = np.array([np.nanmedian(r) if np.isfinite(r).any() else np.nan for r in allx])
+    sign = -1.0 if down else 1.0
+    raw = []
+    for name, cols in G.items():
+        cols = np.array(cols)
+        with np.errstate(invalid="ignore"):
+            nl = np.sum(liq[:, cols], 1)
+            ex = np.nanmean(R[:, cols], 1) - mkt
+        ex[(nl < 2) | (nl > P["grp_max"])] = np.nan
+        ex3 = np.convolve(np.nan_to_num(ex), np.ones(3), "full")[:len(ex)]
+        for series, w in ((ex, 1), (ex3, 3)):
+            x = np.nan_to_num(series)
+            cs = np.cumsum(np.r_[0, x]); cs2 = np.cumsum(np.r_[0, x * x])
+            for t in range(260, g.n):
+                if not np.isfinite(ex[t]):
+                    continue
+                m = (cs[t] - cs[t - 250]) / 250; v = (cs2[t] - cs2[t - 250]) / 250 - m * m
+                if v <= 0:
+                    continue
+                z = sign * (x[t] - m) / math.sqrt(v)
+                if z < 3.5:
+                    continue
+                a = t - w + 1
+                fired = big[max(0, a - 2):t + 1, cols].any(0) & liq[t, cols]
+                if fired.sum() < 2:
+                    continue
+                raw.append(dict(t=t, name=name, z=z, js=set(cols[fired].tolist()), n=int(nl[t])))
+    raw.sort(key=lambda e: -e["z"])
+    kept = []
+    for e in raw:   # the biggest z wins; a later burst of the same stocks within 60 days is the same move
+        if any(abs(e["t"] - k["t"]) <= 60 and len(e["js"] & k["js"]) >= max(1, 0.5 * min(len(e["js"]), len(k["js"]))) for k in kept):
+            continue
+        kept.append(e)
+    events = []
+    for e in sorted(kept, key=lambda e: e["t"]):
+        t = e["t"]; js = sorted(e["js"])
+        ext120 = [_best(g, j, t, down=down) for j in js]
+        ok = [x for x in ext120 if x is not None and np.isfinite(x)]
+        lvl = -0.3 if down else 0.5
+        events.append(dict(t=t, name=e["name"], n=e["n"], z=e["z"], syms=[g.syms[j] for j in js], base=float(base[t]),
+                           b120=float(np.median(ok)) if ok else None, each=dict(zip([g.syms[j] for j in js], ext120)),
+                           big50=sum(1 for x in ok if (x <= lvl if down else x >= lvl))))
+    D = np.array(g.days)
+    edge = lambda e: (e["base"] - e["b120"]) if down else (e["b120"] - e["base"])
+    judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n and np.isfinite(e["base"])]
+    strong = [e for e in judged if edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])]
+    log(f"{tag} {market}: {len(events)} events at 3.5+ sd; {len(judged)} judged; {len(strong)} strong ({len(strong) / max(1, len(judged)):.0%})")
+    if not down:
+        for name, a_, b_, syms in EXAMPLES.get(market, []):
+            hits = [e for e in events if a_ <= str(D[e["t"]]) <= b_ and len(set(e["syms"]) & set(syms)) >= 2]
+            log(f"Pass B example check {name}: " + ("; ".join(f"{D[e['t']]} {e['name']} z {e['z']:.1f} {' '.join(e['syms'][:8])}" for e in hits) if hits else "not found"))
+    word = "worst" if down else "best"
+    key = (lambda x: x[1] if x[1] is not None else 9) if down else (lambda x: -(x[1] if x[1] is not None else -9))
+    for e in strong:
+        top = " ".join(f"{s}{'' if v is None else f'({v * 100:+.0f}%)'}" for s, v in sorted(e["each"].items(), key=key)[:10])
+        log(f"{tag} {market} {D[e['t']]} | {e['name']} ({e['n']} liquid) z {e['z']:.1f} | {top} | {word} 120d {pct(e['b120'])};"
+            f" {e['big50']} of {len(e['syms'])} | typical stock {pct(e['base'])}")
+    return events
+
+
+def compare(market, g, A, B, down, log):
+    """Pass A against pass B: the same move = within 5 trading days and 2+ shared stocks (1 for pairs)."""
+    D = np.array(g.days)
+    tag = "LOS" if down else "IGN"
+    edgeA = lambda e: (e["base"] - e["b120"]) if down else (e["b120"] - e["base"])
+    def strong(e):
+        return (e["b120"] is not None and np.isfinite(e["base"]) and e["t"] + 60 < g.n
+                and edgeA(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"]))
+    sa = [e for e in A if strong(e) and e["s"] >= P["min_s"]]
+    sb = [e for e in B if strong(e)]
+    def match(e, pool):
+        return next((x for x in pool if abs(x["t"] - e["t"]) <= 5 and len(set(x["syms"]) & set(e["syms"])) >= min(2, len(e["syms"]), len(x["syms"]))), None)
+    both = [(e, match(e, B)) for e in sa if match(e, B)]
+    only_a = [e for e in sa if not match(e, B)]
+    only_b = [e for e in sb if not match(e, A)]
+    log(f"COMPARE {tag} {market}: strong in A {len(sa)}, strong in B {len(sb)}; A's strong also found by B {len(both)}"
+        f" ({len(both) / max(1, len(sa)):.0%}); B's strong not in A at all {len(only_b)}")
+    for e, x in both:
+        log(f"BOTH {tag} {market} {D[e['start']]}..{D[e['t']]} | A surprise {e['s']:.1f} | B z {x['z']:.1f} {x['name']} | {' '.join(e['syms'][:10])}")
+    for e in only_b:
+        log(f"BONLY {tag} {market} {D[e['t']]} | z {e['z']:.1f} {e['name']} | {' '.join(e['syms'][:10])} | {'worst' if down else 'best'} 120d {pct(e['b120'])}")
+
+
 def run(market, prices, rows, themes, divisor, min_value, min_price, log, longd=None, with_old_daily=None):
     if longd and with_old_daily:   # the cached daily candles from 2012 in front, for stocks listed today
         prices = {s: with_old_daily(p, (longd.get(s) or {}).get("d")) for s, p in prices.items()}
@@ -335,5 +432,7 @@ def run(market, prices, rows, themes, divisor, min_value, min_price, log, longd=
     G = groups(g, rows, themes)
     log(f"Ignition {market}: {len(g.syms)} stocks, {g.n} days ({g.days[0]}..{g.days[-1]}), {len(G)} groups")
     calibrate(market, g, G, min_value, log)
-    search(market, g, G, min_value, log)
-    search(market, g, G, min_value, log, down=True)   # his next study (8 Dec 2026): Big Losers clusters, tops / further falls
+    for down in (False, True):   # gainers, then his next study (8 Dec 2026): Big Losers clusters, tops / further falls
+        A = search(market, g, G, min_value, log, down=down)
+        B = search_b(market, g, G, min_value, log, down=down)
+        compare(market, g, A, B, down, log)
