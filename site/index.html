@@ -2228,7 +2228,9 @@
   // landscape), every column sorts (last used, per page), filters from the column headers as chips, CSV and copy.
   // Spec: project doc claude/champion-scan/list-layout-spec.md.
   const LCOLS = [
-    { k: "n", l: "Name", t: "s" }, { k: "ind", l: "Industry", t: "s", f: "cat" }, { k: "sec", l: "Sector", t: "s", f: "cat" },
+    // fixed order (his call, 7 Dec 2026): Name, Sector, Industry, Avg Vol, then RS from the shortest window to the longest;
+    // the columns he can switch on or off keep their place in this order
+    { k: "n", l: "Name", t: "s" }, { k: "sec", l: "Sector", t: "s", f: "cat" }, { k: "ind", l: "Industry", t: "s", f: "cat" },
     { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "AVOL", t: "v", f: "num" },
     { k: "adr", l: "ADR %", t: "a", f: "num", today: true },   // 30-day average daily range (his ask, 6 Dec 2026), today only
     { k: "d1", l: "Day %", t: "p", f: "num" }, { k: "w1", l: "Week %", t: "p", f: "num" },
@@ -2276,8 +2278,8 @@
     if (x.cols && !x.adrIn) { for (const m of Object.keys(x.cols)) { if (m === "p") continue; const c = x.cols[m]; if (Array.isArray(c) && !c.includes("adr")) { const i = c.indexOf("v"); c.splice(i < 0 ? c.length : i + 1, 0, "adr"); } } x.adrIn = 1; xsSet(x); } }
   function lCols() {
     const m = lMode(), c = (xsGet().cols || {})[m];
-    const v = Array.isArray(c) ? c.filter((k) => LCOL[k]) : null;
-    return v && v.length ? v : LCOLS_DEF[m];
+    const v = Array.isArray(c) ? c.filter((k) => LCOL[k] && LCOLS.some((x) => x.k === k)) : null, ord = LCOLS.map((x) => x.k);
+    return (v && v.length ? v : LCOLS_DEF[m]).slice().sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
   }
   function lColsSet(arr) { const x = xsGet(); x.cols = x.cols || {}; x.ct = x.ct || {}; x.cols[lMode()] = arr; x.ct[lMode()] = Date.now(); xsSet(x); }
 
@@ -2537,22 +2539,18 @@
   function lColsPop(anchor, rerender) {
     let cols = lCols();
     const paint = () => {
-      p.querySelector(".lcl").innerHTML = [...cols, ...LCOLS.map((c) => c.k).filter((k) => !cols.includes(k))].map((k) => {
-        const on = cols.includes(k), i = cols.indexOf(k), c = LCOL[k];
-        return `<div class="lcr${on ? "" : " off"}"><label><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}> ${esc(c.t === "rs" ? "RS " + c.l : c.l)}</label>${on ? `<button type="button" data-up="${k}" ${i ? "" : "disabled"} aria-label="Move up">↑</button><button type="button" data-dn="${k}" ${i < cols.length - 1 ? "" : "disabled"} aria-label="Move down">↓</button>` : ""}</div>`;
+      p.querySelector(".lcl").innerHTML = LCOLS.map((c) => c.k).map((k) => {   // always in the fixed order: show / hide only
+        const on = cols.includes(k), c = LCOL[k];
+        return `<div class="lcr${on ? "" : " off"}"><label><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}> ${esc(c.t === "rs" ? "RS " + c.l : c.l)}</label></div>`;
       }).join("");
     };
-    const p = lPop(anchor, `<div class="lph">Columns <span class="sub">for ${esc(LMODE_NAME[lMode()])}</span></div><div class="lnote">Symbol always comes first. Your choice applies to every list.</div><div class="lcl"></div>
+    const p = lPop(anchor, `<div class="lph">Columns <span class="sub">for ${esc(LMODE_NAME[lMode()])}</span></div><div class="lnote">Symbol always comes first, then the columns in this order. Your choice applies to every list.</div><div class="lcl"></div>
       <div class="lpb"><button type="button" class="ghost" id="lcr">Reset</button><button type="button" id="lcok">Done</button></div>`);
     paint();
     const apply = () => { lColsSet(cols); rerender(); };
     p.querySelector(".lcl").addEventListener("click", (e) => {
       const ch = e.target.closest("input[data-k]");
-      if (ch) { const k = ch.dataset.k; cols = ch.checked ? [...cols, k] : cols.filter((x) => x !== k); if (!cols.length) cols = ["r3"]; paint(); apply(); return; }
-      const up = e.target.closest("button[data-up]"), dn = e.target.closest("button[data-dn]");
-      const k = (up || dn) && (up || dn).dataset[up ? "up" : "dn"]; if (!k) return;
-      const i = cols.indexOf(k), j = up ? i - 1 : i + 1; if (j < 0 || j >= cols.length) return;
-      [cols[i], cols[j]] = [cols[j], cols[i]]; paint(); apply();
+      if (ch) { const k = ch.dataset.k, ord = LCOLS.map((x) => x.k); cols = (ch.checked ? [...cols, k] : cols.filter((x) => x !== k)).sort((a, b) => ord.indexOf(a) - ord.indexOf(b)); if (!cols.length) cols = ["r3"]; paint(); apply(); }
     });
     p.querySelector("#lcr").addEventListener("click", () => { cols = LCOLS_DEF[lMode()].slice(); paint(); apply(); });
     p.querySelector("#lcok").addEventListener("click", () => p.remove());
