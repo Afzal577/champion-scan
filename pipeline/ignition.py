@@ -444,6 +444,78 @@ def search_b(market, g, G, floor, log, down=False):
     return events
 
 
+def direction(market, g, floor, events, down, log, tag):
+    """The honest test (8 Dec 2026, his recheck): best / worst close rewards volatile stocks in both directions, so
+    here each fired stock's plain 60- and 120-day return is set against liquid stocks of the same volatility (the
+    same fifth by 20-day average range) from the same day. Also the same for every single Big Gainers (Losers) day,
+    as a control: does a cluster add anything over one stock's big day?"""
+    liq = g.TV20 >= g.TV20.dtype.type(floor)
+    out = {}
+    for k in (60, 120):
+        f = np.full(g.C.shape, np.nan, np.float32)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            f[:-k] = g.C[k:] / g.C[:-k] - 1
+        q = np.full(g.C.shape, -1, np.int8)
+        base = np.full((g.n, 5), np.nan)
+        for t in range(g.n - k):
+            m = liq[t] & np.isfinite(g.ADR[t]) & np.isfinite(f[t])
+            if m.sum() < 50:
+                continue
+            edges = np.nanpercentile(g.ADR[t, m], [20, 40, 60, 80])
+            qq = np.searchsorted(edges, g.ADR[t])
+            q[t] = np.where(np.isfinite(g.ADR[t]), qq, -1)
+            for b in range(5):
+                sel = m & (q[t] == b)
+                if sel.any():
+                    base[t, b] = np.median(f[t, sel])
+        out[k] = (f, q, base)
+    sign = -1.0 if down else 1.0
+    def edge_of(t, js, k):
+        f, q, base = out[k]
+        vals = [sign * (f[t, j] - base[t, q[t, j]]) for j in js if t + k < g.n and q[t, j] >= 0 and np.isfinite(f[t, j]) and np.isfinite(base[t, q[t, j]])]
+        return float(np.median(vals)) if vals else None
+    for e in events:
+        js = [g.col[s] for s in e["syms"]]
+        e["d60"], e["d120"] = edge_of(e["t"], js, 60), edge_of(e["t"], js, 120)
+    big = big_days(g, floor, down)
+    ctrl = {}
+    for k in (60, 120):
+        f, q, base = out[k]
+        ts, js = np.nonzero(big[:g.n - k] & liq[:g.n - k])
+        ok = q[ts, js] >= 0
+        ts, js = ts[ok], js[ok]
+        v = sign * (f[ts, js] - base[ts, q[ts, js]])
+        v = v[np.isfinite(v)]
+        ctrl[k] = (float(np.median(v)) if len(v) else float("nan"), float(np.mean(v > 0)) if len(v) else float("nan"), len(v))
+    def summ(grp, label):
+        d60 = [e["d60"] for e in grp if e["d60"] is not None]; d120 = [e["d120"] for e in grp if e["d120"] is not None]
+        if not d60:
+            return f"{label}: -"
+        return (f"{label}: {len(d60)} events, 60d {np.median(d60) * 100:+.1f} pts ({np.mean(np.array(d60) > 0):.0%} beat),"
+                f" 120d {np.median(d120) * 100 if d120 else float('nan'):+.1f} pts ({np.mean(np.array(d120) > 0) if d120 else float('nan'):.0%} beat)")
+    word = "fell more than" if down else "beat"
+    log(f"DIR {tag} {market}: did the fired stocks {word} same-volatility stocks? (median, points) | " + summ(events, "all events")
+        + f" | control, every single {'Big Losers' if down else 'Big Gainers'} day: 60d {ctrl[60][0] * 100:+.1f} pts ({ctrl[60][1]:.0%} beat, n={ctrl[60][2]}),"
+        f" 120d {ctrl[120][0] * 100:+.1f} pts ({ctrl[120][1]:.0%} beat)")
+    inf = float("inf")
+    for label, buckets, fn in (("z", ((3.5, 4, "3.5-4"), (4, 5, "4-5"), (5, 7, "5-7"), (7, inf, "7+")), lambda e: e.get("z")),
+                               ("stocks", ((2, 3, "2"), (3, 4, "3"), (4, inf, "4+")), lambda e: len(e["syms"])),
+                               ("off 52w high", ((-inf, 0.05, "<5%"), (0.05, 0.15, "5-15%"), (0.15, 0.3, "15-30%"), (0.3, inf, "30%+")), lambda e: e.get("off")),
+                               ("prior 6M", ((-inf, 0.1, "<+10%"), (0.1, 0.4, "+10..40%"), (0.4, 1.0, "+40..100%"), (1.0, inf, "100%+")), lambda e: e.get("prior")),
+                               ("4x-volume days", ((0, 1, "0"), (1, 2, "1"), (2, inf, "2+")), lambda e: e.get("kp"))):
+        parts = []
+        for lo, hi, nm in buckets:
+            grp = [e for e in events if fn(e) is not None and lo <= fn(e) < hi]
+            if grp:
+                parts.append(summ(grp, nm))
+        log(f"DIR {tag} {market} by {label} | " + " | ".join(parts))
+    by_year = defaultdict(list)
+    for e in events:
+        if e["d60"] is not None:
+            by_year[str(g.days[e["t"]])[:4]].append(e["d60"])
+    log(f"DIR {tag} {market} by year (median 60d pts): " + " ".join(f"{y} {np.median(v) * 100:+.0f}" for y, v in sorted(by_year.items())))
+
+
 def compare(market, g, A, B, down, log):
     """Pass A against pass B: the same move = within 5 trading days and 2+ shared stocks (1 for pairs)."""
     D = np.array(g.days)
@@ -478,6 +550,7 @@ def run(market, prices, rows, themes, divisor, min_value, min_price, log, longd=
         A = search(market, g, G, min_value, log, down=down)
         B = search_b(market, g, G, min_value, log, down=down)
         compare(market, g, A, B, down, log)
+        direction(market, g, min_value, B, down, log, "LOSB" if down else "IGNB")
         # robustness (pass B redone at other thresholds): summary, buckets and example checks only
         for zt in (3.0, 4.5):
             keep = P["z_min"]; P["z_min"] = zt
