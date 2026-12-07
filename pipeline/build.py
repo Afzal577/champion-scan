@@ -913,9 +913,12 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist(),
                   "dp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["dp"]],
                   "wp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["wp"]]}
-        for hk in ("k", "kd"):   # Big Gainers / Big Losers that day (stock indices; [] = scanned, none)
+        for hk in ("k", "kd", "kb", "kw"):   # Big Gainers / Big Losers / Base Watch daily, weekly that day (stock indices; [] = scanned, none)
             if hk in x:
-                m[day][hk] = remap[np.asarray(x[hk])].tolist()
+                m[day][hk] = remap[np.asarray(x[hk], int)].tolist()
+        for hk in ("kbx", "kwx"):   # Base Watch: [base length in weeks, % under the high] alongside kb / kw
+            if hk in x:
+                m[day][hk] = x[hk]
         if "f" in x:     # big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm] (see hist_flags)
             m[day]["f"] = [[int(remap[j]), bits, sb, sbw, sbm, vm] for j, bits, sb, sbw, sbm, vm in x["f"]]
         if "ri" in x and len(x["ri"]):   # rated, under the list floor: RS for replayed charts only
@@ -1498,6 +1501,11 @@ def main():
     except Exception as e:  # never stop the update for this
         longd = {}
         log(f"Long history skipped: {type(e).__name__}")
+    try:   # Base Watch scans, daily and weekly (pipeline/bases.py; his ask, 7 Dec 2026), today and every history day
+        import bases
+        bases.apply(prices, rows, days, hsyms, snaps, latest, longd, (with_old_daily, tf_series, clip_wicks), args.market, log)
+    except Exception as e:  # never stop the update for this
+        log(f"Base Watch skipped: {type(e).__name__}: {e}")
     if SCAN_FLAGS:
         try:   # Big movers filter (his advance criteria, base / no base, base length) + volume shift: latest day
             feats = (astats or {}).get("feats") or {}

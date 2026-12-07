@@ -1316,9 +1316,11 @@
       return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j],
         d1: x.dp ? x.dp[j] : null, w1: x.wp ? x.wp[j] : null };
     });
-    for (const [hk, f] of [["k", "bo"], ["kd", "bd"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers that day
+    for (const [hk, f] of [["k", "bo"], ["kd", "bd"], ["kb", "bwd"], ["kw", "bww"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers / Base Watch that day
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
-      for (const ix of x[hk]) { const j = pos.get(ix); if (j != null) stocks[j][f] = 1; }
+      const det = x[hk + "x"], [fl, fo] = f === "bwd" ? ["bdl", "bdo"] : ["bwl", "bwo"];   // Base Watch: [weeks, % under the high]
+      x[hk].forEach((ix, q) => { const j = pos.get(ix); if (j == null) return; stocks[j][f] = 1;
+        if (Array.isArray(det) && det[q]) { stocks[j][fl] = det[q][0]; stocks[j][fo] = det[q][1]; } });
     }
     if (Array.isArray(x.f)) {   // big movers / volume shift that day: [stock, bits, sb, sbw, sbm, vm]
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
@@ -1331,7 +1333,7 @@
     }
     // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
     const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), rsx });
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), hasKb: Array.isArray(x.kb), hasKw: Array.isArray(x.kw), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -1925,7 +1927,12 @@
 
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
   // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same volume and range rules with price down (no SMA 150 rule).
-  const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd" }];
+  // Base Watch (his ask, 7 Dec 2026; pipeline/bases.py): stocks resting in a base under a 3-year (daily) or 5-year (weekly)
+  // high after a big run, found weeks before the breakout. Daily and weekly are separate lists and may overlap (D+W).
+  const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK", hk: "k" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd", hk: "kd" },
+    { id: "basesd", name: "Base Watch · Daily", key: "bwd", hist: "hasKb", hk: "kb", tf: "d", wk: "bdl", off: "bdo", other: "bww" },
+    { id: "basesw", name: "Base Watch · Weekly", key: "bww", hist: "hasKw", hk: "kw", tf: "w", wk: "bwl", off: "bwo", other: "bwd" }];
+  const isBuiltIn = (id) => SCANS.some((x) => x.id === id);
   S.scan = store.get("mp.scan") || SCANS[0].id;   // a built-in scan, a saved scan (c…) or the unsaved one (tmp)
   S.scVal = Number(store.get("mp.scVal")) || 0;   // Avg Vol floor for scans (his ask, 5 Dec 2026)
   // ---------------------------------------------------------------- Theme Study (his ask, 6 Dec 2026)
@@ -2180,8 +2187,8 @@
   async function renderScans(d) {
     const tok = ++scanTok;
     const live1 = !(d && d.past);
-    const custom = S.scan !== "breakout" && S.scan !== "breakdown" ? (scFind(S.scan) || (S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : null)) : null;
-    if (!custom && S.scan !== "breakout" && S.scan !== "breakdown") S.scan = SCANS[0].id;
+    const custom = !isBuiltIn(S.scan) ? (scFind(S.scan) || (S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : null)) : null;
+    if (!custom && !isBuiltIn(S.scan)) S.scan = SCANS[0].id;
     // one dropdown for every scan (his ask, 7 Dec 2026), each with today's count
     const cntB = (x) => d.stocks.filter((s) => s[x.key]).length, cntC = (x) => d.stocks.filter((s) => scMatch(d, s, x)).length;
     const opt = (id, name, n) => `<option value="${esc(id)}" ${id === S.scan ? "selected" : ""}>${esc(name)}${n != null ? ` · ${n.toLocaleString()}` : ""}</option>`;
@@ -2199,7 +2206,9 @@
       <div class="sc22">${pickSel()}<select id="scView" class="lpick" title="Overview or charts"><option value="0" ${S.cv ? "" : "selected"}>Overview</option><option value="1" ${S.cv ? "selected" : ""}>Charts</option></select>${LV && LV.key === "scan" ? lPicks(LV, true) : ""}</div></div>`;
     const wireSeg = () => {
       if ($("scView")) $("scView").addEventListener("change", (e) => { const b = document.querySelector(`#cvSeg button[data-cv="${e.target.value}"]`); if (b) b.click(); });
-      $("scanPick").addEventListener("change", (e) => { const k = e.target.value; if (k === S.scan) return; S.scan = k; S.scEditOn = false; store.set("mp.scan", S.scan); renderScans(d); });
+      $("scanPick").addEventListener("change", (e) => { const k = e.target.value; if (k === S.scan) return; S.scan = k; S.scEditOn = false; store.set("mp.scan", S.scan);
+        const b = SCANS.find((x) => x.id === k); if (b && b.tf && b.tf !== S.tf) { setTf(b.tf); return; }   // Base Watch charts open on its own timeframe
+        renderScans(d); });
       $("scNew").addEventListener("click", () => { S.scEditOn = true; S.scan = "new"; renderScans(d); });
     };
     if (custom) {
@@ -2227,7 +2236,7 @@
     }
     const sc = SCANS.find((x) => x.id === S.scan) || SCANS[0];
     if (!valSteps(d).includes(S.scVal)) S.scVal = 0;
-    const vu = esc(d.valueUnit), multi = S.scDays > 1, hk = sc.key === "bo" ? "k" : "kd";
+    const vu = esc(d.valueUnit), multi = S.scDays > 1, hk = sc.hk;
     let base = null, live = true, span = "";
     if (multi) {
       $("view").innerHTML = `<div class="card empty">Loading the last ${S.scDays} days…</div>`;
@@ -2244,6 +2253,10 @@
     const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal && (!S.hideSeen || !SEEN.has(s.s));
     const rows = live ? d.stocks.filter(pass) : [];
     const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
+    if (sc.wk && !multi) extra.push(   // Base Watch: base length, how far under the high, and in the other timeframe's list too
+      { label: `<span title="Weeks since the base started (the first ${sc.tf === "w" ? "week" : "day"} within 5% of the high)">Base wks</span>`, key: sc.wk, fmt: (s) => s[sc.wk] != null ? String(s[sc.wk]) : "" },
+      { label: `<span title="How far the close is under the base high">Off high</span>`, key: sc.off, fmt: (s) => s[sc.off] != null ? `−${s[sc.off].toFixed(1)}%` : "" },
+      { label: `<span title="Also in the ${sc.tf === "w" ? "daily" : "weekly"} Base Watch">D+W</span>`, key: sc.other, fmt: (s) => s[sc.other] ? `<span class="role">D+W</span>` : "" });
     const tbl = stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, tf: true, picksOut: true, disp: true, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." });
     const bline = `<span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
