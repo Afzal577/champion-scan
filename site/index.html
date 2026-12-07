@@ -606,6 +606,34 @@
   .scal { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mute); cursor: pointer; user-select: none; }
   header.top .title { display: none; }
   /* Scans: everything on one line (his ask, 7 Dec 2026) */
+  /* Option B (his pick, 7 Dec 2026): scan box, then one line of text links */
+  .scbox { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 12px; margin: 0 0 6px; }
+  .scbox .scrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scbox .grow { flex: 1 1 0; }
+  .scbox .lbl { color: var(--mute); font-size: 12.5px; font-weight: 600; }
+  .scbox > .scrow > .lbl:first-child { display: none; }
+  .scbox .scpick { font: 800 14px Montserrat, system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); max-width: 280px; cursor: pointer; }
+  .scbox .scmeta { font-size: 11.5px; color: var(--mute); }
+  .scbox .lnk { border: 0; background: none; padding: 0 4px; color: var(--blue-d); font: 600 12.5px Montserrat, system-ui, sans-serif; cursor: pointer; }
+  .scbox .scsep { width: 1px; height: 20px; background: var(--line); }
+  .scbox .scw { font-size: 12.5px; color: var(--body); margin-top: 5px; line-height: 1.5; }
+  .scbox .scw .scn2 { color: var(--mute); }
+  .scbox .note { font-size: 12px; color: var(--mute); }
+  .scic { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--blue-d); font: 600 13px Montserrat, system-ui, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .scic:hover { border-color: var(--blue-l); background: var(--tint); }
+  @media (min-width: 700px) {
+    .lbar { gap: 6px 16px !important; font-size: 12.5px; }
+    .lbar .lbl { font-weight: 700; color: var(--ink); font-size: 12.5px; }
+    .lbar .lbl::after { content: ":"; }
+    .lbar .cvopt { display: inline-flex; align-items: center; gap: 5px; }
+    .lbar .cvseg { background: none !important; padding: 0 !important; gap: 0 !important; border: 0 !important; box-shadow: none !important; }
+    .lbar .cvseg button { background: none !important; color: var(--blue-d) !important; padding: 0 3px !important; border-radius: 0 !important; font-weight: 500; box-shadow: none !important; min-width: 0; height: auto; }
+    .lbar .cvseg button.on { color: #E8730C !important; font-weight: 700; }
+    .lbar .cvseg button + button::before { content: "|"; color: var(--mute); font-weight: 400; margin-right: 6px; }
+    .lbar #lColsBtn, .lbar #copyBtn, .lbar .mabtn { border: 0 !important; background: none !important; padding: 0 2px !important; color: var(--blue-d); font-size: 12.5px; box-shadow: none !important; }
+    .lbar .lpgl { margin-right: -10px; }
+  }
+  @media (max-width: 699px) { .lbar .lpgl { display: none; } }
   .scline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0 8px; border-bottom: 1px solid var(--line); margin: -6px 0 4px; }
   .scline .lbl { color: var(--mute); font-size: 12.5px; font-weight: 600; }
   .scline .scpick { font: 700 13px Montserrat, system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--card); max-width: 260px; cursor: pointer; }
@@ -1501,6 +1529,10 @@
     add.forEach((x) => wlPaint(x));
     const b = $("addAll"); if (b) { b.textContent = `✓ Added ${add.length.toLocaleString()} to ${l.name}`; setTimeout(() => { if (b.isConnected) b.textContent = `☆ Add all ${m.all.length.toLocaleString()} to watchlist`; }, 2500); }
   }
+  function wireScIcons() {   // copy and CSV from the scan box: the same as the list bar's Copy menu
+    if ($("scCsv")) $("scCsv").addEventListener("click", () => { if (LV) lCsv(LV); });
+    if ($("scCopy")) $("scCopy").addEventListener("click", (e) => { e.stopPropagation(); const b = $("copyBtn"); if (b) { b.scrollIntoView({ block: "nearest" }); b.click(); } });
+  }
   function wireAddAll() {
     if ($("addAll")) $("addAll").addEventListener("click", () => addAll());
     if ($("addAllPick")) $("addAllPick").addEventListener("click", (e) => {
@@ -2048,7 +2080,8 @@
         ${scSaved().length ? `<optgroup label="My scans">${scSaved().map((x) => opt(x.id, x.name, cntC(x))).join("")}</optgroup>` : ""}
         ${scTmp() ? `<optgroup label="Not saved">${opt("tmp", "Unsaved scan", cntC(scTmp()))}</optgroup>` : ""}
         ${S.scan === "new" ? `<option value="new" selected>New scan</option>` : ""}</select>
-      <button type="button" class="ghost scnewb" id="scNew" title="Build a new scan">+ New scan</button>`;
+      <span class="scmeta">${S.scan === "new" ? "new scan" : (scSaved().some((x) => x.id === S.scan) ? "saved scan" : S.scan === "tmp" ? "not saved" : "built in")}</span>
+      <button type="button" class="lnk scnewb" id="scNew" title="Build a new scan">+ New scan</button>`;
     const wireSeg = () => {
       $("scanPick").addEventListener("change", (e) => { const k = e.target.value; if (k === S.scan) return; S.scan = k; S.scEditOn = false; store.set("mp.scan", S.scan); renderScans(d); });
       $("scNew").addEventListener("click", () => { S.scEditOn = true; S.scan = "new"; renderScans(d); });
@@ -2059,13 +2092,13 @@
       const saved = scSaved().some((x) => x.id === def.id);
       const words = S.scan === "new" ? "" : scWords(def), wtxt = words.replace(/<[^>]+>/g, "");
       $("view").innerHTML = `
-        <div class="scline">${segs}<span class="scsep"></span>
-          <span class="scw" title="${esc(wtxt)}">${words || (S.scan === "new" ? "Add conditions below" : "")}</span>
+        <div class="scbox"><div class="scrow">${segs}
           <span class="grow"></span>
-          <button type="button" class="ghost" id="scEdit">✎ Edit</button>
-          ${saved ? `<span class="scmorew"><button type="button" class="ghost" id="scMore" title="Rename or delete this scan">⋯</button><span class="copym" id="scMoreM" hidden><button type="button" id="scRen">Rename</button><button type="button" id="scDel">Delete</button></span></span>` : ""}
-          ${S.scan === "new" ? "" : addAllBtn(rows.length)}
+          <button type="button" class="scic" id="scEdit" title="Edit the conditions">✎</button>
+          ${saved ? `<button type="button" class="scic" id="scRen" title="Rename">Aa</button><button type="button" class="scic" id="scDel" title="Delete this scan">🗑</button>` : ""}
+          ${S.scan === "new" ? "" : `<button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length)}`}
           <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button></div>
+          <div class="scw">${words || (S.scan === "new" ? "Add conditions below" : "")}${S.scan === "new" ? "" : ` <span class="scn2">· ${rows.length.toLocaleString()} stock${rows.length === 1 ? "" : "s"}</span>`}</div></div>
         ${d.past && def.g.some((g) => g.some((c) => LCOL[c.k] && LCOL[c.k].today)) ? `<div class="scnote">Moving-average and ADR conditions use today's prices only, so on a past date they match nothing.</div>` : ""}
         <div id="scEd"></div>
         ${S.scan === "new" ? "" : stockTable(d, rows, { key: "scan", pageKey: "scan:" + def.id, empty: "No stocks match this scan" + (d.past ? " on this date." : ".") })}`;
@@ -2073,8 +2106,7 @@
       const done = (id) => { S.scEditOn = false; if (id) { S.scan = id; store.set("mp.scan", id); } else if (S.scan === "new") S.scan = store.get("mp.scan") || SCANS[0].id; renderScans(d); };
       if (S.scEditOn || S.scan === "new") scEditor(d, def, done);
       $("scEdit").addEventListener("click", () => { S.scEditOn = true; renderScans(d); });
-      if ($("scMore")) $("scMore").addEventListener("click", (e) => { e.stopPropagation(); $("scMoreM").hidden = !$("scMoreM").hidden; });
-      wireAddAll();
+      wireAddAll(); wireScIcons();
       if ($("scRen")) $("scRen").addEventListener("click", () => { const name = (prompt("New name", def.name) || "").trim().slice(0, 40); if (!name) return; scSave(scSaved().map((x) => x.id === def.id ? { ...x, name } : x)); renderScans(d); });
       if ($("scDel")) $("scDel").addEventListener("click", () => { if (!confirm(`Delete the scan "${def.name}"? This can't be undone.`)) return; scSave(scSaved().filter((x) => x.id !== def.id)); S.scan = SCANS[0].id; store.set("mp.scan", S.scan); renderScans(d); });
       $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
@@ -2101,7 +2133,7 @@
     const rows = live ? d.stocks.filter(pass) : [];
     const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
     $("view").innerHTML = `
-      <div class="scline" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}">
+      <div class="scbox" data-sum="${esc(`${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}"><div class="scrow">
         ${segs}<span class="scsep"></span>
         <span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
@@ -2109,16 +2141,16 @@
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="note">${live ? `${rows.length} stock${rows.length === 1 ? "" : "s"} · ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>
         <span class="grow"></span>
-        ${addAllBtn(rows.length)}
+        <button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length)}
         <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="scHide" title="Hide every stock whose chart you have looked at since you started this scan">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
-      </div>
+      </div></div>
       ${stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." })}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
     $("scHide").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); renderScans(d); });
     const dIn = $("scDays");
     const setDays = () => { const n = Math.min(60, Math.max(1, Math.round(Number(dIn.value)) || 1)); dIn.value = n; if (n !== S.scDays) { S.scDays = n; store.set("mp.scDays", n); renderScans(d); } };
     dIn.addEventListener("change", setDays);
-    wireAddAll();
+    wireAddAll(); wireScIcons();
     dIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") setDays(); });
     wireSeg();
     wireStockTable(() => renderScans(d));
@@ -2453,14 +2485,14 @@
     const z = S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="Candles on screen (the same on daily, weekly and monthly)">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       ${m.key !== "industries" ? `<span class="cvopt"><span class="lbl">Group</span><div class="seg cvseg" id="lGrp" title="Sector headings and industry tiles"><button type="button" data-g="1" class="${m.grouped ? "on" : ""}">Sector › Industry</button><button type="button" data-g="0" class="${m.grouped ? "" : "on"}">None</button></div></span>` : ""}
-      <button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button>` : "";
+      <span class="cvopt"><span class="lbl">MA</span><button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button></span>` : "";
     const chips = m.filters.length ? `<div class="lchips">${m.filters.map((f, i) => `<span class="lchip"><button type="button" class="lchipe" data-ce="${i}" title="Change">${esc(lFiltTxt(f))}</button><button type="button" class="lchipx" data-cx="${i}" title="Remove" aria-label="Remove">×</button></span>`).join("")}
       <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
-    return `<div class="lbar"><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div>
-      ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose and order the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
-      ${lPager(m, "top")}
+    return `<div class="lbar"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
+      ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
+      ${S.cv ? "" : `<span class="cvopt"><span class="lbl">Rows</span><div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div></span>`}
       <span class="grow"></span>
-      ${S.cv ? "" : `<div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div>`}
+      ${m.pages > 1 ? `<span class="lbl lpgl">Page</span>` : ""}${lPager(m, "top")}
       <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
       <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
     </div>${chips}`;
