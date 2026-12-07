@@ -1056,30 +1056,18 @@
   #modal .mbar .pbtn.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   #modal .mbar .rpbtn.on { background: #7A4B00; border-color: #7A4B00; color: #fff; }
   @media (max-width: 699px) { #modal .mbar .mact { margin-left: 0; } #modal .mbar .mbtn { height: 26px; padding: 0 9px; } #modal .mbar .mbtn .rpl { display: none; } }
-  /* Navy top (his pick, 7 Dec 2026): row 1 dark navy with white tabs, the settings strip a shade lighter; full width */
-  :root { --hdr: #122B45; --hdr2: #1C3B5C; --hdrl: #2B4D70; --hdrt: #9FB6CC; }
-  html.dark { --hdr: #08131F; --hdr2: #0F2133; --hdrl: #1E3550; --hdrt: #8DA4BA; }
+  /* Back to the light top (his call, 7 Dec 2026), kept as one row */
   .wrap { padding-top: 0 !important; }
-  header.top { background: var(--hdr); box-shadow: 0 0 0 100vmax var(--hdr); clip-path: inset(0 -100vmax); border-bottom: 0 !important; padding-top: 9px; padding-bottom: 9px; }
-  body.top2 header.top { padding-top: 0; padding-bottom: 0; }
-  header.top .tabs button { color: var(--hdrt); }
-  header.top .tabs button:hover { color: #fff; }
-  header.top .tabs button.on { color: #fff; border-color: var(--blue); }
-  header.top .gs input { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
-  header.top .gs input::placeholder { color: var(--hdrt); }
-  header.top .gs .ic, header.top .gs .kbd { color: var(--hdrt); border-color: var(--hdrl); }
-  header.top .themebtn, header.top .iconbtn { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
-  header.top .mlabel { background: var(--hdr2); border-color: var(--hdrl); color: #fff; }
-  header.top.searching .gs { background: var(--hdr) !important; }
-  body.top2 .ctx { background: var(--hdr2) !important; box-shadow: 0 0 0 100vmax var(--hdr2); clip-path: inset(0 -100vmax); border-bottom: 0 !important; color: #fff; margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
-  body.top2 .ctx .k, body.top2 .ctx .asof { color: var(--hdrt); }
-  body.top2 .ctx .vsep { background: var(--hdrl); }
-  body.top2 .ctx .seg { background: var(--hdr); border-color: var(--hdrl); }
-  body.top2 .ctx .seg button { color: #C9D7E4; }
-  body.top2 .ctx .seg button.on { color: #fff; }
-  body.top2 .ctx .asof input { background: var(--hdr); border-color: var(--hdrl); color: #fff; color-scheme: dark; }
-  body.top2 .ctx .asof.on input { background: #FFF6DB; color: #7A4B00; border-color: #E3A008; color-scheme: light; }
-  body.top2 .ctx .meta { color: var(--hdrt); } body.top2 .ctx .meta b { color: #fff; }
+  header.top { padding-top: 9px; }
+  body.top2 header.top { padding-top: 6px; padding-bottom: 0; border-bottom: 1px solid var(--line); }
+  body.top2 header.top .tabs button.on { color: var(--ink); border-color: var(--blue); }
+  body.top2 header.top .hsep { background: var(--line); }
+  body.top2 header.top #mktSeg { background: var(--tint); border-color: var(--line); }
+  body.top2 header.top #mktSeg button { color: var(--body); }
+  body.top2 header.top #mktSeg button.on { color: #fff; }
+  body.top2 header.top .asof { color: var(--mute); }
+  body.top2 header.top .asof input { background: var(--card); border-color: var(--line); color: var(--ink); color-scheme: light; }
+  html.dark body.top2 header.top .asof input { color-scheme: dark; }
   @media (max-width: 699px) { header.top { margin-bottom: 8px !important; } }
 </style>
 </head>
@@ -1101,7 +1089,7 @@
 <div id="app" hidden>
   <div class="wrap">
     <header class="top">
-      <img class="logo" src="img/logo-white.png" alt="Champions Club">
+      <img class="logo" src="img/logo.png" alt="Champions Club">
       <span class="mlabel" id="mLabel"></span>
       <div class="seg" id="mktSeg">
         <button data-m="us">US</button>
