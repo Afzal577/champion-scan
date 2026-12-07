@@ -1666,6 +1666,13 @@ def main():
         except Exception as e:  # never stop the update for this
             import traceback
             log(f"Theme study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
+    if os.environ.get("IGNITION_RUN") == "1":   # theme ignition research (pipeline/ignition.py; his ask, 7 Dec 2026): log only
+        try:
+            import ignition
+            ignition.run(args.market, prices, rows + extra, themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log)
+        except Exception as e:  # never stop the update for this
+            import traceback
+            log(f"Ignition research skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}: {e}")
     if os.environ.get("EMERGING_TEST") == "1":   # emerging-themes back-test (pipeline/emerging.py): log only
         try:
             import emerging
