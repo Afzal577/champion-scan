@@ -17,7 +17,9 @@ import numpy as np
 
 EXAMPLES = {
     "in": [("PSU banks", "2022-10-14", "2022-10-28",
-            ["SBIN", "BANKBARODA", "CANBK", "PNB", "UNIONBANK", "INDIANB", "BANKINDIA", "MAHABANK", "CENTRALBK", "IOB", "UCOBANK", "PSB"])],
+            ["SBIN", "BANKBARODA", "CANBK", "PNB", "UNIONBANK", "INDIANB", "BANKINDIA", "MAHABANK", "CENTRALBK", "IOB", "UCOBANK", "PSB"]),
+           ("Shipbuilders", "2022-08-22", "2022-08-31", ["MAZDOCK", "COCHINSHIP", "GRSE"]),
+           ("Optical fibre", "2026-04-06", "2026-04-14", ["HFCL", "STLTECH", "STLNETWORK", "BIRLACABLE"])],
     "us": [("Quantum", "2024-10-09", "2024-11-12", ["IONQ", "QUBT", "RGTI", "QBTS"]),
            ("AI servers", "2024-01-04", "2024-01-12", ["SMCI", "NVDA", "DELL"])],
 }
@@ -29,8 +31,11 @@ EXAMPLES = {
 #  market-wide days don't count (more than 5% of all liquid stocks had a big day: e.g. US 6 Nov 2024)
 #  cluster = 3+ quiet stocks with big days within 6 trading days, linked through small groups (themes / industries of
 #            up to 60 liquid members) where 2+ members fired and the share that fired stands 4x above the market's
-P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.5, 0.35), quiet126=0.50, mkt_day=0.05,
-         window=6, min_hits=3, grp_hits=2, grp_share=0.2, grp_cap=0.3, grp_max=60, mkt_x=3.0, gap=40)
+# v5 (his notes, 8 Dec 2026): two stocks can be enough (MAZDOCK + COCHINSHIP 26 Aug 2022; HFCL + STLTECH 9 Apr 2026),
+# and they need not have been dead for months (SMCI / NVDA ran up, based, then broke out the same day): no 6-month
+# limit; only a stock already up 50%+ in 3 months (mid-run) doesn't count.
+P = dict(k_adr=2.0, k_adr_v=1.2, min_gain=0.03, vr=2.0, clv=0.6, quiet63=(-0.6, 0.50), quiet126=None, mkt_day=0.05,
+         window=6, min_hits=2, grp_hits=2, grp_share=0.2, grp_cap=0.3, grp_max=60, mkt_x=3.0, gap=40)
 # v3 (8 Dec): the share a group needs is 3x the market's, but never more than 30% (v2's 4x with no cap asked up to 70%
 # of a group in busy years and lost India railways Apr 2023)
 
@@ -123,7 +128,8 @@ def big_days(g, floor):
 
 def quiet(g):
     with np.errstate(invalid="ignore"):
-        return (g.r63 >= P["quiet63"][0]) & (g.r63 <= P["quiet63"][1]) & ~(g.r126 > P["quiet126"])
+        q = (g.r63 >= P["quiet63"][0]) & (g.r63 <= P["quiet63"][1])
+        return q if P["quiet126"] is None else q & ~(g.r126 > P["quiet126"])
 
 
 def _fwd(g, j, t, k):
@@ -267,10 +273,12 @@ def search(market, g, G, floor, log, names=None):
         return (f"IGN {market} {D[e['start']]}..{D[e['t']]} | {gr} | market {e['ms']:.1%} a day | {top}{' …' if len(e['syms']) > 12 else ''}"
                 f" | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])}, best 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} made +50%"
                 f" | typical stock best 120d {pct(e['base'])}")
-    strong = [e for e in events if (e["b120"] or 0) >= 0.4]
+    # strong (v5): the ignited stocks' median best 120 days beat the typical stock's by 30+ points, half made +50%
+    strong = [e for e in events if e["b120"] is not None and np.isfinite(e["base"]) and e["b120"] - e["base"] >= 0.3
+              and e["big50"] >= 0.5 * len(e["syms"])]
     by_year = Counter(str(D[e["t"]])[:4] for e in events); by_year_s = Counter(str(D[e["t"]])[:4] for e in strong)
     log(f"Ignition {market} by year (strong / all): " + " ".join(f"{y} {by_year_s[y]}/{by_year[y]}" for y in sorted(by_year)))
-    for e in sorted(strong, key=lambda e: e["t"])[:400]:   # every strong one, in date order
+    for e in sorted(strong, key=lambda e: e["t"])[:600]:   # every strong one, in date order
         log(line(e))
     return events
 
