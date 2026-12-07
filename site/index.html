@@ -74,6 +74,21 @@
   .sub { color: var(--mute); margin: 0 0 14px; font-size: 13px; max-width: 900px; }
 
   .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .ctx { display: none; }
+  body.top2 header.top { flex-wrap: nowrap; padding-bottom: 0; margin-bottom: 0; gap: 22px; min-height: 52px; }
+  body.top2 header.top .tabs { border: 0; margin: 0 0 0 8px; gap: 22px; align-self: stretch; flex-wrap: nowrap; }
+  body.top2 header.top .tabs button { padding: 0; display: flex; align-items: center; white-space: nowrap; margin-bottom: -1px; }
+  body.top2 header.top .gs { margin-left: auto; flex: 0 1 280px; }
+  body.top2 .ctx { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 calc(-1 * var(--padx, 16px)) 12px; padding: 6px var(--padx, 16px); background: color-mix(in srgb, var(--tint) 45%, var(--bg)); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  body.top2 .ctx .ck { display: inline-flex; align-items: center; gap: 8px; }
+  body.top2 .ctx .k { color: var(--mute); font-weight: 600; }
+  body.top2 .ctx .vsep { width: 1px; height: 20px; background: var(--line); }
+  body.top2 .ctx .seg button { padding: 3px 11px; }
+  body.top2 .ctx .asof input { height: 28px; padding: 2px 10px; }
+  body.top2 .ctx .meta { margin-left: 0; font-size: 12px; text-align: left; }
+  body.top2 header.top .themebtn { white-space: nowrap; flex: 0 0 auto; }
+  body.top2 header.top .gs { min-width: 150px; }
+  @media (max-width: 1250px) { body.top2 header.top .tabs { gap: 16px; } body.top2 header.top .tabs button { font-size: 13px; } body.top2 header.top .gs { flex-basis: 200px; } body.top2 header.top .themebtn .tbt { display: none; } }
   .tabs button { border: 0; background: none; padding: 8px 0 10px; color: var(--mute); font-weight: 600; font-size: 14px;
     border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tabs button.on { color: var(--ink); border-color: var(--blue); }
@@ -1032,7 +1047,7 @@
         <div class="srow"><span class="slab">Market</span><div class="seg" id="mktSeg2"><button data-m="us">US</button><button data-m="in">India</button></div></div>
         <div class="srow"><span class="slab">Timeframe</span><div class="seg tfseg" id="tfSeg2"><button data-tf="d">Daily</button><button data-tf="w">Weekly</button><button data-tf="m">Monthly</button></div></div>
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
-        <div class="srow"><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
+        <div class="srow" hidden><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
         <div class="srow"><span class="slab">As of</span><input type="date" id="asOfIn2" class="asofin2"></div>
         <div class="srow"><span class="slab">Watchlists</span><button class="ghost wlact" id="wsBtn2" type="button">⇄ Sync devices</button></div>
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
@@ -1048,8 +1063,9 @@
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="watch">★ Watchlist</button>
-      <div class="rspick" id="rsPick" title="Choose which RS columns to show"></div>
+      <div class="rspick" id="rsPick" hidden></div>
     </div>
+    <div class="ctx" id="ctx"></div>
     <div class="asofbar" id="asOfBar" hidden></div>
 
     <div id="view"></div>
@@ -3227,7 +3243,26 @@
     av.title = `50-day average traded value on ${d}`;
   }
   const isDark = () => document.documentElement.classList.contains("dark");
-  function paintThemeBtn() { const b = $("themeBtn"); b.textContent = isDark() ? "☀ Light" : "☾ Dark"; b.title = isDark() ? "Switch to light mode" : "Switch to dark mode";
+  // desktop: the tabs move into the header and the market / timeframe / date controls into the strip below; phones keep
+  // their own header (settings behind the gear)
+  const TOPMQ = matchMedia("(min-width: 700px)"), topHome = {};
+  function topLayout() {
+    const desk = TOPMQ.matches, hd = document.querySelector("header.top"), ctx = $("ctx");
+    const parts = [["tabs", null], ["mktSeg", "Market"], ["tfSeg", "Timeframe"], [".asof", null], ["meta", null]];
+    for (const [id] of parts) { const el = id[0] === "." ? hd.querySelector(id) || ctx.querySelector(id) : $(id); if (el && !topHome[id]) topHome[id] = { el, parent: el.parentNode, next: el.nextSibling }; }
+    if (desk) {
+      hd.insertBefore(topHome.tabs.el, hd.querySelector(".gs"));
+      if (!ctx.childElementCount) ctx.innerHTML = `<span class="ck"><span class="k">Market</span><span id="ctxM"></span></span><span class="vsep"></span><span class="ck"><span class="k">Timeframe</span><span id="ctxT"></span></span><span class="vsep"></span><span class="ck" id="ctxA"></span><span id="ctxMeta"></span>`;
+      $("ctxM").appendChild(topHome.mktSeg.el); $("ctxT").appendChild(topHome.tfSeg.el); $("ctxA").appendChild(topHome[".asof"].el); $("ctxMeta").appendChild(topHome.meta.el);
+      document.body.classList.add("top2");
+    } else {
+      for (const id of ["meta", ".asof", "tfSeg", "mktSeg"]) { const h = topHome[id]; if (h) h.parent.insertBefore(h.el, h.next && h.next.parentNode === h.parent ? h.next : null); }
+      const t = topHome.tabs; t.parent.insertBefore(t.el, $("ctx"));
+      document.body.classList.remove("top2");
+    }
+  }
+  topLayout(); TOPMQ.addEventListener("change", topLayout);
+  function paintThemeBtn() { const b = $("themeBtn"); b.innerHTML = isDark() ? '☀<span class="tbt"> Light</span>' : '☾<span class="tbt"> Dark</span>'; b.title = isDark() ? "Switch to light mode" : "Switch to dark mode";
     document.querySelectorAll("#thSeg button").forEach((x) => x.classList.toggle("on", (x.dataset.th === "dark") === isDark())); }
   paintThemeBtn();
   $("thSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-th]"); if (b && (b.dataset.th === "dark") !== isDark()) $("themeBtn").click(); });
