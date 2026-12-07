@@ -509,6 +509,17 @@ def direction(market, g, floor, events, down, log, tag):
             if grp:
                 parts.append(summ(grp, nm))
         log(f"DIR {tag} {market} by {label} | " + " | ".join(parts))
+    # the rules his setups point to (tested here, not tuned): ignitions near the high after a good 6 months; for
+    # the losers, clusters near the high and clusters after a 100%+ run
+    combos = ((("within 5% of high", lambda e: e.get("off") is not None and e["off"] < 0.05),
+               ("within 5% of high, 6M up 10%+", lambda e: e.get("off") is not None and e["off"] < 0.05 and (e.get("prior") or -9) >= 0.1),
+               ("within 15% of high, 6M up 40%+", lambda e: e.get("off") is not None and e["off"] < 0.15 and (e.get("prior") or -9) >= 0.4),
+               ("30%+ under the high", lambda e: e.get("off") is not None and e["off"] >= 0.3))
+              if not down else
+              (("within 5% of high", lambda e: e.get("off") is not None and e["off"] < 0.05),
+               ("6M up 100%+", lambda e: (e.get("prior") or -9) >= 1.0),
+               ("6M up 40%+ and within 15% of high", lambda e: (e.get("prior") or -9) >= 0.4 and e.get("off") is not None and e["off"] < 0.15)))
+    log(f"DIR {tag} {market} rules | " + " | ".join(summ([e for e in events if fn(e)], nm) for nm, fn in combos))
     by_year = defaultdict(list)
     for e in events:
         if e["d60"] is not None:
