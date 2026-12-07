@@ -201,6 +201,11 @@ def search(market, g, G, floor, log, names=None):
     ign = big & quiet(g) & (mshare < P["mkt_day"])[:, None]
     D = np.array(g.days)
     W = P["window"]
+    # baseline (v4): the typical liquid stock's best close within 120 days from each day, to tell a theme from a tide
+    fwd = _prior_max(g.C[::-1], 120)[::-1]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        allbest = np.where(liq, fwd / g.C - 1, np.nan)
+    base = np.array([np.nanmedian(r) if np.isfinite(r).any() else np.nan for r in allbest])
     gl = [(name, np.array(cols)) for name, cols in G.items()]
     events, recent = [], []
     for t in range(130, g.n):
@@ -246,7 +251,7 @@ def search(market, g, G, floor, log, names=None):
             grp = sorted(((len(set(h) & comp), name, nl) for name, h, nl in active if set(h) & comp), reverse=True)
             f20 = [_fwd(g, j, t, 20) for j in js]; f60 = [_fwd(g, j, t, 60) for j in js]; b120 = [_best(g, j, t) for j in js]
             med = lambda xs: float(np.median([x for x in xs if x is not None])) if any(x is not None for x in xs) else None
-            events.append(dict(t=t, start=min(first.values()), syms=[g.syms[j] for j in js], groups=grp, ms=ms,
+            events.append(dict(t=t, start=min(first.values()), syms=[g.syms[j] for j in js], groups=grp, ms=ms, base=float(base[t]),
                                f20=med(f20), f60=med(f60), b120=med(b120),
                                big50=sum(1 for x in b120 if x is not None and x >= 0.5), each=dict(zip([g.syms[j] for j in js], b120))))
     judged = [e for e in events if e["b120"] is not None and e["t"] + 60 < g.n]
@@ -260,7 +265,8 @@ def search(market, g, G, floor, log, names=None):
         gr = ", ".join(f"{n} {k}/{nl}" for k, n, nl in e["groups"][:3])
         top = " ".join(f"{s}{'' if v is None else f'({v * 100:+.0f}%)'}" for s, v in sorted(e["each"].items(), key=lambda x: -(x[1] if x[1] is not None else -9))[:12])
         return (f"IGN {market} {D[e['start']]}..{D[e['t']]} | {gr} | market {e['ms']:.1%} a day | {top}{' …' if len(e['syms']) > 12 else ''}"
-                f" | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])}, best 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} made +50%")
+                f" | median next 20d {pct(e['f20'])}, 60d {pct(e['f60'])}, best 120d {pct(e['b120'])}; {e['big50']} of {len(e['syms'])} made +50%"
+                f" | typical stock best 120d {pct(e['base'])}")
     strong = [e for e in events if (e["b120"] or 0) >= 0.4]
     by_year = Counter(str(D[e["t"]])[:4] for e in events); by_year_s = Counter(str(D[e["t"]])[:4] for e in strong)
     log(f"Ignition {market} by year (strong / all): " + " ".join(f"{y} {by_year_s[y]}/{by_year[y]}" for y in sorted(by_year)))
