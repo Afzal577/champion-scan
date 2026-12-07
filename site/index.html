@@ -551,12 +551,16 @@
   .lpager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); }
   .lpager.bot { margin-top: 10px; justify-content: center; }
   .lpicks { display: inline-flex; gap: 6px; }
+  .lbar .lpicks .lpick { width: 118px; max-width: 118px; font-size: 12px; padding: 2px 4px; }   /* narrower (his ask, 7 Dec 2026) */
+  .lbar .lpszsel { font-size: 12px; padding: 1px 2px; }
+  .lbar .lbr1 { gap: 6px 14px !important; } .lbar .lbr2 { gap: 6px 10px !important; }
   .scbox.mio { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 18px; align-items: start; padding: 8px 12px; }
   .scbox.mio .scn1 { font-size: 14px; color: var(--ink); } .scbox.mio .scn1 b { font-weight: 800; }
   .scbox.mio .scmeta { font-size: 11.5px; color: var(--mute); }
   .scbox.mio .scw { margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .scbox.mio .scicons { display: flex; gap: 6px; align-items: center; }
-  .scbox.mio .sc22 { display: grid; grid-template-columns: 180px 150px; gap: 5px; }
+  .scbox.mio .sc22 { display: grid; grid-template-columns: 140px 118px; gap: 5px; }
+  .scbox.mio .sc22 .lpick { font-size: 12px; padding: 2px 4px; }
   .scbox.mio .sc22 .lpick { width: 100%; max-width: none; }
   .scbox.mio .addall .scic { border-radius: 8px 0 0 8px; } .scbox.mio .addall .wlpick { border-radius: 0 8px 8px 0; border-left: 0; width: 20px; font-size: 10px; }
   .lbar .lbr1, .lbar .lbr2 { flex-wrap: nowrap; }
@@ -2507,6 +2511,10 @@
   const lPager = (m, where) => {
     if (!m.all.length) return "";
     const n = m.pages, cur = m.pg, nums = [];
+    if (where === "top") {   // short at the top (‹ 1–50 of 174 ›); the full page numbers sit at the bottom
+      const f = m.pg * S.psz + 1, t = Math.min(m.all.length, (m.pg + 1) * S.psz);
+      return `<div class="lpager top">${n > 1 ? `<button type="button" data-pg="${cur - 1}" ${cur ? "" : "disabled"} title="Previous page ( [ )">‹</button>` : ""}<span class="lshow">${n > 1 ? `${f.toLocaleString()}–${t.toLocaleString()} of ${m.all.length.toLocaleString()}` : `${m.all.length.toLocaleString()} stock${m.all.length === 1 ? "" : "s"}`}</span>${n > 1 ? `<button type="button" data-pg="${cur + 1}" ${cur < n - 1 ? "" : "disabled"} title="Next page ( ] )">›</button>` : ""}</div>`;
+    }
     for (let i = 0; i < n; i++) if (i < 2 || i >= n - 2 || Math.abs(i - cur) <= 2) nums.push(i); else if (nums[nums.length - 1] !== "…") nums.push("…");
     const from = m.pg * S.psz + 1, to = Math.min(m.all.length, (m.pg + 1) * S.psz);
     return `<div class="lpager ${where}">${n > 1 ? `<button type="button" data-pg="${cur - 1}" ${cur ? "" : "disabled"} title="Previous page ( [ )">‹</button>${nums.map((i) => i === "…" ? `<span class="gap">…</span>` : `<button type="button" data-pg="${i}" class="${i === cur ? "on" : ""}">${i + 1}</button>`).join("")}<button type="button" data-pg="${cur + 1}" ${cur < n - 1 ? "" : "disabled"} title="Next page ( ] )">›</button>` : ""}
@@ -2591,7 +2599,7 @@
     const z = S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="Candles on screen (the same on daily, weekly and monthly)">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       ${m.key !== "industries" ? `<span class="cvopt"><span class="lbl">Group</span><div class="seg cvseg" id="lGrp" title="Sector headings and industry tiles"><button type="button" data-g="1" class="${m.grouped ? "on" : ""}">Sector › Industry</button><button type="button" data-g="0" class="${m.grouped ? "" : "on"}">None</button></div></span>` : ""}
-      <span class="cvopt"><span class="lbl">MA</span><button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: length, colour, on / off"><span class="malegend">${maLegend()}</span> ✎</button></span>` : "";
+      <span class="cvopt"><span class="lbl">MA</span><button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: ${esc(maLegend().replace(/<[^>]+>/g, "").replace(/━/g, "").trim() || "none")} — click to change length, colour, on / off">Customize ✎</button></span>` : "";
     const chips = m.filters.length ? `<div class="lchips">${m.filters.map((f, i) => `<span class="lchip"><button type="button" class="lchipe" data-ce="${i}" title="Change">${esc(lFiltTxt(f))}</button><button type="button" class="lchipx" data-cx="${i}" title="Remove" aria-label="Remove">×</button></span>`).join("")}
       <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
@@ -2605,9 +2613,9 @@
       ${disp}
       </div><div class="lbr2">
       ${m.o.picksOut ? "" : lPicks(m)}
-      ${m.pages > 1 ? `<span class="lbl lpgl">Page</span>` : ""}${lPager(m, "top")}
-      <span class="lpsz">Per page <select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x}</option>`).join("")}</select></span>
-      <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy list ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
+      ${lPager(m, "top")}
+      <span class="lpsz" title="Stocks per page"><select class="lpszsel">${[25, 50, 100].map((x) => `<option value="${x}" ${x === S.psz ? "selected" : ""}>${x} / page</option>`).join("")}</select></span>
+      <span class="copyw"><button class="ghost" id="copyBtn" type="button" ${m.all.length ? "" : "disabled"}>Copy ▾</button><span class="copym" id="copyMenu" hidden><button data-fmt="tv" type="button">TradingView</button><button data-fmt="mio" type="button">MarketInOut</button><button data-fmt="csv" type="button">Download CSV</button>${m.key !== "watch" ? `<button data-fmt="wl" type="button">☆ Add all ${m.all.length.toLocaleString()} to watchlist</button>` : ""}</span></span>
     </div></div>${chips}`;
   }
   // stockTable(d, rows, o) -> html; wireStockTable(rerender) wires it. o: key (all / scan / watch / sectors / industries /
