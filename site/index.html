@@ -482,6 +482,19 @@
   .igtag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-left: 6px; background: var(--tint); color: var(--blue-d); border: 1px solid var(--blue-l); }
   .igtag.ex { background: #FFF4D6; color: #8A5A00; border-color: #E8C46A; }
   .iggrp { font-weight: 600; } .igsub { color: var(--mute); font-size: 12px; }
+  /* theme review (his ask, 8 Dec 2026): keep / discard / note per event */
+  .igtab td.igrv, .igtab th.igrv { white-space: nowrap; text-align: center; width: 1%; }
+  .rvb { width: 26px; height: 24px; padding: 0; margin: 0 1px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--mute); font: inherit; font-size: 13px; line-height: 22px; cursor: pointer; vertical-align: middle; }
+  .rvb:hover { border-color: var(--blue); color: var(--ink); }
+  .rvb.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
+  .rvb.no.on { background: #C9363E; border-color: #C9363E; color: #fff; }
+  .rvb.nt svg { width: 14px; height: 14px; vertical-align: -2px; } .rvb.nt.on { background: var(--tint); border-color: var(--blue); color: var(--blue-d); }
+  .igtab tr.rv-ok td:first-child { box-shadow: inset 3px 0 0 #0C8F69; }
+  .igtab tr.rv-no td { opacity: .55; } .igtab tr.rv-no td:first-child { box-shadow: inset 3px 0 0 #C9363E; } .igtab tr.rv-no td.igrv { opacity: 1; }
+  .igtab tr.rvnote td { background: var(--tint); padding: 8px 10px; text-align: left; white-space: normal; }
+  .rvnote textarea { width: 100%; max-width: 760px; min-height: 64px; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--blue-l); border-radius: 8px; background: var(--card); color: var(--ink); resize: vertical; display: block; }
+  .rvnote .rvact { margin-top: 6px; display: flex; gap: 6px; align-items: center; } .rvnote .rvact .note { margin-left: 6px; }
+  .igcm { margin-top: 3px; font-size: 12px; color: var(--blue-d); white-space: normal; } .igcm::before { content: "✎ "; }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
   .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
@@ -2078,6 +2091,33 @@
   S.igSet = store.get("mp.igSet") || "strong";
   S.igSort = store.get("mp.igSort") || "new";
   S.igQ = "";
+  // his review of each event (8 Dec 2026): ✓ keep, ✕ discard, ✎ a note for Claude. Kept in the synced settings
+  // (encrypted with the page password), never in the public data. "Copy for Claude" gives him the text to paste.
+  S.igRv = store.get("mp.igRv") || "keep";
+  S.igNote = null;
+  const rvKey = (dir, e) => `${S.market}|${dir}|${e.g}|${e.d}`;
+  const rvAll = () => xsGet().rv || {};
+  function rvSet(k, patch) {
+    const x = xsGet(); x.rv = x.rv || {};
+    const nv = { ...(x.rv[k] || {}), ...patch, t: Date.now() };
+    if (!nv.m) delete nv.m; if (!nv.c) delete nv.c;
+    x.rv[k] = nv; xsSet(x);   // an emptied review keeps its time, so clearing it wins on the other device too
+  }
+  const RV_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>`;
+  function rvText(live) {
+    const I = live.ignitions, rv = rvAll(), out = { 1: [], [-1]: [], 0: [] };
+    const p = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+    for (const [dir, list] of [["u", I.up || []], ["d", I.down || []]]) for (const e of list) {
+      const r = rv[rvKey(dir, e)]; if (!r || (!r.m && !r.c)) continue;
+      const word = dir === "d" ? "worst" : "best";
+      out[r.m || 0].push(`- ${e.d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${e.g}${e.s ? " · Strong" : ""}${e.ex ? ` · your example (${e.ex})` : ""}`
+        + ` · ${e.st.length} stocks (${e.st.slice(0, 8).map(([x]) => x).join(", ")}${e.st.length > 8 ? ", …" : ""})`
+        + ` · ${word} 120d ${p(e.b)} vs typical ${p(e.base)}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`);
+    }
+    const sec = (t, a) => a.length ? `${t} (${a.length})\n${a.join("\n")}\n` : "";
+    const n = out[1].length + out[-1].length + out[0].length;
+    return n ? `Theme Ignitions review · ${live.label || S.market} · ${new Date().toISOString().slice(0, 10)}\n\n${sec("KEEP", out[1])}\n${sec("DISCARD", out[-1])}\n${sec("NOTES ONLY", out[0])}`.replace(/\n{3,}/g, "\n\n").trim() : "";
+  }
   function renderIgnitions(d) {
     const live = S.data[S.market] || d, I = live.ignitions;
     if (!I || !Array.isArray(I.up)) { $("view").innerHTML = `<div class="card empty">Theme Ignitions arrive with the next update.</div>`; return; }
@@ -2089,6 +2129,10 @@
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d), edge: (a, b) => edge(b) - edge(a), z: (a, b) => (b.z ?? 0) - (a.z ?? 0) };
     let rows = all.filter((e) => (SETS[S.igSet] || SETS.strong)(e) && (!q || e.g.toLowerCase().includes(q) || (e.ex || "").toLowerCase().includes(q)
       || e.st.some(([s]) => s.toLowerCase().startsWith(q) || ((I.names[s] || [])[0] || "").toLowerCase().includes(q))));
+    const dk = down ? "d" : "u", rv = rvAll(), rvOf = (e) => rv[rvKey(dk, e)] || {};
+    const nRv = { todo: rows.filter((e) => !rvOf(e).m).length, ok: rows.filter((e) => rvOf(e).m === 1).length, no: rows.filter((e) => rvOf(e).m === -1).length };
+    const RVS = { keep: (e) => rvOf(e).m !== -1, todo: (e) => !rvOf(e).m, ok: (e) => rvOf(e).m === 1, no: (e) => rvOf(e).m === -1, all: () => true };
+    rows = rows.filter(RVS[S.igRv] || RVS.keep);
     rows = rows.slice().sort(SORTS[S.igSort] || SORTS.new);
     const byStock = new Map(live.stocks.map((x) => [x.s, x]));
     const word = down ? "Worst" : "Best";
@@ -2097,7 +2141,8 @@
     const cls = (v) => v == null ? "na" : v > 0 ? "up" : v < 0 ? "dn" : "na";
     let body = "", year = null;
     rows.forEach((e, ri) => {
-      if (S.igSort === "new" && e.d.slice(0, 4) !== year) { year = e.d.slice(0, 4); body += `<tr class="boy"><td colspan="8">${year}</td></tr>`; }
+      if (S.igSort === "new" && e.d.slice(0, 4) !== year) { year = e.d.slice(0, 4); body += `<tr class="boy"><td colspan="9">${year}</td></tr>`; }
+      const r = rvOf(e), k = rvKey(dk, e);
       const chips = e.st.map(([s, v, c]) => {
         const nm = I.names[s] || [s, ""];
         objs.push(Object.assign({}, byStock.get(s) || { s, n: nm[0], x: nm[1] },
@@ -2105,11 +2150,14 @@
         return `<button type="button" class="igc" data-i="${objs.length - 1}" title="${esc(nm[0])}">${esc(s)} <b class="${cls(v)}">${p(v)}</b></button>`;
       }).join("");
       const tags = (e.ex ? `<span class="igtag ex" title="Your example">${esc(e.ex)}</span>` : "") + (e.s ? `<span class="igtag">Strong</span>` : "") + (!e.j ? `<span class="igtag" title="Fewer than 60 trading days since">Recent</span>` : "");
-      body += `<tr data-r="${ri}"><td>${esc(monYr(e.d))}</td>
-        <td class="iggc"><div class="iggrp">${esc(e.g.replace(/^(Theme|Industry): /, ""))}${tags}</div><div class="igsub">${e.g.startsWith("Theme") ? "Theme" : "Industry"} · ${e.n} liquid · ${e.z != null ? `${e.z} sd` : "first method"}${e.kp ? ` · ${e.kp} on 4x volume` : ""}</div></td>
+      body += `<tr data-r="${ri}" data-k="${esc(k)}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td>${esc(monYr(e.d))}</td>
+        <td class="iggc"><div class="iggrp">${esc(e.g.replace(/^(Theme|Industry): /, ""))}${tags}</div><div class="igsub">${e.g.startsWith("Theme") ? "Theme" : "Industry"} · ${e.n} liquid · ${e.z != null ? `${e.z} sd` : "first method"}${e.kp ? ` · ${e.kp} on 4x volume` : ""}</div>${r.c ? `<div class="igcm" title="${esc(r.c)}">${esc(r.c.length > 90 ? r.c.slice(0, 88) + "…" : r.c)}</div>` : ""}</td>
         <td class="igst">${chips}</td>
         <td>${p(e.off == null ? null : -e.off)}</td><td class="lp ${cls(e.pr)}">${p(e.pr)}</td>
-        <td class="lp ${cls(e.f60)}">${p(e.f60)}</td><td class="lp ${cls(e.b)}">${p(e.b)}</td><td>${p(e.base)}</td></tr>`;
+        <td class="lp ${cls(e.f60)}">${p(e.f60)}</td><td class="lp ${cls(e.b)}">${p(e.b)}</td><td>${p(e.base)}</td>
+        <td class="igrv"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="Discard: not a good example">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></td></tr>`;
+      if (S.igNote === k) body += `<tr class="rvnote" data-k="${esc(k)}"><td colspan="9"><textarea id="rvTa" placeholder="What's good or wrong about this one? Claude reads these notes to improve the method.">${esc(r.c || "")}</textarea>
+        <div class="rvact"><button type="button" class="ghost" data-a="save">Save note</button><button type="button" class="ghost" data-a="cancel">Cancel</button>${r.c ? `<button type="button" class="ghost" data-a="del">Delete note</button>` : ""}<span class="note">Ctrl+Enter saves</span></div></td></tr>`;
     });
     const nStrong = all.filter((e) => e.s).length, nEx = all.filter((e) => e.ex).length, nRec = all.filter((e) => e.r).length;
     const setBtns = [["strong", `Strong · ${nStrong}`], ...(down ? [] : [["ex", `Your examples · ${nEx}`]]), ["recent", `Last 6 months · ${nRec}`], ["all", "All"]];
@@ -2123,21 +2171,56 @@
         <span class="grow"></span>
         <span class="note">${rows.length.toLocaleString()} event${rows.length === 1 ? "" : "s"}</span>
       </div>
+      <div class="toolbar">
+        <span class="lbl">Review</span>
+        <div class="seg" id="igRv">${[["keep", "Hide discarded"], ["todo", `To review · ${nRv.todo}`], ["ok", `✓ Kept · ${nRv.ok}`], ["no", `✕ Discarded · ${nRv.no}`], ["all", "All"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igRv === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="grow"></span>
+        <button type="button" class="ghost" id="rvCopy" title="Copies every ✓ / ✕ and note for this market, to paste to Claude">Copy reviews for Claude</button>
+      </div>
       <div class="card bohead"><div>${down
         ? `Days when one theme's stocks, as a group, fell far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Losers day. <b>Strong</b>: the stocks' median worst close within ${I.days} trading days was 15+ points under the typical stock's, and half of them fell 30%+.`
         : `Days when one theme's stocks, as a group, rose far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Gainers day. <b>Strong</b>: the stocks' median best close within ${I.days} trading days beat the typical stock's by ${I.edge}+ points, and half of them made +${I.gain}%.`}
         Tap a stock for its chart; previous / next steps through every stock in the list.</div></div>
-      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr>${th("new", "Date", "The day the group's move crossed the bar")}${th("z", "Theme / industry", "The group, its liquid members and how far its move stood above its last year", "iggc")}${th("", "Stocks that fired", word + " close within " + I.days + " trading days", "igsth")}${th("", "Off high", "Median distance under the 52-week high the day before")}${th("", "6M before", "Median return over the 6 months before")}${th("", "Next 60d", "Median return over the next 60 trading days")}${th("edge", word + " 120d", "Median " + word.toLowerCase() + " close within " + I.days + " trading days")}${th("", "Typical", "The same for all liquid stocks from that day")}</tr></thead><tbody>${body}</tbody></table></div></div>`
+      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr>${th("new", "Date", "The day the group's move crossed the bar")}${th("z", "Theme / industry", "The group, its liquid members and how far its move stood above its last year", "iggc")}${th("", "Stocks that fired", word + " close within " + I.days + " trading days", "igsth")}${th("", "Off high", "Median distance under the 52-week high the day before")}${th("", "6M before", "Median return over the 6 months before")}${th("", "Next 60d", "Median return over the next 60 trading days")}${th("edge", word + " 120d", "Median " + word.toLowerCase() + " close within " + I.days + " trading days")}${th("", "Typical", "The same for all liquid stocks from that day")}${th("", "Review", "✓ keep · ✕ discard · note for Claude", "igrv")}</tr></thead><tbody>${body}</tbody></table></div></div>`
         : `<div class="card empty">${all.length ? "No event matches." : "No events found yet."}</div>`}`;
     const qi = $("igQ");
     qi.addEventListener("input", () => { S.igQ = qi.value; const at = qi.selectionStart; renderIgnitions(d); const n = $("igQ"); n.focus(); n.setSelectionRange(at, at); });
     qi.addEventListener("keydown", (e) => e.stopPropagation());
     const seg = (id, key, sk) => $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S[key] = b.dataset.k; store.set(sk, S[key]); renderIgnitions(d); });
-    seg("igDir", "igDir", "mp.igDir"); seg("igSet", "igSet", "mp.igSet"); seg("igSort", "igSort", "mp.igSort");
+    seg("igDir", "igDir", "mp.igDir"); seg("igSet", "igSet", "mp.igSet"); seg("igSort", "igSort", "mp.igSort"); seg("igRv", "igRv", "mp.igRv");
+    $("rvCopy").addEventListener("click", async (ev) => {
+      const b = ev.currentTarget, txt = rvText(live);
+      if (!txt) { b.textContent = "Nothing reviewed yet"; setTimeout(() => { if (b.isConnected) b.textContent = "Copy reviews for Claude"; }, 2200); return; }
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (err) {
+        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
+      }
+      b.textContent = ok ? "Copied · paste it to Claude" : "Copy failed";
+      setTimeout(() => { if (b.isConnected) b.textContent = "Copy reviews for Claude"; }, 2600);
+    });
+    const ta = $("rvTa");
+    if (ta) {
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { rvSet(S.igNote, { c: ta.value.trim() }); S.igNote = null; renderIgnitions(d); } else if (e.key === "Escape") { S.igNote = null; renderIgnitions(d); } });
+    }
     const tb = $("view").querySelector(".igtab");
     if (tb) {
       tb.querySelector("thead").addEventListener("click", (e) => { const t = e.target.closest("th[data-k]"); if (!t) return; S.igSort = t.dataset.k; store.set("mp.igSort", S.igSort); renderIgnitions(d); });
       tb.querySelector("tbody").addEventListener("click", (e) => {
+        const rb = e.target.closest(".rvb"), nb = e.target.closest(".rvnote");
+        if (nb) {
+          const a = e.target.closest("button[data-a]")?.dataset.a; if (!a) return;
+          if (a === "save") rvSet(nb.dataset.k, { c: $("rvTa").value.trim() });
+          if (a === "del") rvSet(nb.dataset.k, { c: "" });
+          S.igNote = null; renderIgnitions(d); return;
+        }
+        if (rb) {
+          const k = rb.closest("tr[data-k]").dataset.k, m = rb.dataset.m;
+          if (m === "n") S.igNote = S.igNote === k ? null : k;
+          else { const cur = (rvAll()[k] || {}).m || 0; rvSet(k, { m: cur === Number(m) ? 0 : Number(m) }); }
+          const y = scrollY; renderIgnitions(d); scrollTo(0, y); return;
+        }
         const chip = e.target.closest(".igc"), tr = e.target.closest("tr[data-r]");
         if (!chip && !tr) return;
         const s = objs[Number(chip ? chip.dataset.i : tr.querySelector(".igc").dataset.i)];
@@ -2575,6 +2658,11 @@
         if (!cur || t > cur.t) by.set(sc.id, { ...sc, t });
       }
       out.scans[m] = [...by.values()].filter((sc) => !(out.del[sc.id] >= sc.t)).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));   // ids carry the creation time
+    }
+    out.rv = {};   // theme reviews (keep / discard / note), one by one by time
+    for (const k of new Set([...Object.keys(a.rv || {}), ...Object.keys(b.rv || {})])) {
+      const ra = (a.rv || {})[k], rb = (b.rv || {})[k];
+      out.rv[k] = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb;
     }
     return out;
   }
