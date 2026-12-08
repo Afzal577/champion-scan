@@ -483,7 +483,9 @@
   .igtag.ex { background: #FFF4D6; color: #8A5A00; border-color: #E8C46A; }
   .iggrp { font-weight: 600; } .igsub { color: var(--mute); font-size: 12px; }
   /* theme review (his ask, 8 Dec 2026): keep / discard / note per event */
-  .igtab td.igrv, .igtab th.igrv { white-space: nowrap; text-align: center; width: 1%; }
+  .igtab td.igrv, .igtab th.igrv { text-align: center; width: 1%; padding-left: 6px; padding-right: 4px; } .igtab th.igrv { font-size: 11px; }
+  .igtab td.igrv + td, .igtab th.igrv + th { text-align: left; }
+  .igtab td.igrv .rvb { display: block; margin: 0 0 4px; }
   .rvb { width: 26px; height: 24px; padding: 0; margin: 0 1px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--mute); font: inherit; font-size: 13px; line-height: 22px; cursor: pointer; vertical-align: middle; }
   .rvb:hover { border-color: var(--blue); color: var(--ink); }
   .rvb.ok.on { background: #0C8F69; border-color: #0C8F69; color: #fff; }
@@ -493,7 +495,7 @@
   .igtab tr.rv-no td { opacity: .55; } .igtab tr.rv-no td:first-child { box-shadow: inset 3px 0 0 #C9363E; } .igtab tr.rv-no td.igrv { opacity: 1; }
   .igtab tr.rvnote td { background: var(--tint); padding: 8px 10px; text-align: left; white-space: normal; }
   .rvnote textarea { width: 100%; max-width: 760px; min-height: 64px; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--blue-l); border-radius: 8px; background: var(--card); color: var(--ink); resize: vertical; display: block; }
-  .rvnote .rvact { margin-top: 6px; display: flex; gap: 6px; align-items: center; } .rvnote .rvact .note { margin-left: 6px; }
+  .rvnote .rvact { margin-top: 6px; flex-wrap: wrap; display: flex; gap: 6px; align-items: center; } .rvnote .rvact .note { margin-left: 6px; }
   .igcm { margin-top: 3px; font-size: 12px; color: var(--blue-d); white-space: normal; } .igcm::before { content: "✎ "; }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
@@ -2150,12 +2152,12 @@
         return `<button type="button" class="igc" data-i="${objs.length - 1}" title="${esc(nm[0])}">${esc(s)} <b class="${cls(v)}">${p(v)}</b></button>`;
       }).join("");
       const tags = (e.ex ? `<span class="igtag ex" title="Your example">${esc(e.ex)}</span>` : "") + (e.s ? `<span class="igtag">Strong</span>` : "") + (!e.j ? `<span class="igtag" title="Fewer than 60 trading days since">Recent</span>` : "");
-      body += `<tr data-r="${ri}" data-k="${esc(k)}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td>${esc(monYr(e.d))}</td>
+      body += `<tr data-r="${ri}" data-k="${esc(k)}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td class="igrv"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="Discard: not a good example">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></td><td>${esc(monYr(e.d))}</td>
         <td class="iggc"><div class="iggrp">${esc(e.g.replace(/^(Theme|Industry): /, ""))}${tags}</div><div class="igsub">${e.g.startsWith("Theme") ? "Theme" : "Industry"} · ${e.n} liquid · ${e.z != null ? `${e.z} sd` : "first method"}${e.kp ? ` · ${e.kp} on 4x volume` : ""}</div>${r.c ? `<div class="igcm" title="${esc(r.c)}">${esc(r.c.length > 90 ? r.c.slice(0, 88) + "…" : r.c)}</div>` : ""}</td>
         <td class="igst">${chips}</td>
         <td>${p(e.off == null ? null : -e.off)}</td><td class="lp ${cls(e.pr)}">${p(e.pr)}</td>
         <td class="lp ${cls(e.f60)}">${p(e.f60)}</td><td class="lp ${cls(e.b)}">${p(e.b)}</td><td>${p(e.base)}</td>
-        <td class="igrv"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="Discard: not a good example">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></td></tr>`;
+</tr>`;
       if (S.igNote === k) body += `<tr class="rvnote" data-k="${esc(k)}"><td colspan="9"><textarea id="rvTa" placeholder="What's good or wrong about this one? Claude reads these notes to improve the method.">${esc(r.c || "")}</textarea>
         <div class="rvact"><button type="button" class="ghost" data-a="save">Save note</button><button type="button" class="ghost" data-a="cancel">Cancel</button>${r.c ? `<button type="button" class="ghost" data-a="del">Delete note</button>` : ""}<span class="note">Ctrl+Enter saves</span></div></td></tr>`;
     });
@@ -2181,7 +2183,7 @@
         ? `Days when one theme's stocks, as a group, fell far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Losers day. <b>Strong</b>: the stocks' median worst close within ${I.days} trading days was 15+ points under the typical stock's, and half of them fell 30%+.`
         : `Days when one theme's stocks, as a group, rose far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Gainers day. <b>Strong</b>: the stocks' median best close within ${I.days} trading days beat the typical stock's by ${I.edge}+ points, and half of them made +${I.gain}%.`}
         Tap a stock for its chart; previous / next steps through every stock in the list.</div></div>
-      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr>${th("new", "Date", "The day the group's move crossed the bar")}${th("z", "Theme / industry", "The group, its liquid members and how far its move stood above its last year", "iggc")}${th("", "Stocks that fired", word + " close within " + I.days + " trading days", "igsth")}${th("", "Off high", "Median distance under the 52-week high the day before")}${th("", "6M before", "Median return over the 6 months before")}${th("", "Next 60d", "Median return over the next 60 trading days")}${th("edge", word + " 120d", "Median " + word.toLowerCase() + " close within " + I.days + " trading days")}${th("", "Typical", "The same for all liquid stocks from that day")}${th("", "Review", "✓ keep · ✕ discard · note for Claude", "igrv")}</tr></thead><tbody>${body}</tbody></table></div></div>`
+      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr>${th("", "✓ ✕", "✓ keep · ✕ discard · note for Claude", "igrv")}${th("new", "Date", "The day the group's move crossed the bar")}${th("z", "Theme / industry", "The group, its liquid members and how far its move stood above its last year", "iggc")}${th("", "Stocks that fired", word + " close within " + I.days + " trading days", "igsth")}${th("", "Off high", "Median distance under the 52-week high the day before")}${th("", "6M before", "Median return over the 6 months before")}${th("", "Next 60d", "Median return over the next 60 trading days")}${th("edge", word + " 120d", "Median " + word.toLowerCase() + " close within " + I.days + " trading days")}${th("", "Typical", "The same for all liquid stocks from that day")}</tr></thead><tbody>${body}</tbody></table></div></div>`
         : `<div class="card empty">${all.length ? "No event matches." : "No events found yet."}</div>`}`;
     const qi = $("igQ");
     qi.addEventListener("input", () => { S.igQ = qi.value; const at = qi.selectionStart; renderIgnitions(d); const n = $("igQ"); n.focus(); n.setSelectionRange(at, at); });
