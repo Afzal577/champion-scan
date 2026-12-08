@@ -568,3 +568,67 @@ def run(market, prices, rows, themes, divisor, min_value, min_price, log, longd=
             quietlog = lambda m, zt=zt: log(f"[z {zt}] {m}") if not re.match(r"(IGNB|LOSB) \w+ \d{4}-", m) else None
             search_b(market, g, G, min_value, quietlog, down=down)
             P["z_min"] = keep
+
+
+def _ext_day(g, j, t, k=120, down=False):
+    """Index of the best (worst) close within k days after t, for the chart's marker."""
+    e = min(g.n, t + 1 + k)
+    seg = g.C[t + 1:e, j]
+    if not len(seg) or np.all(np.isnan(seg)):
+        return None
+    return t + 1 + int(np.nanargmin(seg) if down else np.nanargmax(seg))
+
+
+def for_app(market, prices, rows, themes, divisor, min_value, min_price, log, longd=None, with_old_daily=None, recent=120):
+    """Theme Ignitions tab (his ask, 8 Dec 2026: "I want to see the charts of the examples"): pass B's strong events,
+    his own examples (pass A where pass B misses one) and every event of the last `recent` trading days, for
+    gainers and for Big Losers clusters. Each fired stock carries its best (worst) close within 120 days and its day."""
+    if longd and with_old_daily:
+        prices = {s: with_old_daily(p, (longd.get(s) or {}).get("d")) for s, p in prices.items()}
+    g = Grid(prices, divisor, min_price)
+    G = groups(g, rows, themes)
+    D = [str(x) for x in np.array(g.days, dtype="datetime64[D]")]
+    mute = lambda m: None
+    out = {"gain": 50, "edge": 30, "days": 120, "up": [], "down": [], "syms": set()}
+    for down in (False, True):
+        B = search_b(market, g, G, min_value, mute, down=down)
+        edge = (lambda e: e["base"] - e["b120"]) if down else (lambda e: e["b120"] - e["base"])
+        judged = lambda e: e["b120"] is not None and e["t"] + 60 < g.n and np.isfinite(e["base"])
+        strong = lambda e: judged(e) and edge(e) >= (0.15 if down else 0.3) and e["big50"] >= 0.5 * len(e["syms"])
+        ex = {}
+        if not down:
+            A = None
+            for name, a_, b_, syms in EXAMPLES.get(market, []):
+                hits = [e for e in B if a_ <= D[e["t"]] <= b_ and len(set(e["syms"]) & set(syms)) >= 2]
+                if not hits:   # SMCI / NVDA / DELL 8 Jan 2024 is found only by pass A
+                    A = A if A is not None else search(market, g, G, min_value, mute, down=False)
+                    for e in A:
+                        if a_ <= D[e["t"]] <= b_ and len(set(e["syms"]) & set(syms)) >= 2:
+                            e = dict(e, name=e["groups"][0][1], n=e["groups"][0][2], z=None, passa=True)
+                            B.append(e); hits.append(e)
+                for e in hits:
+                    ex[id(e)] = name
+        pct_ = lambda x: None if x is None or not np.isfinite(x) else int(round(float(x) * 100))
+        for e in sorted(B, key=lambda e: e["t"]):
+            st = strong(e)
+            if not (st or id(e) in ex or e["t"] >= g.n - recent):
+                continue
+            t = e["t"]
+            stocks = []
+            for s in e["syms"]:
+                j = g.col[s]
+                k = _ext_day(g, j, t, down=down)
+                stocks.append([s, pct_(e["each"].get(s)), D[k] if k is not None and k > t else None])
+                out["syms"].add(s)
+            stocks.sort(key=lambda x: (x[1] if x[1] is not None else (9e9 if down else -9e9)) * (1 if down else -1))
+            out["down" if down else "up"].append(dict(
+                d=D[t], a=D[max(0, t - 126)], g=e["name"], n=int(e["n"]), z=None if e.get("z") is None else round(float(e["z"]), 1),
+                kp=int(e["kp"]), off=pct_(e["off"]), pr=pct_(e["prior"]), f60=pct_(e["f60"]) if judged(e) else None,
+                b=pct_(e["b120"]) if judged(e) else None, base=pct_(e["base"]) if judged(e) else None,
+                st=stocks, s=1 if st else 0, j=1 if judged(e) else 0, ex=ex.get(id(e)), pa=1 if e.get("passa") else 0,
+                r=1 if t >= g.n - recent else 0))
+    log(f"Ignitions tab {market}: {len(out['up'])} ignitions ({sum(x['s'] for x in out['up'])} strong,"
+        f" {sum(1 for x in out['up'] if x['ex'])} of your examples), {len(out['down'])} losers clusters"
+        f" ({sum(x['s'] for x in out['down'])} strong); last {recent} days: {sum(1 for x in out['up'] if x['d'] >= D[g.n - recent])} / "
+        f"{sum(1 for x in out['down'] if x['d'] >= D[g.n - recent])}")
+    return out

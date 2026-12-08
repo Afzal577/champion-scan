@@ -475,6 +475,13 @@
   .boyrs { display: flex; flex-wrap: wrap; gap: 6px; } .boyr { font-size: 12px; background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 2px 9px; }
   .botab tbody tr[data-i] { cursor: pointer; } .botab tr.boy td { font-weight: 700; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
   .botab td, .botab th { white-space: nowrap; }
+  .igtab td { vertical-align: top; } .igtab td.igst { white-space: normal; min-width: 200px; max-width: 300px; text-align: left; }
+  .igtab td.iggc, .igtab th.iggc { text-align: left; white-space: normal; min-width: 150px; max-width: 210px; } .igtab th.igsth { text-align: left; }
+  .igc { display: inline-flex; gap: 4px; align-items: baseline; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--chip-line); background: var(--chip); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+  .igc:hover { border-color: var(--blue); } .igc b.up { color: #0C8F69; } .igc b.dn { color: #C9363E; } .igc b.na { color: var(--mute); font-weight: 400; }
+  .igtag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-left: 6px; background: var(--tint); color: var(--blue-d); border: 1px solid var(--blue-l); }
+  .igtag.ex { background: #FFF4D6; color: #8A5A00; border-color: #E8C46A; }
+  .iggrp { font-weight: 600; } .igsub { color: var(--mute); font-size: 12px; }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
   .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
@@ -1158,6 +1165,7 @@
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="breakouts"><span class="dk">Past Breakouts</span><span class="ph">Breakouts</span></button>
+      <button data-v="ignitions"><span class="dk">Theme Ignitions</span><span class="ph">Ignitions</span></button>
       <button data-v="watch">★ Watchlist</button>
       <div class="rspick" id="rsPick" hidden></div>
     </div>
@@ -2056,6 +2064,84 @@
         const tr = e.target.closest("tr[data-i]"); if (!tr) return;
         const s = objs[Number(tr.dataset.i)];
         if (S.tf !== "d") setTf("d");   // a daily setup: the daily chart
+        S.focusPending = { per: true, syms: new Set(objs.map((o) => o.s)) };
+        openChart(live, s, objs);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- Theme Ignitions (his ask, 8 Dec 2026)
+  // pipeline/ignition.py pass B: a theme's equal-weight move against the market's median stock 3.5+ sd above its last
+  // year (1 or 3 days) with 2+ members on a Big Gainers day; Big Losers clusters the same way down. Strong events, his
+  // own examples and the last 120 trading days. A stock opens its daily chart framed on the event and the move after it.
+  S.igDir = store.get("mp.igDir") || "up";
+  S.igSet = store.get("mp.igSet") || "strong";
+  S.igSort = store.get("mp.igSort") || "new";
+  S.igQ = "";
+  function renderIgnitions(d) {
+    const live = S.data[S.market] || d, I = live.ignitions;
+    if (!I || !Array.isArray(I.up)) { $("view").innerHTML = `<div class="card empty">Theme Ignitions arrive with the next update.</div>`; return; }
+    const down = S.igDir === "down", all = down ? I.down : I.up;
+    const q = S.igQ.trim().toLowerCase().replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
+    const SETS = { strong: (e) => e.s, ex: (e) => e.ex, recent: (e) => e.r, all: () => true };
+    if (down && S.igSet === "ex") S.igSet = "strong";
+    const edge = (e) => e.b == null || e.base == null ? -1e9 : (down ? e.base - e.b : e.b - e.base);
+    const SORTS = { new: (a, b) => b.d.localeCompare(a.d), edge: (a, b) => edge(b) - edge(a), z: (a, b) => (b.z ?? 0) - (a.z ?? 0) };
+    let rows = all.filter((e) => (SETS[S.igSet] || SETS.strong)(e) && (!q || e.g.toLowerCase().includes(q) || (e.ex || "").toLowerCase().includes(q)
+      || e.st.some(([s]) => s.toLowerCase().startsWith(q) || ((I.names[s] || [])[0] || "").toLowerCase().includes(q))));
+    rows = rows.slice().sort(SORTS[S.igSort] || SORTS.new);
+    const byStock = new Map(live.stocks.map((x) => [x.s, x]));
+    const word = down ? "Worst" : "Best";
+    const objs = [];
+    const p = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+    const cls = (v) => v == null ? "na" : v > 0 ? "up" : v < 0 ? "dn" : "na";
+    let body = "", year = null;
+    rows.forEach((e, ri) => {
+      if (S.igSort === "new" && e.d.slice(0, 4) !== year) { year = e.d.slice(0, 4); body += `<tr class="boy"><td colspan="8">${year}</td></tr>`; }
+      const chips = e.st.map(([s, v, c]) => {
+        const nm = I.names[s] || [s, ""];
+        objs.push(Object.assign({}, byStock.get(s) || { s, n: nm[0], x: nm[1] },
+          { _bo: { a: dayNum(e.a), b: dayNum(e.d), c: c ? dayNum(c) : null, lc: v == null ? "" : `${word} close ${p(v)}`, kind: down ? "los" : "ign" } }));
+        return `<button type="button" class="igc" data-i="${objs.length - 1}" title="${esc(nm[0])}">${esc(s)} <b class="${cls(v)}">${p(v)}</b></button>`;
+      }).join("");
+      const tags = (e.ex ? `<span class="igtag ex" title="Your example">${esc(e.ex)}</span>` : "") + (e.s ? `<span class="igtag">Strong</span>` : "") + (!e.j ? `<span class="igtag" title="Fewer than 60 trading days since">Recent</span>` : "");
+      body += `<tr data-r="${ri}"><td>${esc(monYr(e.d))}</td>
+        <td class="iggc"><div class="iggrp">${esc(e.g.replace(/^(Theme|Industry): /, ""))}${tags}</div><div class="igsub">${e.g.startsWith("Theme") ? "Theme" : "Industry"} · ${e.n} liquid · ${e.z != null ? `${e.z} sd` : "first method"}${e.kp ? ` · ${e.kp} on 4x volume` : ""}</div></td>
+        <td class="igst">${chips}</td>
+        <td>${p(e.off == null ? null : -e.off)}</td><td class="lp ${cls(e.pr)}">${p(e.pr)}</td>
+        <td class="lp ${cls(e.f60)}">${p(e.f60)}</td><td class="lp ${cls(e.b)}">${p(e.b)}</td><td>${p(e.base)}</td></tr>`;
+    });
+    const nStrong = all.filter((e) => e.s).length, nEx = all.filter((e) => e.ex).length, nRec = all.filter((e) => e.r).length;
+    const setBtns = [["strong", `Strong · ${nStrong}`], ...(down ? [] : [["ex", `Your examples · ${nEx}`]]), ["recent", `Last 6 months · ${nRec}`], ["all", "All"]];
+    const th = (k, l, t, c = "") => `<th ${k ? `data-k="${k}"` : ""} title="${esc(t)}" class="${S.igSort === k ? "sorted" : ""} ${c}">${l}</th>`;
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Theme Ignitions · ${rows.length}`)}">
+        <div class="seg" id="igDir">${[["up", "Ignitions"], ["down", "Big Losers clusters"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igDir === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="seg" id="igSet">${setBtns.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igSet === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <input type="search" id="igQ" class="stq" placeholder="Search" value="${esc(S.igQ)}">
+        <div class="seg" id="igSort">${[["new", "Newest"], ["edge", "Biggest edge"], ["z", "Strongest day"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="grow"></span>
+        <span class="note">${rows.length.toLocaleString()} event${rows.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="card bohead"><div>${down
+        ? `Days when one theme's stocks, as a group, fell far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Losers day. <b>Strong</b>: the stocks' median worst close within ${I.days} trading days was 15+ points under the typical stock's, and half of them fell 30%+.`
+        : `Days when one theme's stocks, as a group, rose far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Gainers day. <b>Strong</b>: the stocks' median best close within ${I.days} trading days beat the typical stock's by ${I.edge}+ points, and half of them made +${I.gain}%.`}
+        Tap a stock for its chart; previous / next steps through every stock in the list.</div></div>
+      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr>${th("new", "Date", "The day the group's move crossed the bar")}${th("z", "Theme / industry", "The group, its liquid members and how far its move stood above its last year", "iggc")}${th("", "Stocks that fired", word + " close within " + I.days + " trading days", "igsth")}${th("", "Off high", "Median distance under the 52-week high the day before")}${th("", "6M before", "Median return over the 6 months before")}${th("", "Next 60d", "Median return over the next 60 trading days")}${th("edge", word + " 120d", "Median " + word.toLowerCase() + " close within " + I.days + " trading days")}${th("", "Typical", "The same for all liquid stocks from that day")}</tr></thead><tbody>${body}</tbody></table></div></div>`
+        : `<div class="card empty">${all.length ? "No event matches." : "No events found yet."}</div>`}`;
+    const qi = $("igQ");
+    qi.addEventListener("input", () => { S.igQ = qi.value; const at = qi.selectionStart; renderIgnitions(d); const n = $("igQ"); n.focus(); n.setSelectionRange(at, at); });
+    qi.addEventListener("keydown", (e) => e.stopPropagation());
+    const seg = (id, key, sk) => $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S[key] = b.dataset.k; store.set(sk, S[key]); renderIgnitions(d); });
+    seg("igDir", "igDir", "mp.igDir"); seg("igSet", "igSet", "mp.igSet"); seg("igSort", "igSort", "mp.igSort");
+    const tb = $("view").querySelector(".igtab");
+    if (tb) {
+      tb.querySelector("thead").addEventListener("click", (e) => { const t = e.target.closest("th[data-k]"); if (!t) return; S.igSort = t.dataset.k; store.set("mp.igSort", S.igSort); renderIgnitions(d); });
+      tb.querySelector("tbody").addEventListener("click", (e) => {
+        const chip = e.target.closest(".igc"), tr = e.target.closest("tr[data-r]");
+        if (!chip && !tr) return;
+        const s = objs[Number(chip ? chip.dataset.i : tr.querySelector(".igc").dataset.i)];
+        if (S.tf !== "d") setTf("d");
         S.focusPending = { per: true, syms: new Set(objs.map((o) => o.s)) };
         openChart(live, s, objs);
       });
@@ -3145,11 +3231,12 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" || S.view === "live" || S.view === "breakouts" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
     else if (S.view === "breakouts") renderBreakouts(d);
+    else if (S.view === "ignitions") renderIgnitions(d);
     else if (S.view === "live") renderLive(d);
     else if (S.view === "stocks") { if (!valSteps(d).includes(S.fVal)) S.fVal = 0; renderAll(d); }
     else S.group ? renderStocks(d) : renderGroups(d);
@@ -3162,7 +3249,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -3760,12 +3847,15 @@
       if (i1 > i0) {
         const pad = Math.max(15, Math.round((i2 - i0) * (F.c != null ? 0.25 : 0.45)));
         let from = i0 - pad, to = Math.min(k.c.length - 1 + 4, i2 + pad);
-        if (F.c != null) {   // Past Breakouts: never tighter than his normal chart (his report, 7 Dec 2026: "very zoomed in");
+        if (F.c != null || F.kind) {   // Past Breakouts and Theme Ignitions: never tighter than his normal chart (his report, 7 Dec 2026: "very zoomed in");
           const w = Math.max(to - from, zoomBars(k));   // the extra width goes mostly to the left, where the prior run is
           to = Math.min(k.c.length - 1 + 4, to + Math.round((w - (to - from)) * 0.25)); from = to - w;
         }
         charts[0].timeScale().setVisibleLogicalRange({ from, to });
-        const mk = F.c != null
+        const mk = F.kind
+          ? [{ time: k.t[i1] * 86400, position: F.kind === "los" ? "aboveBar" : "belowBar", color: F.kind === "los" ? "#C9363E" : "#0C8F69", shape: F.kind === "los" ? "arrowDown" : "arrowUp", text: F.kind === "los" ? "Losers cluster" : "Ignition" },
+             ...(i2 > i1 ? [{ time: k.t[i2] * 86400, position: F.kind === "los" ? "belowBar" : "aboveBar", color: "#122B45", shape: F.kind === "los" ? "arrowUp" : "arrowDown", text: F.lc }] : [])]
+          : F.c != null
           ? [{ time: k.t[i0] * 86400, position: "aboveBar", color: "#1DA1F2", shape: "arrowDown", text: "Base start" },
              { time: k.t[i1] * 86400, position: "belowBar", color: "#0C8F69", shape: "arrowUp", text: "Breakout" },
              ...(i2 > i1 ? [{ time: k.t[i2] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: F.lc || "Best close" }] : [])]

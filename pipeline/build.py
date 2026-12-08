@@ -1674,6 +1674,20 @@ def main():
         except Exception as e:  # never stop the update for this
             import traceback
             log(f"Ignition research skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}: {e}")
+    ign_out = None
+    try:   # Theme Ignitions tab (pipeline/ignition.py; his ask, 8 Dec 2026): strong events, his examples, the last 120 days
+        import ignition
+        ign_out = ignition.for_app(args.market, prices, rows + extra, themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
+                                   longd=longd, with_old_daily=with_old_daily)
+        names = {}
+        for s_ in sorted(ign_out.pop("syms")):   # names and exchanges for the chart and the copy
+            st = stocks.get(s_) or {}
+            names[s_] = [st.get("name") or s_, st.get("x") or cfg["mics"].get(st.get("mic"), "")]
+        ign_out["names"] = names
+    except Exception as e:  # never stop the update for this
+        import traceback
+        ign_out = None
+        log(f"Ignitions tab skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}: {e}")
     if os.environ.get("EMERGING_TEST") == "1":   # emerging-themes back-test (pipeline/emerging.py): log only
         try:
             import emerging
@@ -1720,6 +1734,8 @@ def main():
         payload["phases"] = phases_out
     if bo_out:
         payload["breakouts"] = bo_out   # Past breakouts tab (pipeline/bases.py)
+    if ign_out:
+        payload["ignitions"] = ign_out   # Theme Ignitions tab (pipeline/ignition.py)
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
     os.makedirs(STATE_DIR, exist_ok=True)
