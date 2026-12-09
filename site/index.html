@@ -144,6 +144,12 @@
   :is(#st,#st2) th, :is(#st,#st2) td, #gt th, #gt td { padding-left: 12px; padding-right: 12px; }
   .tag { display: inline-block; font-size: 10.5px; color: var(--ind-ink); background: var(--chip); border: 1px solid var(--chip-line); border-radius: 8px; padding: 0 6px; margin: 0 4px 2px 0; font-weight: 600; }
   .tag.core { background: var(--tint2); border-color: var(--blue-l); color: var(--blue-d); }
+  /* themes as plain text (his pick, 9 Dec 2026): main theme dark, others grey, comma-separated */
+  .tags .tg { display: inline; color: var(--mute); font-weight: 500; font-size: 12px; cursor: pointer; }
+  .tags .tg.m { color: var(--ink); font-weight: 600; }
+  .tags .tg + .tg::before { content: ", "; color: var(--mute); font-weight: 500; }
+  .tags .tg.more { cursor: default; } .tags .tg.more::before { content: "  "; white-space: pre; }
+  .tags .tg[data-t]:hover { color: var(--blue-d); }
 
   .rs { display: inline-block; min-width: 40px; text-align: center; padding: 2px 7px; border-radius: 8px; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
   .rs.hi { background: rgba(12,143,105,.16); color: #0A6E51; }
@@ -647,6 +653,8 @@
   table.lt td.ln { color: var(--blue-d); }
   table.lt .c-th { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
   table.lt .c-th .tag { border-radius: 999px; padding: 0 7px; margin-bottom: 0; }
+  table.lt .c-th .tags, body.dense table.lt .c-th .tags { display: inline-block; gap: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; margin-top: 0; line-height: inherit; }
+  table.lt .c-th .tg, body.dense table.lt .c-th .tg { font-size: inherit; }
   table.lt .c-v { font-weight: 700; color: var(--ink); }
   table.lt .c-a { color: var(--body); font-variant-numeric: tabular-nums; }
   table.lt th .u { font-weight: 600; color: var(--mute); font-size: 11px; }
@@ -1497,8 +1505,10 @@
   }
   function tagsHtml(d, s, max = 3, skip = null) {
     const ts = stockThemes(d, s).filter((x) => x.t.id !== skip); if (!ts.length) return "";
-    const shown = ts.slice(0, max).map((x) => `<span class="tag ${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("");
-    return `<span class="tags">${shown}${ts.length > max ? `<span class="tag">+${ts.length - max}</span>` : ""}</span>`;
+    // plain text (his pick, 9 Dec 2026): the main theme dark, the others grey after a comma
+    const shown = ts.slice(0, max).map((x, i) => `<span class="tg${x.core || i === 0 ? " m" : ""}" data-t="${esc(x.t.id)}" title="Open the ${esc(x.t.name)} theme">${esc(x.t.name)}</span>`).join("");
+    const more = ts.slice(max).map((x) => x.t.name).join(", ");
+    return `<span class="tags">${shown}${ts.length > max ? `<span class="tg more" title="${esc(more)}">+${ts.length - max}</span>` : ""}</span>`;
   }
   function related(d, s, n = 14) {
     const mine = new Map((s.th || []).map(([ti, lv]) => [ti, lv >= 2]));
