@@ -1349,7 +1349,7 @@ def clip_wicks(o, h, l, c, tf, market=None):
     return o, h, l, c
 
 
-def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None):
+def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None, themes=None):
     """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
     the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
     import shutil
@@ -1376,6 +1376,13 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
         }
         if (descs or {}).get(r["s"]):
             payload["d"] = descs[r["s"]]   # what the company does, one line
+        # labels travel with the chart, so a chart opened for a stock outside today's list still names its themes
+        # (his ask, 9 Dec 2026); themes by id, since the page's theme list order can change between runs
+        th = [[themes[ti]["id"], lv] for ti, lv in r.get("th", []) if themes and ti < len(themes)]
+        if th:
+            payload["th"] = th
+        if r.get("sec"):
+            payload["sec"], payload["ind"] = r["sec"], r.get("ind") or ""
         for tf in ("w", "m"):
             bars, n_old = tf_series(p, (longd or {}).get(r["s"]), tf)
             if n_old:
@@ -1752,7 +1759,7 @@ def main():
     if days:
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
     write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd,
-                 descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")})
+                 descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")}, themes=themes)
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")

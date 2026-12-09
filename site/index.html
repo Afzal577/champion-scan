@@ -258,6 +258,7 @@
   .mbar .mth button { border: 1px solid var(--line); background: var(--card); color: var(--body); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mbar .mth button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   .mbar .mth button.on::after { content: " ›"; }
+  .mbar .mth .mthnone { font-weight: 500; font-style: italic; }
   .mbar .mthrs { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
   .mbar .mthrs .rs { font-size: 12.5px; padding: 1px 7px; min-width: 30px; border-radius: 7px; }
   .nextarrow { position: absolute; z-index: 7; right: 74px; top: 42%; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #E3A008; background: #FFF6DB; color: #7A4B00; font-size: 24px; line-height: 1; font-weight: 700; box-shadow: 0 4px 12px rgba(18,43,69,.15); }
@@ -470,6 +471,7 @@
   .mname:hover { color: var(--ink); text-decoration-color: var(--blue); }
   .descpop { position: fixed; z-index: 1000; background: var(--card); color: var(--body); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 12px 14px; font-size: 13.5px; line-height: 1.5; }
   .descpop .dh { font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .descpop .dth { margin-top: 4px; font-size: 12px; color: var(--mute); font-weight: 600; }
   .descpop .df { margin-top: 8px; font-size: 12px; color: var(--ind-ink); font-weight: 600; }
   .bohead { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--ink); }
   .boyrs { display: flex; flex-wrap: wrap; gap: 6px; } .boyr { font-size: 12px; background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 2px 9px; }
@@ -563,6 +565,10 @@
     #modal .mbar { padding: 6px 10px !important; gap: 4px 10px !important; }
     #modal .mbar { flex-wrap: nowrap; }
     #modal .mbar .mid { flex: 1 1 auto !important; min-width: 0; flex-wrap: wrap; }
+    /* Details open: the box wraps, so RS and the theme line get full rows (his ask, 9 Dec 2026: themes on every chart) */
+    #modal .mbar.rson { flex-wrap: wrap; }
+    #modal .mbar.rson .mid { flex: 1 1 100% !important; }
+    #modal .mbar.rson .mth { flex: 1 1 100% !important; min-width: 0 !important; }
     .mbar .mav { min-width: 0 !important; }
     .mbar .pbtn { margin-left: 0; padding: 3px 7px; flex-shrink: 0; }
   }
@@ -647,6 +653,14 @@
   table.lt tbody tr:nth-child(even) td:not(.hc) { background: color-mix(in srgb, var(--tint) 45%, transparent); }   /* stripes never cover the RS colours */
   table.lt tbody tr { cursor: pointer; } table.lt tbody tr:hover td { background: var(--tint); }
   table.lt .lp.up { color: #0C8F69; font-weight: 600; } table.lt .lp.dn { color: #C9363E; font-weight: 600; } table.lt .lp.na { color: var(--mute); }
+  table.lt .lsqb { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  table.lt .lsqb svg { width: 12px; height: 12px; opacity: .6; } table.lt .lsqb:hover svg { opacity: 1; color: var(--blue); }
+  table.lt th.lsqth { padding-top: 2px; padding-bottom: 2px; }
+  table.lt .lsqw { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--blue-l); border-radius: 7px; background: var(--card); padding: 1px 4px 1px 6px; }
+  table.lt .lsqw svg { width: 12px; height: 12px; color: var(--blue); flex: none; }
+  table.lt .lsqw input { border: 0; outline: 0; background: none; font: 600 12px Montserrat, system-ui, sans-serif; color: var(--ink); width: 130px; padding: 2px 0; text-transform: none; }
+  table.lt .lsqw input::-webkit-search-cancel-button { display: none; }
+  table.lt .lsqx { border: 0; background: none; color: var(--mute); font-size: 15px; line-height: 1; padding: 0 2px; cursor: pointer; }
   table.lt .lfil { border: 0; background: none; color: var(--mute); font-size: 11px; padding: 0 0 0 3px; cursor: pointer; opacity: .55; }
   table.lt th:hover .lfil, table.lt .lfil.on { opacity: 1; } table.lt .lfil.on { color: var(--blue); }
   .lpop { position: absolute; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(18,43,69,.2); padding: 12px; min-width: 240px; max-width: 340px; font-size: 13px; }
@@ -2754,11 +2768,13 @@
 
   // The list's model: filtered, sorted, grouped (chart view), paged. LV = the list on screen.
   let LV = null;
+  S.lsq = {}; S.lsqOpen = null;   // Symbol header search per list: text and which list has the box open (this visit only)
   function lModel(d, rows, o) {
     const key = o.key, pk = o.pageKey || key;
     const sort = lGet("sort", key, o.sortDef || { k: "r3", d: -1 });
     const filters = lGet("filt", key, []).filter((f) => LCOL[f.k]);
-    const base = rows.filter((s) => filters.every((f) => lPass(d, s, f)));
+    const sq = (S.lsq[pk] || "").trim().toUpperCase();   // the Symbol header search (his ask, 9 Dec 2026)
+    const base = rows.filter((s) => filters.every((f) => lPass(d, s, f)) && (!sq || s.s.toUpperCase().includes(sq) || (s.n || "").toUpperCase().includes(sq)));
     const pick = lGet("pick", pk, { sec: "", ind: "" });
     const secs = new Map(), inds = new Map();
     for (const s of base) secs.set(s.sec || NCL, (secs.get(s.sec || NCL) || 0) + 1);
@@ -2800,7 +2816,12 @@
       const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
       return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
     };
-    const head = `<tr>${hd("s", "Symbol", "lsym")}${cols.map((k) => { const c = LCOL[k]; return hd(k, c.t === "v" ? `AVOL <span class="u">${esc(d.valueUnit)}</span>` : c.l, "c-" + c.t, !!c.f); }).join("")}${extra.map((x) => hd(x.key, x.label, "c-x")).join("")}</tr>`;
+    const sq = S.lsq[m.pk] || "", sqOpen = S.lsqOpen === m.pk || !!sq;
+    const SRCH = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10.4 10.4 3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    const symHd = sqOpen
+      ? `<th class="lsym lsqth"><span class="lsqw">${SRCH}<input id="lsqIn" type="search" autocomplete="off" spellcheck="false" placeholder="Symbol or name" aria-label="Search this list by symbol or name" value="${esc(sq)}"><button type="button" class="lsqx" title="Clear the search (Esc)" aria-label="Clear">×</button></span></th>`
+      : `<th class="lsym"><button type="button" class="lsqb" title="Search this list by symbol or name">Symbol ${SRCH}</button></th>`;
+    const head = `<tr>${symHd}${cols.map((k) => { const c = LCOL[k]; return hd(k, c.t === "v" ? `AVOL <span class="u">${esc(d.valueUnit)}</span>` : c.l, "c-" + c.t, !!c.f); }).join("")}${extra.map((x) => hd(x.key, x.label, "c-x")).join("")}</tr>`;
     const cell = (s, k) => {
       const c = LCOL[k];
       if (k === "n") return `<td class="c-s ln" title="${esc(s.n)}">${esc(shortName(s.n))}</td>`;
@@ -3069,7 +3090,22 @@
     const open = (sym) => { const s = m.all.find((x) => x.s === sym); if (s) openChart(m.d, s, m.all); };   // ‹ › walk the whole list
     const tb = $("lt");
     if (tb) {
+      const sqFocus = () => { const i = $("lsqIn"); if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } };
+      const sqSet = (v, open) => { S.lsq[m.pk] = v; S.lsqOpen = open ? m.pk : null; lPgSet(m.pk, 0); rerender(); if (open) sqFocus(); };
+      const sqIn = $("lsqIn");
+      if (sqIn) {
+        sqIn.addEventListener("input", () => sqSet(sqIn.value, true));
+        sqIn.addEventListener("keydown", (e) => {
+          e.stopPropagation();   // typing must not page the list or fire other keys
+          if (e.key === "Escape") { e.preventDefault(); sqSet("", false); }
+          else if (e.key === "Enter") { e.preventDefault(); if (m.all.length) open(m.all[0].s); }   // Enter opens the first match
+        });
+        sqIn.addEventListener("blur", () => setTimeout(() => { if (S.lsqOpen === m.pk && !(S.lsq[m.pk] || "").trim() && document.activeElement !== $("lsqIn")) { S.lsqOpen = null; rerender(); } }, 150));
+      }
       tb.querySelector("thead").addEventListener("click", (e) => {
+        if (e.target.closest(".lsqb")) { e.stopPropagation(); sqSet(S.lsq[m.pk] || "", true); return; }
+        if (e.target.closest(".lsqx")) { e.stopPropagation(); sqSet("", false); return; }
+        if (e.target.closest(".lsqth")) return;
         const fb = e.target.closest("button[data-f]");
         if (fb) { e.stopPropagation(); lFilterPop(fb, m, fb.dataset.f, null, rerender); return; }
         const t = e.target.closest("th[data-k]"); if (!t) return;
@@ -3895,7 +3931,8 @@
     }
     if (S.chartStock !== s) return;
     S.chartDesc = (rawCache && rawCache.sym === s.s && rawCache.k.d) || "";
-    { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = S.chartDesc || "No description for this company yet. It arrives with a later update."; }
+    if (!(s.th && s.th.length) && !s.sec && rawCache && (rawCache.k.th || rawCache.k.sec)) { const cd0 = curData(); labelsFill(cd0, s); paintRs(); mtagsPaint(cd0, s); }
+    { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = descClean(S.chartDesc, s) || NODESC; }
     const d = curData();
     const rp = rpOn();
     const lim = rp ? S.rp.day : S.rp.off ? null : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
@@ -4002,10 +4039,7 @@
     themeRsLine(d, s);
     $("peerBtn").addEventListener("click", (e) => { e.stopPropagation(); togglePeers(); });
     renderPeers(d, s);
-    const ts = stockThemes(d, s);
-    $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
-      ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Primary: main business" : "Secondary: a real segment"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
-      : `<span class="none">No theme tags for this stock yet${s.ind ? `. Industry: ${esc(s.ind)}` : ""}</span>`);
+    mtagsPaint(d, s);
     const rel = related(d, s);
     S.relList = rel.map((r) => r.o);
     $("mrel").innerHTML = `<span class="lab">Related</span>` + (rel.length
@@ -4042,13 +4076,50 @@
     $("nextBtn").innerHTML = S.showNext ? `<span class="dk3">Hide what happened next</span><span class="ph3">Hide after</span>` : `<span class="dk3">Show what happened next</span><span class="ph3">Show after ▸</span>`;
     drawChart(S.market, s);
   }
+  function mtagsPaint(d, s) {
+    labelsFill(d, s);
+    const ts = stockThemes(d, s);
+    $("mtags").innerHTML = `<span class="lab">Themes</span>` + (ts.length
+      ? ts.map((x) => `<button class="${x.core ? "core" : ""}" data-t="${esc(x.t.id)}" title="${x.core ? "Primary: main business" : "Secondary: a real segment"} · ${esc(x.t.group)}">${esc(x.t.name)}</button>`).join("")
+      : `<span class="none">No theme tags for this stock yet${s.ind ? `. Industry: ${esc(s.ind)}` : ""}</span>`);
+  }
   // what the company does, one line from its profile (his ask, 5 Dec 2026): tap the full name on the chart
+  // Twelve Data's line, made plain (his ask, 9 Dec 2026): no share-class boilerplate, no head-office or founding
+  // details, and the company's own name becomes "it", so the line is only what the business does
+  function descClean(text, s) {
+    let t = " " + String(text || "").replace(/\s+/g, " ").trim() + " ";
+    if (!t.trim()) return "";
+    const esc2 = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const SUF = /[,\s]+(Class [A-Z]\b.*|Common Stock.*|Ordinary Shares?.*|American Depositary.*|Inc\.?|Incorporated|Corp\.?|Corporation|Co\.?|Company|Ltd\.?|Limited|PLC|Plc|N\.?V\.?|S\.?A\.?|AG|SE|L\.?P\.?|LLC|Holdings?|Group)$/i;
+    const names = new Set();
+    let n = String((s && s.n) || "").trim();
+    for (let i = 0; i < 6 && n; i++) { names.add(n); const m = n.replace(SUF, "").trim(); if (m === n) break; n = m; }
+    // "X Class A Common Stock represents equity in X Corporation, a Palo Alto-based ad tech company." -> "It is an ad tech company."
+    t = t.replace(/^\s*.*?\brepresents? (?:an? )?(?:equity|ownership|interest|shares?)(?: (?:interest|stake))? in [^,]+?(?:,\s*(?:an?|the)\s+(.+?))?\.(?=\s|$)/i,
+      (all, rest) => rest ? ` It is a ${rest}.` : " ");
+    if (/\brepresents? (?:an? )?(?:equity|ownership|interest|shares?)\b/i.test(t)) return "";   // nothing but the share-class line
+    const nm = [...names].filter((x) => x.length > 2).sort((a, b) => b.length - a.length).map(esc2);
+    if (nm.length) {
+      const re = new RegExp(`(^|[.!?]\\s+|\\s)(?:the company|${nm.join("|")})(?:,?\\s+(?:Inc|Ltd|Limited|Corp|Corporation|Co|Company)\\b\\.?)?(['’]s)?(?=[\\s,.;:])`, "gi");
+      t = t.replace(re, (all, pre, pos) => { const start = !pre.trim() ? /^\s*$/.test(t.slice(0, t.indexOf(all))) : true;
+        const w = pos ? "its" : "it"; return pre + (start ? w[0].toUpperCase() + w.slice(1) : w); });
+    }
+    t = t.replace(/\bThe company(['’]s)?\b/g, (a, p) => p ? "Its" : "It");
+    t = t.replace(/\s*(?:,\s*)?(?:which is |that is )?(?:headquartered|based|located) in [A-Z][\w.'’-]*(?:[ ,]+[A-Z][\w.'’-]*)*(?=[,.;]|\s(?:and|is|it|its)\b)/g, "");
+    t = t.replace(/(?:Founded|Established|Incorporated) in \d{4}(?:\s+and\s+(?:headquartered|based) in [^,]+)?,\s*/g, "");
+    t = t.replace(/\b(an?)\s+(?:[A-Z][\w.'’]*,?\s+)*[A-Z][\w.'’]*-based\s+/g, "a ");
+    t = t.replace(/\b(a|an)\s+([a-z])/gi, (a, art, c) => (/[aeiou]/i.test(c) ? (art[0] === "A" ? "An" : "an") : (art[0] === "A" ? "A" : "a")) + " " + c);
+    t = t.replace(/\s+([,.;])/g, "$1").replace(/,\s*,/g, ",").replace(/\s+/g, " ").trim();
+    return t ? t[0].toUpperCase() + t.slice(1) : "";
+  }
+  const NODESC = "No usable description for this company yet.";
   function descClose() { document.querySelectorAll(".descpop").forEach((x) => x.remove()); }
   function descOpen(el, s) {
     const had = document.querySelector(".descpop"); descClose(); if (had) return;
     const box = document.createElement("div"); box.className = "descpop";
-    const txt = S.chartDesc == null ? "Loading…" : S.chartDesc || "No description for this company yet. It arrives with a later update.";
-    box.innerHTML = `<div class="dh">${esc(s.n || s.s)}</div><div class="dt">${esc(txt)}</div>${s.ind ? `<div class="df">${esc([s.sec, s.ind].filter(Boolean).join(" · "))}</div>` : ""}`;
+    const txt = S.chartDesc == null ? "Loading…" : descClean(S.chartDesc, s) || NODESC;
+    const ts = stockThemes(curData(), s).map((x) => x.t.name);
+    box.innerHTML = `<div class="dh">${esc(s.n || s.s)}</div><div class="dt">${esc(txt)}</div>${s.ind ? `<div class="df">${esc([s.sec, s.ind].filter(Boolean).join(" · "))}</div>` : ""}<div class="dth">${ts.length ? `Themes: ${esc(ts.join(", "))}` : "No theme tags yet"}</div>`;
     document.body.append(box);
     const r = el.getBoundingClientRect(), w = Math.min(420, innerWidth - 24);
     box.style.width = w + "px";
@@ -4258,13 +4329,28 @@
     if (!c) { c = { th: new Map(themeGroups(d).groups.map((g) => [g.key, g])), ind: new Map(groupsFor(d, "industries").groups.map((g) => [g.key, g])) }; groupCache.set(d, c); }
     return c;
   }
+  // a chart opened from Theme Study, Live Themes, Past Breakouts or Ignitions can carry only the symbol: take its
+  // theme, sector and industry from today's list, or from its chart file (k.th / k.sec / k.ind) once that loads
+  function labelsFill(d, s) {
+    if (!s || (s.th && s.th.length) || s.sec) return;
+    const t = (S.data[S.market] || {}).stocks, o = t && t.find((x) => x.s === s.s);
+    if (o && o !== s) { if (o.th && !s.th) s.th = o.th; if (o.sec) { s.sec = o.sec; s.ind = o.ind; } return; }
+    const k = rawCache && rawCache.sym === s.s && rawCache.k;
+    if (k && (k.th || k.sec)) {
+      if (Array.isArray(k.th) && d.themes) { const ix = new Map(d.themes.map((x, i) => [x.id, i])); const th = k.th.map(([id, lv]) => [ix.get(id), lv]).filter((x) => x[0] != null); if (th.length) s.th = th; }
+      if (k.sec) { s.sec = k.sec; s.ind = k.ind || ""; }
+    }
+  }
   function themeRsLine(d, s) {
     const el = $("mth"); if (!el) return;
     const gi = groupIndex(d);
-    const opts = stockThemes(d, s).map((x) => ({ id: "t:" + x.t.id, name: x.t.name, g: gi.th.get(x.t.id) })).filter((o) => o.g);
-    if (!opts.length && s.sec && s.ind) { const g = gi.ind.get(s.sec + " | " + s.ind); if (g) opts.push({ id: "i:" + g.key, name: s.ind, g, ind: true }); }
-    if (!opts.length) { el.innerHTML = ""; el.hidden = true; return; }
+    labelsFill(d, s);
+    // every tagged theme is named, even one too small for its own RS (his ask, 9 Dec 2026: themes on every chart);
+    // no theme tag: the industry stands in; neither: say so rather than leave the line out
+    const opts = stockThemes(d, s).map((x) => ({ id: "t:" + x.t.id, name: x.t.name, g: gi.th.get(x.t.id) || {} }));
+    if (!opts.length && s.ind) { const g = s.sec && gi.ind.get(s.sec + " | " + s.ind); opts.push({ id: "i:" + (s.sec + " | " + s.ind), name: s.ind, g: g || {}, ind: true }); }
     el.hidden = false;
+    if (!opts.length) { el.innerHTML = `<span class="ml">Theme</span><span class="mthnone">Not tagged yet</span>`; return; }
     const cur = opts.find((o) => o.id === S.chartTheme) || opts[0];
     el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : innerWidth < 700 ? "Theme" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
       opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? `Open the ${esc(o.name)} ${o.ind ? "industry" : "theme"} page` : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
