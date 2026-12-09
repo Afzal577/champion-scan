@@ -4084,33 +4084,60 @@
       : `<span class="none">No theme tags for this stock yet${s.ind ? `. Industry: ${esc(s.ind)}` : ""}</span>`);
   }
   // what the company does, one line from its profile (his ask, 5 Dec 2026): tap the full name on the chart
-  // Twelve Data's line, made plain (his ask, 9 Dec 2026): no share-class boilerplate, no head-office or founding
-  // details, and the company's own name becomes "it", so the line is only what the business does
+  // Twelve Data's line, made plain (his ask, 9 Dec 2026): what the business does in one or two lines, with no
+  // share-class wording, no head office or founding year, no puffery, and "it" in place of the company's name.
+  // Tested on real Twelve Data text (FIRY, APP, HOOD, PLTR, OKLO, RDDT, TEM, CRWV, BE, HIMS, BSE, RELIANCE …).
   function descClean(text, s) {
-    let t = " " + String(text || "").replace(/\s+/g, " ").trim() + " ";
-    if (!t.trim()) return "";
-    const esc2 = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const SUF = /[,\s]+(Class [A-Z]\b.*|Common Stock.*|Ordinary Shares?.*|American Depositary.*|Inc\.?|Incorporated|Corp\.?|Corporation|Co\.?|Company|Ltd\.?|Limited|PLC|Plc|N\.?V\.?|S\.?A\.?|AG|SE|L\.?P\.?|LLC|Holdings?|Group)$/i;
+    let t = String(text || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const SUFW = "(?:Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|Plc|N\\.V|S\\.A|AG|SE|L\\.P|LLC|Holdings?|Group|Class [A-Z]|Common Stock|Ordinary Shares?)\\.?";
+    // the company's names: full, then without share class and legal words, one step at a time
     const names = new Set();
     let n = String((s && s.n) || "").trim();
-    for (let i = 0; i < 6 && n; i++) { names.add(n); const m = n.replace(SUF, "").trim(); if (m === n) break; n = m; }
-    // "X Class A Common Stock represents equity in X Corporation, a Palo Alto-based ad tech company." -> "It is an ad tech company."
-    t = t.replace(/^\s*.*?\brepresents? (?:an? )?(?:equity|ownership|interest|shares?)(?: (?:interest|stake))? in [^,]+?(?:,\s*(?:an?|the)\s+(.+?))?\.(?=\s|$)/i,
-      (all, rest) => rest ? ` It is a ${rest}.` : " ");
-    if (/\brepresents? (?:an? )?(?:equity|ownership|interest|shares?)\b/i.test(t)) return "";   // nothing but the share-class line
-    const nm = [...names].filter((x) => x.length > 2).sort((a, b) => b.length - a.length).map(esc2);
-    if (nm.length) {
-      const re = new RegExp(`(^|[.!?]\\s+|\\s)(?:the company|${nm.join("|")})(?:,?\\s+(?:Inc|Ltd|Limited|Corp|Corporation|Co|Company)\\b\\.?)?(['’]s)?(?=[\\s,.;:])`, "gi");
-      t = t.replace(re, (all, pre, pos) => { const start = !pre.trim() ? /^\s*$/.test(t.slice(0, t.indexOf(all))) : true;
-        const w = pos ? "its" : "it"; return pre + (start ? w[0].toUpperCase() + w.slice(1) : w); });
+    for (let i = 0; i < 8 && n; i++) {
+      names.add(n);
+      const m = n.replace(new RegExp(`[,\\s]+${SUFW}$`, "i"), "").trim();
+      if (m === n || m.length < 2) break; n = m;
     }
-    t = t.replace(/\bThe company(['’]s)?\b/g, (a, p) => p ? "Its" : "It");
-    t = t.replace(/\s*(?:,\s*)?(?:which is |that is )?(?:headquartered|based|located) in [A-Z][\w.'’-]*(?:[ ,]+[A-Z][\w.'’-]*)*(?=[,.;]|\s(?:and|is|it|its)\b)/g, "");
-    t = t.replace(/(?:Founded|Established|Incorporated) in \d{4}(?:\s+and\s+(?:headquartered|based) in [^,]+)?,\s*/g, "");
+    const nm = [...names].sort((a, b) => b.length - a.length).map(rx).join("|");
+    const NAME = nm ? `(?:${nm})(?:[,\\s]+${SUFW})*` : null;
+    // 1. share-class lines: "X Class A Common Stock represents (the publicly traded) equity / ownership (interest) in|of ..."
+    const bp = t.match(/^.*?\brepresents?\s+(?:the\s+|an?\s+)?(?:publicly[\s-]+traded\s+)?(?:equity|ownership|common\s+stock|shares?|stock)(?:\s+(?:interest|stake))?\s+(?:in|of)\s+/i);
+    if (bp) {
+      let r = t.slice(bp[0].length);
+      if (/^(?:an?|the)\s/i.test(r)) t = "It is " + r;                          // "... equity in a digital health company that ..."
+      else {
+        const c = r.match(/,\s*(?:which\s+is\s+)?(an?|the)\s+/i);               // "... equity in Firy Inc., a company focused on ..."
+        t = c ? "It is " + c[1].toLowerCase() + " " + r.slice(c.index + c[0].length) : "";
+      }
+      if (!t) return "";
+    }
+    // 2. the name -> "it" / "its" ("It" at the start of a sentence)
+    if (NAME) {
+      t = t.replace(new RegExp(`\\b${NAME}(['’]s)?(?=[\\s,.;:]|$)`, "g"), (all, pos, off, str) => {
+        const before = str.slice(0, off).trimEnd(), start = !before || /[.!?]$/.test(before);
+        const w = pos ? "its" : "it"; return start ? w[0].toUpperCase() + w.slice(1) : w;
+      });
+    }
+    // the short brand later in the text ("Robinhood’s offerings", "Palantir serves", "Dixon Technologies plays"):
+    // only as a sentence subject or possessive, so product names that share the word are left alone
+    const words = [...names].pop().split(/\s+/);
+    const brands = [words.slice(0, 2).join(" "), words[0]].filter((b, i, a) => b && b.length >= 4 && a.indexOf(b) === i && !/^(?:The|First|New|American|National|United|General|Global|International)$/.test(b));
+    for (const b of brands) t = t.replace(new RegExp(`(^|[.!?]\\s+)${rx(b)}(?:(['’]s)|(?=\\s+[a-z]))`, "g"), (all, pre, pos) => pre + (pos ? "Its" : "It"));
+    t = t.replace(/(^|[.!?]\s+)The company(['’]s)?\b/g, (a, p, pos) => p + (pos ? "Its" : "It"));
+    // 3. no head office, founding year, "also known as" or puffery
+    t = t.replace(/,\s*also known as [^,]+,/g, "");
+    t = t.replace(/(?:^|(?<=[.!?]\s))(?:Founded|Established|Incorporated) in \d{4}(?:\s+and\s+(?:headquartered|based) in [^,]+)?,\s*/g, "");
+    t = t.replace(/\s*,?\s*(?:which is |that is )?(?:headquartered|based|located) in [A-Z][\w.'’-]*(?:,?\s+[A-Z][\w.'’-]*)*(?=\s*[,.;]|\s+(?:and|that|which|with)\b)/g, "");
     t = t.replace(/\b(an?)\s+(?:[A-Z][\w.'’]*,?\s+)*[A-Z][\w.'’]*-based\s+/g, "a ");
-    t = t.replace(/\b(a|an)\s+([a-z])/gi, (a, art, c) => (/[aeiou]/i.test(c) ? (art[0] === "A" ? "An" : "an") : (art[0] === "A" ? "A" : "a")) + " " + c);
-    t = t.replace(/\s+([,.;])/g, "$1").replace(/,\s*,/g, ",").replace(/\s+/g, " ").trim();
-    return t ? t[0].toUpperCase() + t.slice(1) : "";
+    t = t.replace(/\b(prominent|leading|pioneering|premier|renowned|well-known|notable|key)\s+/gi, "");
+    // 4. tidy: a / an, stray commas, capital first letter
+    t = t.replace(/\b(a|an)\s+([A-Za-z])/g, (a, art, c) => (art[0] === "A" ? "A" : "a") + (/[aeiouAEIOU]/.test(c) ? "n" : "") + " " + c);
+    t = t.replace(/\s+([,.;])/g, "$1").replace(/,\s*,/g, ",").replace(/,\s*\./g, ".").replace(/\s+/g, " ").trim();
+    t = t.replace(/(^|[.!?]\s+)it(s?)\b/g, (a, p, x) => p + "It" + x);   // a sentence that now starts with "it"
+    if (!t || /\brepresents?\s+(?:the\s+)?(?:equity|ownership)/i.test(t)) return "";
+    return t[0].toUpperCase() + t.slice(1);
   }
   const NODESC = "No usable description for this company yet.";
   function descClose() { document.querySelectorAll(".descpop").forEach((x) => x.remove()); }
