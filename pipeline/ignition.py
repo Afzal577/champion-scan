@@ -344,6 +344,79 @@ def search(market, g, G, floor, log, down=False):
     return events
 
 
+def _base_arr(g, floor, down=False):
+    """The typical liquid stock's best (worst) close within 120 days, for every day."""
+    liq = g.TV20 >= floor
+    ext = _prior_max((-g.C if down else g.C)[::-1], 120)[::-1]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        allx = np.where(liq, (-ext if down else ext) / g.C - 1, np.nan)
+    return np.array([np.nanmedian(r) if np.isfinite(r).any() else np.nan for r in allx])
+
+
+def _measure(g, t, js, big, base, down=False):
+    """One event's figures from its day and its stocks (pass B's own measures)."""
+    ext120 = [_best(g, j, t, down=down) for j in js]
+    ok = [x for x in ext120 if x is not None and np.isfinite(x)]
+    lvl = -0.3 if down else 0.5
+    with np.errstate(invalid="ignore"):
+        kp = int(np.sum(np.nanmax(np.where(big[max(0, t - 4):t + 1, js], g.VR[max(0, t - 4):t + 1, js], 0), 0) >= P["power_vr"]))
+    med = lambda xs: float(np.nanmedian(xs)) if np.isfinite(xs).any() else None
+    return dict(t=t, syms=[g.syms[j] for j in js], base=float(base[t]),
+                b120=float(np.median(ok)) if ok else None, each=dict(zip([g.syms[j] for j in js], ext120)),
+                big50=sum(1 for x in ok if (x <= lvl if down else x >= lvl)), kp=kp,
+                off=med(np.array([g.off[t, j] for j in js], float)), prior=med(np.array([g.r126[t, j] for j in js], float)),
+                f60=med(np.array([np.nan if _fwd(g, j, t, 60) is None else _fwd(g, j, t, 60) for j in js], float)))
+
+
+def apply_fixes(g, G, D, B, fixes, floor, log, market):
+    """His corrections from his review notes (9 Dec 2026): a different day, stocks added or dropped, a second date, or
+    the event replaced. Each fix names the event as listed ("g" group, "d" day); it is matched to the same group's
+    event nearest that day (within 14 days). "nd" new day, "set" exact stocks, "add" / "drop", "also" extra events,
+    "replace" a list of {g, d, st} that take its place. Corrected events carry the listed key so his mark stays."""
+    if not fixes:
+        return B
+    big = big_days(g, floor, False)
+    liq = g.TV20 >= floor
+    base = _base_arr(g, floor, False)
+    Dn = np.array(D, dtype="datetime64[D]")
+    def day_ix(d):
+        t = int(np.searchsorted(Dn, np.datetime64(d)))
+        return t if t < g.n else None
+    def make(name, d, syms, k0):
+        t = day_ix(d)
+        js = [g.col[x] for x in syms if x in g.col and t is not None and np.isfinite(g.C[t, g.col[x]])]
+        if t is None or not js:
+            return None
+        e = _measure(g, t, js, big, base)
+        cols = G.get(name)
+        e.update(name=name, n=int(np.sum(liq[t, cols])) if cols else len(js), z=None, his=1, k0=k0)
+        return e
+    done = 0
+    for f in fixes:
+        d0 = np.datetime64(f["d"])
+        near = [e for e in B if e["name"] == f["g"] and abs(int((Dn[e["t"]] - d0).astype(int))) <= 14]
+        m = min(near, key=lambda e: abs(int((Dn[e["t"]] - d0).astype(int)))) if near else None
+        k0 = [f["g"], f["d"]]
+        new = []
+        if f.get("replace"):
+            new = [make(r["g"], r["d"], r["st"], [r["g"], r["d"]] if f.get("fresh") else k0) for r in f["replace"]]
+            for e in new:
+                if e and f.get("fresh"):
+                    e["hk"] = 1
+        else:
+            syms = list(f.get("set") or (m["syms"] if m else []))
+            syms = [x for x in syms if x not in set(f.get("drop", []))] + [x for x in f.get("add", []) if x not in syms]
+            new = [make(f["g"], f.get("nd") or (D[m["t"]] if m else f["d"]), syms, k0)]
+            new += [make(r.get("g", f["g"]), r["d"], r["st"], k0) for r in f.get("also", [])]
+        new = [e for e in new if e]
+        if m is not None and new:
+            B.remove(m)
+        B.extend(new)
+        done += 1 if new else 0
+    log(f"Ignitions {market}: {done} of {len(fixes)} of his corrections applied")
+    return B
+
+
 def search_b(market, g, G, floor, log, down=False):
     """Pass B (8 Dec 2026), built differently from pass A to check it: a group's equal-weight move against the
     market's median stock, as a z-score on the group's own last 250 days; an event is a day or a 3-day stretch at
@@ -579,7 +652,7 @@ def _ext_day(g, j, t, k=120, down=False):
     return t + 1 + int(np.nanargmin(seg) if down else np.nanargmax(seg))
 
 
-def for_app(market, prices, rows, themes, divisor, min_value, min_price, log, longd=None, with_old_daily=None, recent=120):
+def for_app(market, prices, rows, themes, divisor, min_value, min_price, log, longd=None, with_old_daily=None, recent=120, fixes=None):
     """Theme Ignitions tab (his ask, 8 Dec 2026: "I want to see the charts of the examples"): pass B's strong events,
     his own examples (pass A where pass B misses one) and every event of the last `recent` trading days, for
     gainers and for Big Losers clusters. Each fired stock carries its best (worst) close within 120 days and its day."""
@@ -608,10 +681,14 @@ def for_app(market, prices, rows, themes, divisor, min_value, min_price, log, lo
                             B.append(e); hits.append(e)
                 for e in hits:
                     ex[id(e)] = name
+            try:
+                B = apply_fixes(g, G, D, B, fixes, min_value, log, market)
+            except Exception as err:   # never lose the tab over a bad correction
+                log(f"Ignitions {market}: his corrections skipped ({type(err).__name__}: {err})")
         pct_ = lambda x: None if x is None or not np.isfinite(x) else int(round(float(x) * 100))
         for e in sorted(B, key=lambda e: e["t"]):
             st = strong(e)
-            if not (st or id(e) in ex or e["t"] >= g.n - recent):
+            if not (st or id(e) in ex or e["t"] >= g.n - recent or e.get("his")):
                 continue
             t = e["t"]
             stocks = []
@@ -626,7 +703,7 @@ def for_app(market, prices, rows, themes, divisor, min_value, min_price, log, lo
                 kp=int(e["kp"]), off=pct_(e["off"]), pr=pct_(e["prior"]), f60=pct_(e["f60"]) if judged(e) else None,
                 b=pct_(e["b120"]) if judged(e) else None, base=pct_(e["base"]) if judged(e) else None,
                 st=stocks, s=1 if st else 0, j=1 if judged(e) else 0, ex=ex.get(id(e)), pa=1 if e.get("passa") else 0,
-                r=1 if t >= g.n - recent else 0))
+                r=1 if t >= g.n - recent else 0, **({"hf": 1, "kg": e["k0"][0], "kd": e["k0"][1], "hk": e.get("hk", 0)} if e.get("his") else {})))
     log(f"Ignitions tab {market}: {len(out['up'])} ignitions ({sum(x['s'] for x in out['up'])} strong,"
         f" {sum(1 for x in out['up'] if x['ex'])} of your examples), {len(out['down'])} losers clusters"
         f" ({sum(x['s'] for x in out['down'])} strong); last {recent} days: {sum(1 for x in out['up'] if x['d'] >= D[g.n - recent])} / "

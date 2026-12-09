@@ -1704,8 +1704,10 @@ def main():
     ign_out = None
     try:   # Theme Ignitions tab (pipeline/ignition.py; his ask, 8 Dec 2026): strong events, his examples, the last 120 days
         import ignition
+        fx_path = os.path.join(ROOT, "data", f"ign_fix_{args.market}.sealed.json")
+        fixes = (unseal(fx_path, ensure_theme_key()) or []) if os.path.exists(fx_path) else []   # his review corrections
         ign_out = ignition.for_app(args.market, prices, rows + extra, themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
-                                   longd=longd, with_old_daily=with_old_daily)
+                                   longd=longd, with_old_daily=with_old_daily, fixes=fixes)
         names = {}
         for s_ in sorted(ign_out.pop("syms")):   # names and exchanges for the chart and the copy
             st = stocks.get(s_) or {}

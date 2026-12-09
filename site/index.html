@@ -2134,7 +2134,33 @@
   // (encrypted with the page password), never in the public data. "Copy for Claude" gives him the text to paste.
   S.igRv = store.get("mp.igRv") || "keep";
   S.igNote = null;
-  const rvKey = (dir, e) => `${S.market}|${dir}|${e.g}|${e.d}`;
+  // a mark follows its event when the method moves it a few days (his ask, 9 Dec 2026): an event takes the mark
+  // saved under its group and day; failing that, the same group's mark nearest its day within 14 days that no other
+  // event holds. His corrected events (hf) keep the key of the event as he marked it (kg / kd).
+  const rvBase = (dir, e) => `${S.market}|${dir}|${e.hf ? e.kg : e.g}|${e.hf ? e.kd : e.d}`;
+  let RVMAP = new WeakMap(), RVORPH = [];
+  function rvBuild(live) {
+    const I = live.ignitions, rv = rvAll(), used = new Set(), todo = [];
+    RVMAP = new WeakMap();
+    for (const [dir, list] of [["u", I.up || []], ["d", I.down || []]]) for (const e of list) {
+      const k = rvBase(dir, e);
+      if (rv[k]) { RVMAP.set(e, k); used.add(k); } else todo.push([dir, e, k]);
+    }
+    const dnum = (x) => Date.parse(x) / 864e5;
+    for (const [dir, e, k] of todo) {
+      const pre = `${S.market}|${dir}|${e.hf ? e.kg : e.g}|`, d0 = dnum(e.hf ? e.kd : e.d);
+      let best = null, gap = 15;
+      for (const key of Object.keys(rv)) {
+        if (!key.startsWith(pre) || used.has(key)) continue;
+        const dd = Math.abs(dnum(key.slice(pre.length)) - d0);
+        if (dd < gap) { gap = dd; best = key; }
+      }
+      if (best) used.add(best);
+      RVMAP.set(e, best || k);
+    }
+    RVORPH = Object.keys(rv).filter((k) => k.startsWith(S.market + "|") && !used.has(k) && (rv[k].m || rv[k].c));
+  }
+  const rvKey = (dir, e) => RVMAP.get(e) || rvBase(dir, e);
   const rvAll = () => xsGet().rv || {};
   function rvSet(k, patch) {
     const x = xsGet(); x.rv = x.rv || {};
@@ -2144,18 +2170,21 @@
   }
   const RV_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>`;
   function rvText(live) {
+    rvBuild(live);
     const I = live.ignitions, rv = rvAll(), out = { 1: [], [-1]: [], 0: [] };
     const p = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
     for (const [dir, list] of [["u", I.up || []], ["d", I.down || []]]) for (const e of list) {
-      const r = rv[rvKey(dir, e)]; if (!r || (!r.m && !r.c)) continue;
+      const r = rv[rvKey(dir, e)] || (e.hk ? { m: 1 } : null); if (!r || (!r.m && !r.c)) continue;
       const word = dir === "d" ? "worst" : "best";
       out[r.m || 0].push(`- ${e.d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${e.g}${e.s ? " · Strong" : ""}${e.ex ? ` · your example (${e.ex})` : ""}`
         + ` · ${e.st.length} stocks (${e.st.slice(0, 8).map(([x]) => x).join(", ")}${e.st.length > 8 ? ", …" : ""})`
         + ` · ${word} 120d ${p(e.b)} vs typical ${p(e.base)}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`);
     }
     const sec = (t, a) => a.length ? `${t} (${a.length})\n${a.join("\n")}\n` : "";
-    const n = out[1].length + out[-1].length + out[0].length;
-    return n ? `Theme Ignitions review · ${live.label || S.market} · ${new Date().toISOString().slice(0, 10)}\n\n${sec("KEEP", out[1])}\n${sec("DISCARD", out[-1])}\n${sec("NOTES ONLY", out[0])}`.replace(/\n{3,}/g, "\n\n").trim() : "";
+    const orph = RVORPH.map((k) => { const [, dir, g, d] = k.split("|"), r = rv[k];
+      return `- ${d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${g} · ${r.m === 1 ? "kept" : r.m === -1 ? "discarded" : "note"}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`; });
+    const n = out[1].length + out[-1].length + out[0].length + orph.length;
+    return n ? `Theme Ignitions review · ${live.label || S.market} · ${new Date().toISOString().slice(0, 10)}\n\n${sec("KEEP", out[1])}\n${sec("DISCARD", out[-1])}\n${sec("NOTES ONLY", out[0])}\n${sec("MARKED, BUT THE EVENT IS NO LONGER LISTED", orph)}`.replace(/\n{3,}/g, "\n\n").trim() : "";
   }
   function renderIgnitions(d) {
     const live = S.data[S.market] || d, I = live.ignitions;
@@ -2168,7 +2197,8 @@
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d), edge: (a, b) => edge(b) - edge(a), z: (a, b) => (b.z ?? 0) - (a.z ?? 0) };
     let rows = all.filter((e) => (SETS[S.igSet] || SETS.strong)(e) && (!q || e.g.toLowerCase().includes(q) || (e.ex || "").toLowerCase().includes(q)
       || e.st.some(([s]) => s.toLowerCase().startsWith(q) || ((I.names[s] || [])[0] || "").toLowerCase().includes(q))));
-    const dk = down ? "d" : "u", rv = rvAll(), rvOf = (e) => rv[rvKey(dk, e)] || {};
+    rvBuild(live);
+    const dk = down ? "d" : "u", rv = rvAll(), rvOf = (e) => rv[rvKey(dk, e)] || (e.hk ? { m: 1 } : {});
     const nRv = { todo: rows.filter((e) => !rvOf(e).m).length, ok: rows.filter((e) => rvOf(e).m === 1).length, no: rows.filter((e) => rvOf(e).m === -1).length };
     const RVS = { keep: (e) => rvOf(e).m !== -1, todo: (e) => !rvOf(e).m, ok: (e) => rvOf(e).m === 1, no: (e) => rvOf(e).m === -1, all: () => true };
     rows = rows.filter(RVS[S.igRv] || RVS.keep);
@@ -2188,8 +2218,9 @@
           { _bo: { a: dayNum(e.a), b: dayNum(e.d), c: c ? dayNum(c) : null, lc: v == null ? "" : `${word} close ${p(v)}`, kind: down ? "los" : "ign" } }));
         return `<button type="button" class="igc" data-i="${objs.length - 1}" title="${esc(nm[0])}">${esc(s)} <b class="${cls(v)}">${p(v)}</b></button>`;
       }).join("");
-      const tags = (e.ex ? `<span class="igtag ex" title="Your example">${esc(e.ex)}</span>` : "") + (e.s ? `<span class="igtag">Strong</span>` : "") + (!e.j ? `<span class="igtag" title="Fewer than 60 trading days since">Recent</span>` : "");
-      body += `<tr data-r="${ri}" data-k="${esc(k)}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td class="igrv"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="Discard: not a good example">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></td><td>${esc(monYr(e.d))}</td>
+      const tags = (e.ex ? `<span class="igtag ex" title="Your example">${esc(e.ex)}</span>` : "") + (e.s ? `<span class="igtag">Strong</span>` : "") + (!e.j ? `<span class="igtag" title="Fewer than 60 trading days since">Recent</span>` : "")
+        + (e.hf ? `<span class="igtag ex" title="Day or stocks set from your review note">Your correction</span>` : "");
+      body += `<tr data-r="${ri}" data-k="${esc(k)}" data-hk="${e.hk ? 1 : ""}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td class="igrv"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="Discard: not a good example">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></td><td>${esc(monYr(e.d))}</td>
         <td class="iggc"><div class="iggrp">${esc(e.g.replace(/^(Theme|Industry): /, ""))}${tags}</div><div class="igsub">${e.g.startsWith("Theme") ? "Theme" : "Industry"} · ${e.n} liquid · ${e.z != null ? `${e.z} sd` : "first method"}${e.kp ? ` · ${e.kp} on 4x volume` : ""}</div>${r.c ? `<div class="igcm" title="${esc(r.c)}">${esc(r.c.length > 90 ? r.c.slice(0, 88) + "…" : r.c)}</div>` : ""}</td>
         <td class="igst">${chips}</td>
         <td>${p(e.off == null ? null : -e.off)}</td><td class="lp ${cls(e.pr)}">${p(e.pr)}</td>
@@ -2257,7 +2288,7 @@
         if (rb) {
           const k = rb.closest("tr[data-k]").dataset.k, m = rb.dataset.m;
           if (m === "n") S.igNote = S.igNote === k ? null : k;
-          else { const cur = (rvAll()[k] || {}).m || 0; rvSet(k, { m: cur === Number(m) ? 0 : Number(m) }); }
+          else { const hk = rb.closest("tr[data-k]").dataset.hk === "1", cur = (rvAll()[k] || (hk ? { m: 1 } : {})).m || 0; rvSet(k, { m: cur === Number(m) ? 0 : Number(m) }); }
           const y = scrollY; renderIgnitions(d); scrollTo(0, y); return;
         }
         const chip = e.target.closest(".igc"), tr = e.target.closest("tr[data-r]");
