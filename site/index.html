@@ -1141,6 +1141,19 @@
   header.top::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); background: var(--hband); z-index: -1; pointer-events: none; }
   body.top2 header.top { border-bottom: 0 !important; }
   body.top2 header.top::before { border-bottom: 1px solid var(--hbandl); }
+  /* the top bar always spans the whole screen, whatever the page's own width, and never pushes the date and Dark
+     buttons off the right edge (his report, 9 Dec 2026: the As of box was unreachable on Sectors, Themes, Ignitions …) */
+  @media (min-width: 701px) {
+    body.top2 header.top { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); box-sizing: border-box; padding-left: 16px; padding-right: 24px; }
+    body.top2 header.top::before { left: 0; right: 0; }
+    body.top2 header.top > .logo, body.top2 header.top > #mktSeg, body.top2 header.top > .hsep, body.top2 header.top > .asof, body.top2 header.top > .themebtn { flex: 0 0 auto; }
+    body.top2 header.top > .tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    body.top2 header.top > .tabs::-webkit-scrollbar { display: none; }
+    body.top2 header.top > .gs { flex: 0 1 170px; min-width: 120px; margin-left: auto; }
+  }
+  /* short tab names (Stocks, Live, Study, Breakouts, Ignitions) below 1700 px so everything fits */
+  @media (min-width: 701px) and (max-width: 1700px) { body.top2 header.top .tabs .dk { display: none; } body.top2 header.top .tabs .ph { display: inline; } body.top2 header.top .themebtn .tbt { display: none; } }
+  @media (min-width: 701px) and (max-width: 1400px) { body.top2 header.top .asof > span { display: none; } body.top2 header.top .tabs { gap: 11px; } body.top2 header.top { gap: 10px; } body.top2 header.top > .gs { flex-basis: 150px; } }
   header.top .gs input, header.top .themebtn, header.top .iconbtn { background: var(--card); }
   body.top2 header.top .hsep { background: var(--hbandl); }
   body.top2 header.top #mktSeg { background: var(--card); border-color: var(--hbandl); }
