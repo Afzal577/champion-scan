@@ -13,3 +13,6 @@ tools/*raw*
 # his Setup marks and comments: sealed only
 data/feedback/marks_*.json
 !data/feedback/marks_*.sealed.json
+# hand-checked peer groups: sealed only (plain master is in his claude.ai project)
+data/peers_*.json
+!data/peers_*.sealed.json

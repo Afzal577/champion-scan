@@ -1367,7 +1367,7 @@ def load_written_desc(market):
         return {}
 
 
-def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None, themes=None, wdesc=None):
+def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None, themes=None, wdesc=None, peer_map=None):
     """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
     the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
     import shutil
@@ -1403,6 +1403,8 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
             payload["th"] = th
         if r.get("sec"):
             payload["sec"], payload["ind"] = r["sec"], r.get("ind") or ""
+        if (peer_map or {}).get(r["s"]):
+            payload["pe"] = peer_map[r["s"]]   # closest peers, closest first: [symbol, tier]
         for tf in ("w", "m"):
             bars, n_old = tf_series(p, (longd or {}).get(r["s"]), tf)
             if n_old:
@@ -1740,6 +1742,16 @@ def main():
     except Exception as e:  # never stop the update for this
         import traceback
         log(f"Theme phases skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
+    peer_map = {}
+    try:   # closest peers for the chart's Peers panel (pipeline/peers.py; his ask, 9 Dec 2026)
+        import peers
+        cur = peers.load_curated(os.path.join(ROOT, "data", f"peers_{args.market}.sealed.json"),
+                                 os.path.join(ROOT, "data", f"peers_{args.market}.json"), unseal, ensure_theme_key, log)
+        back = int(os.environ.get("PEERS_DAYS") or 0)   # 0 = today's Big Gainers only
+        peer_map = peers.build(args.market, rows, prices, themes, cur, log, review=peers.review_set(rows, snaps, hsyms, back))
+    except Exception as e:  # never stop the update for this
+        import traceback
+        log(f"Peers skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}: {e}")
     try:
         audit_groups(args.market, rows, prices, themes)
     except Exception as e:  # checks must never stop the update
@@ -1783,7 +1795,7 @@ def main():
     wdesc = load_written_desc(args.market)
     log(f"Company lines: {sum(1 for r in rows + extra if r['s'] in wdesc)} of {len(rows + extra)} stocks have a written line")
     write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd, wdesc=wdesc,
-                 descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")}, themes=themes)
+                 descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")}, themes=themes, peer_map=peer_map)
 
     labelled = sum(1 for r in rows if r["sec"])
     log(f"Wrote {out_path}: {len(rows)} stocks, {labelled} with sector labels, as of {latest}")

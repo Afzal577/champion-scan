@@ -79,6 +79,8 @@ jobs:
             echo "emerging=$emt" >> "$GITHUB_OUTPUT"
             lpr=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('long_per_run',''))")
             echo "lpr=$lpr" >> "$GITHUB_OUTPUT"
+            pdays=$(python3 -c "import json;print(int(json.load(open('.github/run-request.json')).get('peers_days',0)))")
+            echo "pdays=$pdays" >> "$GITHUB_OUTPUT"
             ign=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('ignition') else 0)")
             echo "ignition=$ign" >> "$GITHUB_OUTPUT"
             sty=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('study') else 0)")
@@ -105,6 +107,7 @@ jobs:
           STUDY_RUN: ${{ steps.pick.outputs.study || '0' }}
           IGNITION_RUN: ${{ steps.pick.outputs.ignition || '0' }}
           LONG_PER_RUN: ${{ steps.pick.outputs.lpr || '' }}
+          PEERS_DAYS: ${{ steps.pick.outputs.pdays || '0' }}   # Peers review lines: today's Big Gainers, or this many past days too
           STUDY_SHEET_CSV: ${{ secrets.STUDY_SHEET_CSV }}   # his Theme Study sheet (CSV link of the Themes tab)
         run: |
           set -e

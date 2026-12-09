@@ -552,8 +552,12 @@
   .pin .phd a { font-weight: 700; color: var(--ink); text-decoration: none; } .pin .phd a:hover { text-decoration: underline; }
   .pin .phd .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
   .pin .phd .c { font-size: 11px; color: var(--mute); margin-left: auto; }
-  .pin .prow, .pin .pcols { display: grid; grid-template-columns: minmax(0, 1fr) 52px repeat(var(--pk, 2), 38px); align-items: center; gap: 6px; padding: 3px 0; }
-  .pin.padr .prow, .pin.padr .pcols { grid-template-columns: minmax(0, 1fr) 52px 44px repeat(var(--pk, 2), 38px); }
+  .pin .prow, .pin .pcols { display: grid; grid-template-columns: 18px minmax(0, 1fr) repeat(var(--pk, 2), 38px); align-items: center; gap: 6px; padding: 3px 0; }
+  .pin.padr .prow, .pin.padr .pcols { grid-template-columns: 18px minmax(0, 1fr) 44px repeat(var(--pk, 2), 38px); }
+  .pin .pn { font-size: 10.5px; color: var(--mute); text-align: right; font-variant-numeric: tabular-nums; }
+  .pin .pnm { color: var(--mute); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pin .prow.pbase { border-bottom: 1px solid var(--line); }
+  .pin .phd a { margin-left: 4px; font-size: 11.5px; font-weight: 600; color: var(--blue-d); }
   .pin .pcols .phs { cursor: pointer; user-select: none; white-space: nowrap; } .pin .pcols .phs:hover { color: var(--blue-d); }
   .pin .pcols .phs.on { color: #A8530A; }
   .pin .pcols { font-size: 10.5px; color: var(--mute); font-weight: 700; text-align: right; padding-top: 6px; }
@@ -3986,6 +3990,9 @@
     if (S.chartStock !== s) return;
     S.chartDesc = (rawCache && rawCache.sym === s.s && rawCache.k.d) || "";
     S.chartDescW = (rawCache && rawCache.sym === s.s && rawCache.k.dw) || "";   // Claude's written line, shown as is
+    if (rawCache && rawCache.sym === s.s && (!S.peerBase || S.peerBase === s.s)) {   // closest peers from the chart file
+      S.peerPe = rawCache.k.pe ? { sym: s.s, pe: rawCache.k.pe } : null; S.peerKeep = true; renderPeers(curData(), s);
+    }
     if (!(s.th && s.th.length) && !s.sec && rawCache && (rawCache.k.th || rawCache.k.sec)) { const cd0 = curData(); labelsFill(cd0, s); paintRs(); mtagsPaint(cd0, s); }
     { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = S.chartDescW || descClean(S.chartDesc, s) || NODESC; }
     const d = curData();
@@ -4064,6 +4071,7 @@
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); S.peerNav = null; }
     else if (!opt.keepPos && S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);   // a peer keeps his place in the list
     S.chartStock = s;
+    if (!opt.keepPos) { S.peerLists = []; S.peerKeep = false; }   // a new stock from his list: its own closest peers
     seenAdd(s.s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
@@ -4079,7 +4087,7 @@
       <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="20-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
       <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
       <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
-      <span class="mact"><span class="mwl" id="mwl">${wlButton(s)}</span><button type="button" class="rpbtn mbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 2 8l5.5 4.5zM14 3.5 8.5 8l5.5 4.5z" fill="currentColor"/></svg><span class="rpl">Replay</span></button><button type="button" class="pbtn mbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Same theme and industry stocks (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg><span class="rpl">Peers</span></button></span>
+      <span class="mact"><span class="mwl" id="mwl">${wlButton(s)}</span><button type="button" class="rpbtn mbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 2 8l5.5 4.5zM14 3.5 8.5 8l5.5 4.5z" fill="currentColor"/></svg><span class="rpl">Replay</span></button><button type="button" class="pbtn mbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Closest peers, closest first (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg><span class="rpl">Peers</span></button></span>
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
@@ -4305,86 +4313,88 @@
   S.peerRs = (store.get("mp.peerRs") || "r3,r6").split(",").filter((k) => WIN.some(([x]) => x === k));
   if (!S.peerRs.length) S.peerRs = ["r3", "r6"];
   S.peerAdr = store.get("mp.peerAdr") === "1";
-  // sort by any column header, kept between stocks and visits (his ask, 6 Dec 2026)
-  try { S.peerSort = JSON.parse(store.get("mp.peerSort") || "null"); } catch (e) { S.peerSort = null; }
   S.peerAll = {}; S.peerLists = []; S.peerGks = []; S.peerNav = null;
   function peerCols() { return WIN.map(([x]) => x).filter((x) => S.peerRs.includes(x)); }
-  function peerCmp() {
-    const srt = peerSortKey();
-    return (a, b) => {
-      if (srt.k === "s") return srt.d * (a.s < b.s ? -1 : a.s > b.s ? 1 : 0);
-      const x = a[srt.k], y = b[srt.k];
-      if (x == null || y == null) return (x == null) - (y == null) || (a.s < b.s ? -1 : 1);
-      return srt.d * (x - y) || (a.s < b.s ? -1 : 1);
-    };
+  // One ordered list, closest peer first (his ask, 9 Dec 2026): no theme / industry sections. The order comes from the
+  // nightly run (chart file "pe": [symbol, tier]): hand-checked direct competitors, then the same main theme, then any
+  // shared theme or the same industry; inside each, closeness of daily moves and size. Until the chart file loads, or
+  // for a stock without one, a stand-in from themes and industry. A peer clicked in the panel keeps the list it came
+  // from (walk TCS's peers without the list changing); "Peers of …" switches to the open stock's own list.
+  S.peerBase = null; S.peerPe = null; S.peerSortT = null;
+  function peerFallback(d, s) {
+    const mine = new Map((s.th || []).map(([ti, lv]) => [ti, lv >= 2]));
+    const out = [];
+    for (const o of d.stocks) {
+      if (o.s === s.s) continue;
+      let t = 9;
+      for (const [ti, lv] of (o.th || [])) if (mine.has(ti)) t = Math.min(t, mine.get(ti) && lv >= 2 ? 2 : 3);
+      if (t > 3 && s.ind && o.sec === s.sec && o.ind === s.ind) t = 3;
+      if (t < 9) out.push([o, t]);
+    }
+    out.sort((a, b) => (a[1] - b[1]) || ((b[0].v ?? 0) - (a[0].v ?? 0)));
+    return out.slice(0, 25).map(([o]) => o);
   }
-  function peerSortKey() {
-    const ok = (k) => k === "s" || k === "v" || (k === "adr" && S.peerAdr) || S.peerRs.includes(k);
-    return S.peerSort && ok(S.peerSort.k) ? S.peerSort : { k: peerCols()[0], d: -1 };
+  function peerList(d, base) {
+    const by = new Map(d.stocks.map((o) => [o.s, o]));
+    if (S.peerPe && S.peerPe.sym === base.s) return S.peerPe.pe.map(([x]) => by.get(x)).filter(Boolean);
+    return peerFallback(d, base);
   }
   function renderPeers(d, s) {
     const box = $("peers"); if (!box) return;
     box.hidden = !S.peersOn; box.style.setProperty("--pw", S.pw + "px");
     if (!S.peersOn || !s || !d) return;
-    const cols = peerCols(), lab = Object.fromEntries(WIN), srt = peerSortKey(), cmp = peerCmp();
-    const hd = (k, label, left) => `<span class="phs${srt.k === k ? " on" : ""}" data-pk="${k}"${left ? ' style="text-align:left"' : ""} title="Sort by ${esc(label)}">${label}${srt.k === k ? (srt.d < 0 ? " ↓" : " ↑") : ""}</span>`;
-    const sections = [];
-    if (s.sec && s.ind) sections.push({ k: "Industry", name: s.ind, gv: "industries", gk: s.sec + " | " + s.ind, list: d.stocks.filter((o) => o.sec === s.sec && o.ind === s.ind) });
-    for (const x of stockThemes(d, s).slice(0, 3)) {
-      const ti = d.themes.indexOf(x.t);
-      sections.push({ k: "Theme", name: x.t.name, gv: "themes", gk: x.t.id, ti, list: d.stocks.filter((o) => (o.th || []).some(([t]) => t === ti)) });
+    if (!S.peerBase || !S.peerKeep) { S.peerBase = s.s; S.peerSortT = null; }
+    S.peerKeep = false;
+    const base = d.stocks.find((o) => o.s === S.peerBase) || s;
+    const cols = peerCols(), lab = Object.fromEntries(WIN);
+    let list = peerList(d, base);
+    const rank = new Map(list.map((o, i) => [o.s, i + 1]));
+    const srt = S.peerSortT;
+    if (srt) {
+      const k = srt.k;
+      list = list.slice().sort((a, b) => k === "s" ? srt.d * (a.s < b.s ? -1 : 1)
+        : ((a[k] == null) - (b[k] == null)) || srt.d * ((a[k] ?? 0) - (b[k] ?? 0)) || rank.get(a.s) - rank.get(b.s));
     }
-    const otherTheme = (o, ti) => { const t = stockThemes(d, o).find((x) => d.themes.indexOf(x.t) !== ti); return t ? t.t : null; };
-    S.peerLists = []; S.peerGks = [];
-    const html = sections.map((sec, si) => {
-      sec.list.sort(cmp);
-      S.peerLists[si] = sec.list; S.peerGks[si] = sec.gk;
-      const all = S.peerAll[sec.gk], shown = all ? sec.list : sec.list.slice(0, 30);
-      if (!all && !shown.includes(s) && sec.list.includes(s)) shown.push(s);
-      return `<div class="psec" data-si="${si}" data-gk="${esc(sec.gk)}">
-        <div class="phd"><span class="k">${sec.k}</span><a href="#" data-gv="${sec.gv}" data-gk="${esc(sec.gk)}" title="Open the full ${sec.k.toLowerCase()} list">${esc(sec.name)}</a><span class="c">${sec.list.length}</span></div>
-        <div class="pcols">${hd("s", "Stock", true)}${hd("v", "Avg Vol")}${S.peerAdr ? hd("adr", "ADR") : ""}${cols.map((c) => hd(c, lab[c])).join("")}</div>
-        ${shown.map((o) => { const t = otherTheme(o, sec.ti); return `<div class="prow${o === s ? " me" : ""}" data-s="${esc(o.s)}"><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${t ? `<button type="button" class="pth" data-t="${esc(t.id)}" title="Open the ${esc(t.name)} theme">${esc(t.name)}</button>` : ""}</span><span class="pv">${o.v != null ? num(o.v, 0) : "·"}</span>${S.peerAdr ? `<span class="pv">${o.adr != null ? o.adr.toFixed(1) + "%" : "·"}</span>` : ""}${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`; }).join("")}
-        ${!all && sec.list.length > shown.length ? `<a href="#" class="pmore" data-all="${esc(sec.gk)}">Show all ${sec.list.length}</a>` : ""}
-      </div>`;
-    }).join("");
+    const all = S.peerAll[base.s], shown = all ? list : list.slice(0, 12);
+    S.peerLists = [[base, ...list]]; S.peerGks = [base.s];
+    const hd = (k, label, left) => `<span class="phs${(srt ? srt.k === k : k === "#") ? " on" : ""}" data-pk="${k}"${left ? ' style="text-align:left"' : ""} title="${k === "#" ? "Closest first" : "Sort by " + esc(label)}">${label}${srt && srt.k === k ? (srt.d < 0 ? " ↓" : " ↑") : ""}</span>`;
+    const row = (o, n) => `<div class="prow${o.s === s.s ? " me" : ""}${n === 0 ? " pbase" : ""}" data-s="${esc(o.s)}"><span class="pn">${n || ""}</span><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button><span class="pnm" title="${esc(o.n)}">${esc(shortName(o.n))}</span></span>${S.peerAdr ? `<span class="pv">${o.adr != null ? o.adr.toFixed(1) + "%" : "·"}</span>` : ""}${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`;
     const pin = $("peersIn");
     pin.innerHTML = `<div class="ptop"><span class="lb">Columns</span>${WIN.map(([k, l]) => `<button type="button" data-rk="${k}" class="${S.peerRs.includes(k) ? "on" : ""}" title="Show or hide RS ${l}">${l}</button>`).join("")}<button type="button" data-adr="1" class="${S.peerAdr ? "on" : ""}" title="Show or hide ADR % (30 days)">ADR</button></div>
-      <div>${html || `<div class="none">No industry or theme for this stock.</div>`}</div>`;
+      <div class="phd"><span class="k">Closest peers</span>${base.s !== s.s ? `<a href="#" data-own="1" title="Show ${esc(s.s)}'s own closest peers">Peers of ${esc(s.s)} →</a>` : ""}<span class="c">${list.length}</span></div>
+      <div class="pcols">${hd("#", "#", true)}${hd("s", "Stock", true)}${S.peerAdr ? hd("adr", "ADR") : ""}${cols.map((c) => hd(c, lab[c])).join("")}</div>
+      ${row(base, 0)}
+      ${shown.map((o) => row(o, rank.get(o.s))).join("") || `<div class="none">No peers found for this stock.</div>`}
+      ${list.length > shown.length ? `<a href="#" class="pmore" data-all="${esc(base.s)}">Show all ${list.length}</a>` : ""}`;
     pin.style.setProperty("--pk", cols.length);
     pin.classList.toggle("padr", S.peerAdr);
-    // the stock just clicked stays where the cursor is (his ask, 6 Dec 2026)
     if (S.peerScroll) {   // ↑ ↓: keep the current row in view
       S.peerScroll = false;
-      const row = pin.querySelector(`.psec[data-gk="${CSS.escape(S.peerNav || "")}"] .prow.me`) || pin.querySelector(".prow.me");
-      if (row) row.scrollIntoView({ block: "nearest" });
+      const r = pin.querySelector(".prow.me"); if (r) r.scrollIntoView({ block: "nearest" });
     }
     const an = S.peerAnchor; S.peerAnchor = null;
-    if (an && an.s === s.s) {
-      const row = pin.querySelector(`.psec[data-gk="${CSS.escape(an.gk)}"] .prow[data-s="${CSS.escape(an.s)}"]`) || pin.querySelector(`.prow[data-s="${CSS.escape(an.s)}"]`);
-      if (row) pin.scrollTop += row.getBoundingClientRect().top - an.top;
+    if (an && an.s === s.s) {   // the stock just clicked stays where the cursor is (his ask, 6 Dec 2026)
+      const r = pin.querySelector(`.prow[data-s="${CSS.escape(an.s)}"]`);
+      if (r) pin.scrollTop += r.getBoundingClientRect().top - an.top;
     }
   }
   $("peersIn").addEventListener("click", (e) => {
     const rk = e.target.closest("button[data-rk]");
+    const again = () => { S.peerKeep = true; renderPeers(curData(), S.chartStock); };
     if (rk) { const k = rk.dataset.rk; const nx = S.peerRs.includes(k) ? S.peerRs.filter((x) => x !== k) : [...S.peerRs, k];
       if (!nx.length) return;   // at least one RS
-      S.peerRs = nx; store.set("mp.peerRs", S.peerRs.join(",")); renderPeers(curData(), S.chartStock); return; }
-    if (e.target.closest("button[data-adr]")) { S.peerAdr = !S.peerAdr; store.set("mp.peerAdr", S.peerAdr ? "1" : ""); renderPeers(curData(), S.chartStock); return; }
+      S.peerRs = nx; store.set("mp.peerRs", S.peerRs.join(",")); again(); return; }
+    if (e.target.closest("button[data-adr]")) { S.peerAdr = !S.peerAdr; store.set("mp.peerAdr", S.peerAdr ? "1" : ""); again(); return; }
     const ph = e.target.closest("[data-pk]");
-    if (ph) { const k = ph.dataset.pk, cur = peerSortKey(); S.peerSort = { k, d: cur.k === k ? -cur.d : (k === "s" ? 1 : -1) };
-      store.set("mp.peerSort", JSON.stringify(S.peerSort)); renderPeers(curData(), S.chartStock); return; }
-    const a = e.target.closest("a[data-gv]");
-    if (a) { e.preventDefault(); goFromChart({ view: a.dataset.gv, group: a.dataset.gk, q: "" }); return; }
+    if (ph) { const k = ph.dataset.pk, c = S.peerSortT;   // a column sorts this list only; # goes back to closest first
+      S.peerSortT = k === "#" ? null : { k, d: c && c.k === k ? -c.d : (k === "s" ? 1 : -1) }; again(); return; }
+    if (e.target.closest("a[data-own]")) { e.preventDefault(); S.peerBase = null; S.peerPe = rawCache && S.chartStock && rawCache.sym === S.chartStock.s && rawCache.k.pe ? { sym: S.chartStock.s, pe: rawCache.k.pe } : null; renderPeers(curData(), S.chartStock); return; }
     const all = e.target.closest("a[data-all]");
-    if (all) { e.preventDefault(); S.peerAll[all.dataset.all] = 1; renderPeers(curData(), S.chartStock); return; }
-    const t = e.target.closest("button[data-t]");
-    if (t) { goFromChart({ view: "themes", group: t.dataset.t, q: "" }); return; }
+    if (all) { e.preventDefault(); S.peerAll[all.dataset.all] = 1; again(); return; }
     const b = e.target.closest("button[data-s]");
     if (b) {
-      const sec = b.closest(".psec"), list = S.peerLists[Number(sec.dataset.si)] || [];
-      const o = list.find((x) => x.s === b.dataset.s);
-      if (o) { S.peerAnchor = { s: o.s, gk: sec.dataset.gk, top: b.closest(".prow").getBoundingClientRect().top }; S.peerNav = sec.dataset.gk; openChart(curData(), o, null, { keepPos: true }); }   // ← → stay on his list; ↑ ↓ walk this section
+      const list = S.peerLists[0] || [], o = list.find((x) => x.s === b.dataset.s);
+      if (o) { S.peerAnchor = { s: o.s, top: b.closest(".prow").getBoundingClientRect().top }; S.peerNav = S.peerGks[0]; S.peerKeep = true; openChart(curData(), o, null, { keepPos: true }); }   // ← → stay on his list; ↑ ↓ walk this list
     }
   });
   function togglePeers() {
@@ -4507,11 +4517,12 @@
       e.preventDefault();
       let list;
       if (S.peersOn) {
-        let si = (S.peerGks || []).indexOf(S.peerNav); if (si < 0) si = 0;
-        list = (S.peerLists || [])[si] || []; S.peerNav = (S.peerGks || [])[si];
-      } else {   // panel closed: the industry peers, in the panel's sort
-        const d = curData(), c = S.chartStock;
-        list = c.sec && c.ind ? d.stocks.filter((o) => o.sec === c.sec && o.ind === c.ind).sort(peerCmp()) : [];
+        list = (S.peerLists || [])[0] || []; S.peerNav = (S.peerGks || [])[0]; S.peerKeep = true;
+      } else {   // panel closed: the same closest-peers list, kept while he walks it
+        const d = curData(), c = S.chartStock, prev = (S.peerLists || [])[0];
+        if (prev && prev.some((x) => x.s === c.s)) list = prev;
+        else { list = [c, ...peerList(d, c)]; S.peerLists = [list]; S.peerGks = [c.s]; S.peerBase = c.s; }
+        S.peerKeep = true;
       }
       const i = list.findIndex((x) => x.s === S.chartStock.s), j = i + (e.key === "ArrowDown" ? 1 : -1);
       if (i < 0 || j < 0 || j >= list.length) return;   // stops at the end of the section
