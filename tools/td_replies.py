@@ -5,4 +5,4 @@ KEY = os.environ["TWELVEDATA_API_KEY"]
 calls = json.load(open(".github/probe-request.json")).get("raw", [])
 for path, params in calls:
     r = requests.get("https://api.twelvedata.com" + path, params={**params, "apikey": KEY}, timeout=30)
-    print(path, params, "->", r.text[:900].replace(KEY, "***"), flush=True)
+    print(path, params, "->", r.text[:2500].replace(KEY, "***"), flush=True)
