@@ -1161,6 +1161,11 @@ def match_themes(market, rows, stocks):
     """Attach theme memberships to rated stocks. Returns the theme list for the page."""
     defs = load_theme_defs(market)
     dump = os.environ.get("DUMP_UNTAGGED") == "1"
+    if os.environ.get("DUMP_UNTAGGED") == "names":   # for writing company lines (his ask, 9 Dec 2026): symbol and name only
+        floor = MARKETS[market]["group_min_value"]
+        for r in sorted(rows, key=lambda r: -(r["v"] or 0)):
+            if (r["v"] or 0) >= floor:
+                print(f"NAME|{r['s']}|{stocks[r['s']]['name']}", flush=True)
     if not defs:
         if dump:
             dump_untagged(rows, stocks)
