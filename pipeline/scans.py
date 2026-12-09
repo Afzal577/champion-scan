@@ -3,9 +3,11 @@
 Big Gainers (bo, history k) = his MarketInOut breakout scan:
     (cvol > avol(20) * 1.5 or cvol > avol(100) * 1.5 or cvol > avol(5) * 1.5)
     and (atr(1) > atr(20) * 1.5 or atr(1) > atr(100) * 1.5 or atr(1) > atr(5) * 1.5)
-    and price > close[1] and price > sma(150)
-Big Losers (bd, history kd) = the same volume and range conditions with price < close[1]; no SMA 150 condition
-    (his call, 5 Dec 2026: not relevant for the losers).
+    and price > close[1]
+    (the "price > sma(150)" condition was removed at his request, 9 Dec 2026; a stock now needs only 6 candles,
+    so new listings can show up.)
+Big Losers (bd, history kd) = the same volume and range conditions with price < close[1]; no SMA condition
+    (his call, 5 Dec 2026). Still needs 151 candles, as before.
 avol(n) and atr(n) are simple averages over the last n days including today; atr(1) is today's true range.
 """
 import numpy as np
@@ -33,14 +35,12 @@ def breakout(h, l, c, v, down=False):
         for k in (5, 20, 100):
             vol |= v > 1.5 * _sma(v, k)
             rng |= tr > 1.5 * _sma(tr, k)
-        if down:
-            move, side = c < pc, True
-        else:
-            move, side = c > pc, c > _sma(c, 150)
-    return vol & rng & move & side
+        move = c < pc if down else c > pc
+    return vol & rng & move
 
 
 SCANS = (("bo", "k", False), ("bd", "kd", True))   # (row field, history field, down)
+MIN_BARS = {"bo": 6, "bd": 151}   # candles a stock needs for each scan (Big Gainers lowered from 151 on 9 Dec 2026)
 
 
 def apply(prices, rows, days, hsyms, snaps, latest):
@@ -51,12 +51,14 @@ def apply(prices, rows, days, hsyms, snaps, latest):
     def get(sym):
         if sym not in flags:
             pr = prices.get(sym)
-            if not pr or len(pr["close"]) < 151:
+            if not pr or len(pr["close"]) < min(MIN_BARS.values()):
                 flags[sym] = None
             else:
                 args = (pr["high"], pr["low"], pr["close"], pr["volume"])
+                n = len(pr["close"])
                 flags[sym] = (np.array(pr["dates"], dtype="datetime64[D]"),
-                              {f: breakout(*args, down=dn) for f, _, dn in SCANS})
+                              {f: breakout(*args, down=dn) if n >= MIN_BARS[f] else np.zeros(n, bool)
+                               for f, _, dn in SCANS})
         return flags[sym]
 
     d_last = np.datetime64(latest)

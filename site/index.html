@@ -1978,7 +1978,7 @@
   }
 
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
-  // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan; Big Losers the same volume and range rules with price down (no SMA 150 rule).
+  // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan (SMA 150 rule removed 9 Dec 2026); Big Losers the same volume and range rules with price down.
   // Base Watch (his ask, 7 Dec 2026; pipeline/bases.py): stocks resting in a base under a 3-year (daily) or 5-year (weekly)
   // high after a big run, found weeks before the breakout. Daily and weekly are separate lists and may overlap (D+W).
   const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK", hk: "k" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd", hk: "kd" },
