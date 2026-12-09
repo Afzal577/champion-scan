@@ -1354,7 +1354,20 @@ def clip_wicks(o, h, l, c, tf, market=None):
     return o, h, l, c
 
 
-def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None, themes=None):
+def load_written_desc(market):
+    """{symbol: one plain line on what the company does}, written by Claude from his own knowledge (his ask, 9 Dec 2026:
+    Twelve Data's first sentence often says nothing about the business). Sealed like the theme files."""
+    path = os.path.join(ROOT, "data", f"desc_{market}.sealed.json")
+    if not os.path.exists(path):
+        return {}
+    try:
+        return unseal(path, ensure_theme_key()) or {}
+    except Exception as e:  # never stop the update for this
+        log(f"Company lines couldn't be opened ({type(e).__name__})")
+        return {}
+
+
+def write_charts(market, rows, prices, password, encrypted=True, longd=None, descs=None, themes=None, wdesc=None):
     """One file per stock with its daily candles since PRICE_START (the page cuts them at an "as of" date), and
     the weekly / monthly candles from before them ("pw" / "pm", rescaled) for the weekly and monthly charts."""
     import shutil
@@ -1379,6 +1392,8 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
             "c": [round(float(x), 2) for x in p["close"][sl]],
             "v": [int(x) for x in p["volume"][sl]],
         }
+        if (wdesc or {}).get(r["s"]):
+            payload["dw"] = wdesc[r["s"]]   # Claude's plain line on the business (his ask, 9 Dec 2026), shown as written
         if (descs or {}).get(r["s"]):
             payload["d"] = descs[r["s"]]   # what the company does, one line
         # labels travel with the chart, so a chart opened for a stock outside today's list still names its themes
@@ -1763,7 +1778,9 @@ def main():
     info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
     if days:
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
-    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd,
+    wdesc = load_written_desc(args.market)
+    log(f"Company lines: {sum(1 for r in rows + extra if r['s'] in wdesc)} of {len(rows + extra)} stocks have a written line")
+    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd, wdesc=wdesc,
                  descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")}, themes=themes)
 
     labelled = sum(1 for r in rows if r["sec"])

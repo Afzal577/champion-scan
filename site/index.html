@@ -3941,8 +3941,9 @@
     }
     if (S.chartStock !== s) return;
     S.chartDesc = (rawCache && rawCache.sym === s.s && rawCache.k.d) || "";
+    S.chartDescW = (rawCache && rawCache.sym === s.s && rawCache.k.dw) || "";   // Claude's written line, shown as is
     if (!(s.th && s.th.length) && !s.sec && rawCache && (rawCache.k.th || rawCache.k.sec)) { const cd0 = curData(); labelsFill(cd0, s); paintRs(); mtagsPaint(cd0, s); }
-    { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = descClean(S.chartDesc, s) || NODESC; }
+    { const dt = document.querySelector(".descpop .dt"); if (dt) dt.textContent = S.chartDescW || descClean(S.chartDesc, s) || NODESC; }
     const d = curData();
     const rp = rpOn();
     const lim = rp ? S.rp.day : S.rp.off ? null : S.asOf && d && d.past ? Math.round(Date.parse(d.asOf + "T00:00:00Z") / 86400000) : null;
@@ -4038,7 +4039,7 @@
       <span class="mth" id="mth"></span>
       <span class="mleg" id="chartLegend"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
-    descClose(); S.chartDesc = null;
+    descClose(); S.chartDesc = null; S.chartDescW = "";
     for (const el of document.querySelectorAll("#mhead .mname, #mbar .mname")) el.addEventListener("click", (e) => { e.stopPropagation(); descOpen(el, s); });
     // Review Setups: the chart is shown blind (no name, theme, date or rating) until he taps ▾ (his ask, 4 Dec 2026)
     $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
@@ -4154,7 +4155,7 @@
   function descOpen(el, s) {
     const had = document.querySelector(".descpop"); descClose(); if (had) return;
     const box = document.createElement("div"); box.className = "descpop";
-    const txt = S.chartDesc == null ? "Loading…" : descClean(S.chartDesc, s) || NODESC;
+    const txt = S.chartDesc == null ? "Loading…" : S.chartDescW || descClean(S.chartDesc, s) || NODESC;
     const ts = stockThemes(curData(), s).map((x) => x.t.name);
     box.innerHTML = `<div class="dh">${esc(s.n || s.s)}</div><div class="dt">${esc(txt)}</div>${s.ind ? `<div class="df">${esc([s.sec, s.ind].filter(Boolean).join(" · "))}</div>` : ""}<div class="dth">${ts.length ? `Themes: ${esc(ts.join(", "))}` : "No theme tags yet"}</div>`;
     document.body.append(box);
