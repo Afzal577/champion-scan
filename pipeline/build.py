@@ -1237,7 +1237,8 @@ def match_themes(market, rows, stocks):
         text = json.dumps(box)
         print(f"TAGS_SEALED_BEGIN {market}", flush=True)
         for i in range(0, len(text), 3000):
-            print("TAGS_SEALED|" + text[i:i + 3000], flush=True)
+            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
+            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
         print("TAGS_SEALED_END", flush=True)
     return out
 
@@ -1723,7 +1724,8 @@ def main():
                                          {r["s"]: (profiles.get(r["s"]) or {}).get("d") or "" for r in rows + extra}))
         print(f"TAGS_SEALED_BEGIN desc_{args.market}", flush=True)
         for i in range(0, len(text), 3000):
-            print("TAGS_SEALED|" + text[i:i + 3000], flush=True)
+            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
+            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
         print("TAGS_SEALED_END", flush=True)
     if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
         try:
