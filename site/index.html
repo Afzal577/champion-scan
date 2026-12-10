@@ -1421,6 +1421,7 @@
 
     <div class="tabs" id="tabs">
       <button data-v="sectors">Sectors</button>
+      <button data-v="industries">Industries</button>
       <button data-v="themes">Themes</button>
       <button data-v="stocks"><span class="dk">All stocks</span><span class="ph">Stocks</span></button>
       <button data-v="scans">Scans</button>
@@ -1496,7 +1497,7 @@
     histDays: {},                 // market -> trading days available for "as of"
     showNext: false,              // chart: show the candles after the "as of" date
     market: MKN[store.get("mp.market")] ? store.get("mp.market") : "us",
-    view: ({ industries: "themes" })[store.get("mp.view")] || store.get("mp.view") || "themes", // sectors | themes (Industries folded into Themes, 10 Dec 2026)
+    view: store.get("mp.view") || "industries", // sectors | industries | themes
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
@@ -1681,36 +1682,21 @@
     return g;
   }
 
-  // One Themes page (his plan, 10 Dec 2026): every tag is a theme - tag 1 is the stock's industry (key "sector | industry",
-  // as the old Industries page used, so its links still land), tags 2-3 are the themes it is played on. A theme and an
-  // industry with the same name are one tag: the industry's key then opens the theme (alias).
-  const tagCache = new WeakMap();
   function themeGroups(d) {
-    if (tagCache.has(d)) return tagCache.get(d);
-    const map = new Map(), byName = new Map(), alias = new Map();
-    (d.themes || []).forEach((t) => { const g = { key: t.id, name: t.name, sec: t.group, kind: "theme", stocks: [], core: new Set(), has: new Set() }; map.set(t.id, g); byName.set(t.name.toLowerCase(), g); });
+    const map = new Map();
+    (d.themes || []).forEach((t) => map.set(t.id, { key: t.id, name: t.name, sec: t.group, stocks: [], core: new Set() }));
     for (const s of d.stocks) for (const [ti, lv] of (s.th || [])) {
-      const t = d.themes[ti]; const g = t && map.get(t.id); if (!g || g.has.has(s.s)) continue;
-      g.stocks.push(s); g.has.add(s.s); if (lv >= 2) g.core.add(s.s);
-    }
-    let untagged = 0;
-    for (const s of d.stocks) {
-      if (!s.sec || !s.ind) { if (!(s.th && s.th.length)) untagged++; continue; }
-      const key = s.sec + " | " + s.ind, same = byName.get(s.ind.toLowerCase());
-      let g = same || map.get(key);
-      if (same) alias.set(key, same.key);
-      if (!g) { g = { key, name: s.ind, sec: s.sec, kind: "industry", stocks: [], core: new Set(), has: new Set() }; map.set(key, g); }
-      if (!g.has.has(s.s)) { g.stocks.push(s); g.has.add(s.s); }
+      const t = d.themes[ti]; const g = t && map.get(t.id); if (!g) continue;
+      g.stocks.push(s); if (lv >= 2) g.core.add(s.s);
     }
     const out = [];
     for (const g of map.values()) if (g.stocks.length >= 2) out.push(fillStats(d, g));
-    const res = { groups: out, unlabelled: untagged, alias };
-    tagCache.set(d, res);
-    return res;
+    const untagged = d.stocks.filter((s) => !(s.th && s.th.length)).length;
+    return { groups: out, unlabelled: untagged };
   }
 
   function groupsFor(d, view) {
-    if (view === "themes" || view === "industries") return themeGroups(d);
+    if (view === "themes") return themeGroups(d);
     const map = new Map();
     let unlabelled = 0;
     for (const s of d.stocks) {
@@ -1851,7 +1837,7 @@
     const title = isTh ? "Themes" : isInd ? "Industries" : "Sectors";
     const toolbar = `
       <div class="toolbar gtbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
-        <span class="gtt"><b>${title}</b><span class="note"> · ${rows.length} shown${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a tag" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span></span>
+        <span class="gtt"><b>${title}</b><span class="note"> · ${rows.length} shown${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span></span>
         <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${visWin().map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -1861,7 +1847,7 @@
     const GW = [["r21", "21D"], ["r3", "3M"], ["r6", "6M"]];
     const nm = isTh ? "Theme" : isInd ? "Industry" : "Sector";
     const head = `<tr>
-      ${th(nm, "name", S.gSort, "c-s gnm")}${isInd ? th("Sector", "sec", S.gSort, "c-s") : ""}
+      ${th(nm, "name", S.gSort, "c-s gnm")}${isInd && !isTh ? th("Sector", "sec", S.gSort, "c-s") : isTh ? th("Group", "sec", S.gSort, "c-s") : ""}
       ${th("Stocks", "n", S.gSort, "c-v")}
       ${GW.map(([k, l]) => th(l, k, S.gSort, "c-rs")).join("")}
       ${th(`Breadth ${bLabel}`, "b", S.gSort, "bcol")}</tr>`;
@@ -3740,8 +3726,7 @@
   }
   S.hideSeen = store.get("mp.hideSeen") === "1";
   function renderStocks(d) {
-    const gr = groupsFor(d, S.view), { groups } = gr;
-    if (gr.alias && gr.alias.has(S.group)) S.group = gr.alias.get(S.group);   // an industry that is also a theme: one page
+    const { groups } = groupsFor(d, S.view);
     const g = groups.find((x) => x.key === S.group);
     if (!g) { S.group = null; return renderGroups(d); }
     const isTh = S.view === "themes";
@@ -3761,7 +3746,7 @@
         <select id="gVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.gVal ? "selected" : ""}>${n ? `${n} (${esc(d.valueUnit)})` : "Any"}</option>`).join("")}</select>
         <span class="note">${rows.length} of ${g.stocks.length} stocks</span><span class="grow"></span>${rows.length ? listIcons(rows.length) : ""}</div>
 
-      ${stockTable(d, rows, { key: S.view, pageKey: S.view + ":" + S.group, markCore: isTh && g.kind === "theme" ? g.core : null, skipTheme: isTh ? g.key : null })}`;
+      ${stockTable(d, rows, { key: S.view, pageKey: S.view + ":" + S.group, markCore: isTh ? g.core : null, skipTheme: isTh ? g.key : null })}`;
     $("gVal").addEventListener("change", (e) => { S.gVal = Number(e.target.value); store.set("mp.gVal", S.gVal); lPgSet(S.view + ":" + S.group, 0); renderStocks(d); });
     wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
@@ -3865,11 +3850,10 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "ignitions", "watch"].includes(v)) S.view = v === "industries" ? "themes" : v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
-    if (change.view === "industries") change.view = "themes";   // the Industries page is part of Themes now
     Object.assign(S, change);
     store.set("mp.market", S.market); store.set("mp.view", S.view);
     history.pushState({ mp: 1 }, "", hashFromState());
@@ -4953,7 +4937,7 @@
   const groupCache = new WeakMap();
   function groupIndex(d) {
     let c = groupCache.get(d);
-    if (!c) { const tg = themeGroups(d), m = new Map(tg.groups.map((g) => [g.key, g])); for (const [k, v] of tg.alias) if (m.has(v)) m.set(k, m.get(v)); c = { th: m, ind: m }; groupCache.set(d, c); }
+    if (!c) { c = { th: new Map(themeGroups(d).groups.map((g) => [g.key, g])), ind: new Map(groupsFor(d, "industries").groups.map((g) => [g.key, g])) }; groupCache.set(d, c); }
     return c;
   }
   // a chart opened from Theme Study, Live Themes, Past Breakouts or Ignitions can carry only the symbol: take its
@@ -4974,14 +4958,13 @@
     labelsFill(d, s);
     // every tagged theme is named, even one too small for its own RS (his ask, 9 Dec 2026: themes on every chart);
     // no theme tag: the industry stands in; neither: say so rather than leave the line out
-    // all of the stock's tags (his plan, 10 Dec 2026): its industry first, then its themes; a theme named like the industry shows once
     const opts = stockThemes(d, s).map((x) => ({ id: "t:" + x.t.id, name: x.t.name, g: gi.th.get(x.t.id) || {} }));
-    if (s.ind && !opts.some((o) => o.name.toLowerCase() === s.ind.toLowerCase())) { const g = s.sec && gi.ind.get(s.sec + " | " + s.ind); opts.unshift({ id: "i:" + (s.sec + " | " + s.ind), name: s.ind, g: g || {}, ind: true }); }
+    if (!opts.length && s.ind) { const g = s.sec && gi.ind.get(s.sec + " | " + s.ind); opts.push({ id: "i:" + (s.sec + " | " + s.ind), name: s.ind, g: g || {}, ind: true }); }
     el.hidden = false;
     if (!opts.length) { el.innerHTML = `<span class="ml">Theme</span><span class="mthnone">Not tagged yet</span>`; return; }
     const cur = opts.find((o) => o.id === S.chartTheme) || opts[0];
-    el.innerHTML = `<span class="ml">${innerWidth < 700 || opts.length < 2 ? "Theme" : "Themes"}</span>` +
-      opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? `Open the ${esc(o.name)} theme page` : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
+    el.innerHTML = `<span class="ml">${opts[0].ind ? "Industry" : innerWidth < 700 ? "Theme" : opts.length > 1 ? "Themes" : "Theme"}</span>` +
+      opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? `Open the ${esc(o.name)} ${o.ind ? "industry" : "theme"} page` : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
       `<span class="mthrs">${chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(cur.g[k] == null ? null : Math.round(cur.g[k]))}`).join("")}</span>`;
   }
   document.querySelector("#modal .mbox").addEventListener("click", (e) => {
@@ -5003,7 +4986,7 @@
     if (tb) {   // the shown theme opens its page (his ask, 5 Dec 2026); another one switches the RS shown
       e.stopPropagation();
       const id = tb.dataset.th;
-      if (tb.classList.contains("on")) { goFromChart({ view: "themes", group: id.slice(2), q: "" }); return; }
+      if (tb.classList.contains("on")) { goFromChart({ view: id.startsWith("i:") ? "industries" : "themes", group: id.slice(2), q: "" }); return; }
       S.chartTheme = id; const src = rsSrc(); themeRsLine(src.d, src.s); return;
     }
     const b = e.target.closest("#crsMenu button[data-k]");
