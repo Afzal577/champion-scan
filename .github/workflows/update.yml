@@ -38,7 +38,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 330
-    # branch-only: no Pages environment (this run only prints the India list)
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,12 +65,10 @@ jobs:
             m="${{ inputs.market }}"; pm="${{ inputs.profile_minutes }}"
             if [ "${{ inputs.ignition }}" = "true" ]; then echo "ignition=1" >> "$GITHUB_OUTPUT"; fi
             echo "end=${{ inputs.end_date }}" >> "$GITHUB_OUTPUT"
-            dump=$(python3 -c "import json;v=json.load(open('.github/run-request.json')).get('dump');print(v if v in ('names','all','tags') else (1 if v else 0))")
-            echo "dump=$dump" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "push" ]; then
             m=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('market','both'))")
             pm=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('profile_minutes',60))")
-            dump=$(python3 -c "import json;v=json.load(open('.github/run-request.json')).get('dump');print(v if v in ('names','all','tags') else (1 if v else 0))")
+            dump=$(python3 -c "import json;v=json.load(open('.github/run-request.json')).get('dump');print(v if v=='names' else (1 if v else 0))")
             echo "dump=$dump" >> "$GITHUB_OUTPUT"
             ev=$(python3 -c "import json;print(1 if json.load(open('.github/run-request.json')).get('eval') else 0)")
             ed=$(python3 -c "import json;print(json.load(open('.github/run-request.json')).get('end_date',''))")
@@ -134,11 +134,9 @@ jobs:
           key: state-${{ github.run_id }}
 
       - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main'
         id: pages
 
       - name: Assemble page
-        if: github.ref == 'refs/heads/main'
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
@@ -173,10 +171,8 @@ jobs:
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
         with:
           path: _site
 
       - id: deploy
-        if: github.ref == 'refs/heads/main'
         uses: actions/deploy-pages@v5
