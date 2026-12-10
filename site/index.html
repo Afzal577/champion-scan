@@ -2279,7 +2279,8 @@
     const ts = tsAll(), mk = S.market + "|", shKey = (t) => `${S.market}|sh|${t.name}|${t.start}`;
     const items = [], seen = new Set();
     for (const t of list) { const k = shKey(t), r = ts[k] || {}; seen.add(k); items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "sh", m: r.m || 0, c: r.c || "" }); }
-    for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || "" });
+    const rvs = rvAll();
+    for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || (rvs[k] || {}).c || "" });
     if (!items.length && !Array.isArray(live.study)) {
       $("view").innerHTML = `<div class="card empty">The Theme Study arrives with the next nightly update.</div>`;
       return;
@@ -2337,7 +2338,8 @@
     const sta = $("stTa");
     if (sta) {
       sta.focus(); sta.setSelectionRange(sta.value.length, sta.value.length);
-      sta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { tsSet(S.stNote, { c: sta.value.trim() }); S.stNote = null; renderStudy(d); } else if (e.key === "Escape") { S.stNote = null; renderStudy(d); } });
+      sta.addEventListener("input", () => tsSet(S.stNote, { c: sta.value.trim() }));   // saves as he types
+      sta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { tsSet(S.stNote, { c: sta.value.trim() }); S.stNote = null; renderStudy(d); } else if (e.key === "Escape") { tsSet(S.stNote, { c: S.stNote0 || "" }); S.stNote = null; renderStudy(d); } });
     }
     $("view").querySelector(".stgrid")?.addEventListener("click", (e) => {
       const card = e.target.closest(".stcard"); if (!card) return;
@@ -2345,12 +2347,13 @@
       const na = e.target.closest(".strvnote button[data-a]");
       if (na) {
         if (na.dataset.a === "save") tsSet(it.k, { c: $("stTa").value.trim() });
+        if (na.dataset.a === "cancel") tsSet(it.k, { c: S.stNote0 || "" });
         if (na.dataset.a === "del") tsSet(it.k, { c: "" });
         S.stNote = null; renderStudy(d); return;
       }
       const rb = e.target.closest(".rvb");
       if (rb) {
-        if (rb.dataset.m === "n") { S.stNote = S.stNote === it.k ? null : it.k; renderStudy(d); return; }
+        if (rb.dataset.m === "n") { S.stNote = S.stNote === it.k ? null : it.k; S.stNote0 = it.c; renderStudy(d); return; }
         const prev = tsAll()[it.k], nm = it.m === Number(rb.dataset.m) ? 0 : Number(rb.dataset.m);
         tsSet(it.k, { m: nm, ...(nm && !(prev && prev.snap) ? { snap: it.src === "ig" ? t : { ...JSON.parse(JSON.stringify(t)), src: "sh" } } : {}) });
         pageToast(nm === 1 ? `Approved ${t.name}` : nm === -1 ? `Not approved: ${t.name}` : `${t.name} is back to review`, () => {
@@ -2642,7 +2645,9 @@
     const ta = $("rvTa");
     if (ta) {
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-      ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { rvSet(S.igNote, { c: ta.value.trim() }); S.igNote = null; renderIgnitions(d); } else if (e.key === "Escape") { S.igNote = null; renderIgnitions(d); } });
+      // the note saves as he types (his report, 10 Dec 2026: a note was lost when he tapped ✕ Study before Save)
+      ta.addEventListener("input", () => rvSet(S.igNote, { c: ta.value.trim() }));
+      ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { rvSet(S.igNote, { c: ta.value.trim() }); S.igNote = null; renderIgnitions(d); } else if (e.key === "Escape") { rvSet(S.igNote, { c: S.igNote0 || "" }); S.igNote = null; renderIgnitions(d); } });
     }
     const tb = $("view").querySelector(".igtab");
     if (tb) {
@@ -2653,6 +2658,7 @@
         if (nb) {
           const a = e.target.closest("button[data-a]")?.dataset.a; if (!a) return;
           if (a === "save") rvSet(nb.dataset.k, { c: $("rvTa").value.trim() });
+          if (a === "cancel") rvSet(nb.dataset.k, { c: S.igNote0 || "" });
           if (a === "del") rvSet(nb.dataset.k, { c: "" });
           S.igNote = null; renderIgnitions(d); return;
         }
@@ -2662,7 +2668,7 @@
           if (tsb) {
             if (tsb.dataset.ts === "1") { tsSet(k, { m: 1, auto: 0, snap: (pts && pts.snap) || igSnap(live, ev) }); pageToast(`Added ${name} to the Theme Study`, undo); }
             else { tsSet(k, { m: 0, auto: 0 }); pageToast(`Took ${name} out of the Theme Study`, undo); }
-          } else if (rb.dataset.m === "n") S.igNote = S.igNote === k ? null : k;
+          } else if (rb.dataset.m === "n") { S.igNote = S.igNote === k ? null : k; S.igNote0 = (prv && prv.c) || ""; }
           else if (rb.dataset.m === "s") {   // his ask, 10 Dec 2026: not approved as an ignition + approved for the Theme Study in one tap
             if (rb.classList.contains("on")) { rvSet(k, { m: 0 }); tsSet(k, { m: 0, auto: 0 }); pageToast(`${name} is back to review`, undo); }
             else { rvSet(k, { m: -1 }); tsSet(k, { m: 1, auto: 0, snap: (pts && pts.snap) || igSnap(live, ev) }); pageToast(`${name}: not approved as an ignition · in the Theme Study`, undo); }
