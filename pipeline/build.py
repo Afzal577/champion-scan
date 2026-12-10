@@ -1228,80 +1228,7 @@ def match_themes(market, rows, stocks):
     log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
     if dump:
         dump_untagged(rows, stocks)
-    if os.environ.get("DUMP_UNTAGGED") == "tags":   # unified tags review (his ask, 10 Dec 2026): sealed for pipeline/tags_pub.pem
-        import study
-        box = study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"), {
-            "themes": out,
-            "rows": [[r["s"], stocks[r["s"]]["name"], r.get("sec") or "", r.get("ind") or "", round(r["v"] or 0, 2), r.get("th", [])]
-                     for r in sorted(rows, key=lambda r: -(r["v"] or 0))]})
-        text = json.dumps(box)
-        print(f"TAGS_SEALED_BEGIN {market}", flush=True)
-        for i in range(0, len(text), 3000):
-            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
-            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
-        print("TAGS_SEALED_END", flush=True)
     return out
-
-
-
-def apply_tags(market, rows, old_themes):
-    """Unified tags (his plan, 10 Dec 2026): data/tags_<market>.sealed.json = {"themes": [names], "s": {sym: [industry or "", [theme indices]]}}.
-    Tag 1 is the industry (a non-empty value fixes the label), tags 2-3 the themes the stock is played on. The page's theme
-    list becomes these themes; the sheet's theme matches stay on each row as "tho" for Theme Ignitions and Theme Study, so
-    his reviewed ignitions keep their groups. No file (or it can't be opened): the old themes stay."""
-    path = os.path.join(ROOT, "data", f"tags_{market}.sealed.json")
-    if not os.path.exists(path):
-        return old_themes
-    try:
-        data = unseal(path, ensure_theme_key())
-    except Exception as e:  # never let tags stop the price update
-        log(f"Tags: could not open {os.path.basename(path)}: {e}")
-        data = None
-    if not data:
-        return old_themes
-    old_id = {t["name"].lower(): t for t in old_themes}
-    names = data["themes"]
-    members = {}
-    for sym, (ind, tis) in data["s"].items():
-        for ti in tis:
-            members.setdefault(ti, []).append(sym)
-    by_sym = {r["s"]: r for r in rows}
-    from collections import Counter
-    out, idx, used_ids = [], {}, set()
-    for ti, name in enumerate(names):
-        mem = [by_sym[x] for x in members.get(ti, []) if x in by_sym]
-        if len(mem) < 2:
-            continue
-        o = old_id.get(name.lower())
-        tid = o["id"] if o else "tag-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-        while tid in used_ids:
-            tid += "-2"
-        used_ids.add(tid)
-        secs = Counter(r.get("sec") for r in mem if r.get("sec"))
-        idx[ti] = len(out)
-        out.append({"id": tid, "name": name, "group": secs.most_common(1)[0][0] if secs else (o["group"] if o else "")})
-    fixed = tagged = 0
-    for r in rows:
-        r["tho"] = r.pop("th", [])
-        t = data["s"].get(r["s"])
-        if not t:
-            continue
-        ind, tis = t
-        if ind and r.get("ind") != ind:
-            r["ind"] = ind
-            fixed += 1
-        th = [[idx[ti], 2] for ti in tis if ti in idx]
-        if th:
-            r["th"] = th
-            tagged += 1
-    log(f"Tags: {len(out)} themes, {tagged} of {len(rows)} stocks with a theme, {fixed} industry labels fixed, "
-        f"{sum(1 for r in rows if r['s'] not in data['s'])} stocks not in the tag list yet")
-    return out
-
-
-def old_theme_rows(rows):
-    """Rows as Theme Ignitions and Theme Study knew them: the sheet's theme matches in "th"."""
-    return [dict(r, th=r["tho"]) if "tho" in r else r for r in rows]
 
 
 def dump_untagged(rows, stocks):
@@ -1904,26 +1831,6 @@ def main():
         p = profiles.get(r["s"]) or {}
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
-    if args.market == "in":   # India hybrid classification (his ask, 10 Dec 2026): NSE sector + sub-industry/basic industry
-        try:
-            cls = unseal(os.path.join(ROOT, "data", "class_in.sealed.json"), ensure_theme_key())
-            if cls:
-                cmap, ctd, fell, miss = cls["map"], cls.get("td", {}), [], 0
-                for r in rows + extra:
-                    got = cmap.get(r["s"])
-                    if not got and r.get("ind") in ctd:   # not in the list yet: default from its data label
-                        got = ctd[r["ind"]]
-                        fell.append(r["s"])
-                    if not got:
-                        miss += 1
-                    r["sec"], r["ind"] = (got[0], got[1]) if got else (None, None)
-                profiles = {**profiles, **{r["s"]: {**(profiles.get(r["s"]) or {}), "sec": r["sec"] or "", "ind": r["ind"] or ""}
-                                           for r in rows + extra}}   # same labels for the research steps (not saved)
-                log(f"India classification: {len(rows) + len(extra) - len(fell) - miss} from the list, {len(fell)} by data label, {miss} unclassified")
-                if fell:
-                    log("India classification, not in the list yet: " + " ".join(sorted(fell)[:60]))
-        except Exception as e:  # never stop the update for this
-            log(f"India classification skipped: {type(e).__name__}: {e}")
 
     # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
     study_rows, ix, text = None, None, None
@@ -1971,23 +1878,11 @@ def main():
         import traceback
         log(f"Theme Study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     themes = match_themes(args.market, rows + extra, stocks)
-    old_themes = themes   # the sheet's themes: Theme Ignitions and Theme Study keep these (his reviews are keyed to them)
-    themes = apply_tags(args.market, rows + extra, old_themes)
-    old_rows = old_theme_rows(rows + extra)
-    if os.environ.get("DUMP_UNTAGGED") == "tags":   # tags review: business descriptions too, sealed for pipeline/tags_pub.pem
-        import study
-        text = json.dumps(study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"),
-                                         {r["s"]: (profiles.get(r["s"]) or {}).get("d") or "" for r in rows + extra}))
-        print(f"TAGS_SEALED_BEGIN desc_{args.market}", flush=True)
-        for i in range(0, len(text), 3000):
-            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
-            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
-        print("TAGS_SEALED_END", flush=True)
     if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
         try:
             import study
             log(f"Theme study index proxies found: {', '.join(ix or {}) or 'none'}")
-            study.discover(args.market, prices, ix or {}, stocks, profiles, old_rows, old_themes, cfg["value_divisor"], cfg["min_price"],
+            study.discover(args.market, prices, ix or {}, stocks, profiles, rows + extra, themes, cfg["value_divisor"], cfg["min_price"],
                            os.path.join(STATE_DIR, f"study_{args.market}.sealed.json"), log)
         except Exception as e:  # never stop the update for this
             import traceback
@@ -1995,7 +1890,7 @@ def main():
     if os.environ.get("IGNITION_RUN") == "1":   # theme ignition research (pipeline/ignition.py; his ask, 7 Dec 2026): log only
         try:
             import ignition
-            ignition.run(args.market, prices, old_rows, old_themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
+            ignition.run(args.market, prices, rows + extra, themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
                          longd=longd, with_old_daily=with_old_daily)
         except Exception as e:  # never stop the update for this
             import traceback
@@ -2005,7 +1900,7 @@ def main():
         import ignition
         fx_path = os.path.join(ROOT, "data", f"ign_fix_{args.market}.sealed.json")
         fixes = (unseal(fx_path, ensure_theme_key()) or []) if os.path.exists(fx_path) else []   # his review corrections
-        ign_out = ignition.for_app(args.market, prices, old_rows, old_themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
+        ign_out = ignition.for_app(args.market, prices, rows + extra, themes, cfg["value_divisor"], cfg["min_value"], cfg["min_price"], log,
                                    longd=longd, with_old_daily=with_old_daily, fixes=fixes)
         names = {}
         for s_ in sorted(ign_out.pop("syms")):   # names and exchanges for the chart and the copy
@@ -2019,7 +1914,7 @@ def main():
     if os.environ.get("EMERGING_TEST") == "1":   # emerging-themes back-test (pipeline/emerging.py): log only
         try:
             import emerging
-            emerging.backtest(args.market, prices, days, cfg["value_divisor"], cfg["min_price"], profiles, old_rows, old_themes, log)
+            emerging.backtest(args.market, prices, days, cfg["value_divisor"], cfg["min_price"], profiles, rows + extra, themes, log)
         except Exception as e:  # never stop the update for this
             import traceback
             log(f"Emerging test skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
@@ -2054,8 +1949,6 @@ def main():
     except Exception as e:  # checks must never stop the update
         log(f"Group check skipped: {e}")
 
-    for r in rows + extra:
-        r.pop("tho", None)   # the sheet's matches are for the pipeline only
     payload = {
         "market": args.market,
         "label": cfg["label"],
