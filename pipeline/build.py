@@ -1639,6 +1639,26 @@ def main():
         p = profiles.get(r["s"]) or {}
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
+    if args.market == "in":   # India hybrid classification (his ask, 10 Dec 2026): NSE sector + sub-industry/basic industry
+        try:
+            cls = unseal(os.path.join(ROOT, "data", "class_in.sealed.json"), ensure_theme_key())
+            if cls:
+                cmap, ctd, fell, miss = cls["map"], cls.get("td", {}), [], 0
+                for r in rows + extra:
+                    got = cmap.get(r["s"])
+                    if not got and r.get("ind") in ctd:   # not in the list yet: default from its data label
+                        got = ctd[r["ind"]]
+                        fell.append(r["s"])
+                    if not got:
+                        miss += 1
+                    r["sec"], r["ind"] = (got[0], got[1]) if got else (None, None)
+                profiles = {**profiles, **{r["s"]: {**(profiles.get(r["s"]) or {}), "sec": r["sec"] or "", "ind": r["ind"] or ""}
+                                           for r in rows + extra}}   # same labels for the research steps (not saved)
+                log(f"India classification: {len(rows) + len(extra) - len(fell) - miss} from the list, {len(fell)} by data label, {miss} unclassified")
+                if fell:
+                    log("India classification, not in the list yet: " + " ".join(sorted(fell)[:60]))
+        except Exception as e:  # never stop the update for this
+            log(f"India classification skipped: {type(e).__name__}: {e}")
 
     # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
     study_rows, ix, text = None, None, None
