@@ -4163,7 +4163,7 @@
   function setLegend(i) {
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    $("chartLegend").innerHTML = `${d} &nbsp; <span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`;
+    $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="Stocks within 15% of their all-time high">Breadth ${k.br[i] == null ? "·" : `${num(k.br[i], 0)} of ${num(k.brOf[i], 0)}`}</span>` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
     const av = document.querySelector("#modal .mav");
     const ad = document.querySelector("#modal .madr b"), a = adrAt(k, i);
@@ -4227,9 +4227,17 @@
       upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: false, lastValueVisible: false,
     });
     candles.setData(k.c.map((c, i) => ({ time: time(i), open: k.o[i], high: k.h[i], low: k.l[i], close: c })));
-    const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
-    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
-    vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
+    if (k.br) {   // market breadth in place of the volume panel (his ask, 10 Dec 2026)
+      ch.applyOptions({ rightPriceScale: { scaleMargins: { top: opt.top ?? 0.03, bottom: 0.28 } } });
+      const bl = ch.addLineSeries({ color: "#1DA1F2", lineWidth: 1.5, priceScaleId: "br", priceLineVisible: false, lastValueVisible: true,
+        priceFormat: { type: "custom", minMove: 1, formatter: (v) => Math.round(v).toLocaleString("en-US") } });
+      ch.priceScale("br").applyOptions({ scaleMargins: { top: 0.76, bottom: 0.02 } });
+      bl.setData(k.br.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+    } else {
+      const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
+      ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
+      vol.setData(k.v.map((v, i) => ({ time: time(i), value: v, color: k.c[i] >= k.o[i] ? "rgba(12,143,105,.5)" : "rgba(201,54,62,.5)" })));
+    }
     for (const ma of S.mas) {   // his moving averages: SMA on this chart's own candles (daily / weekly / monthly)
       if (!ma.on) continue;
       const vals = smaArr(k.c, ma.n);
@@ -4307,6 +4315,7 @@
   // timeframe. S.rp.day = the cut, days since 1970 (a daily candle's day; weekly / monthly picks cut at the last
   // trading day of that week / month). Not used in Review Setups, which has its own date.
   S.rp = { day: null, pick: false, step: [1, 5, 10, 20].includes(+store.get("mp.rpStep")) ? +store.get("mp.rpStep") : 1 };
+  S.breadthOn = store.get("mp.breadth") !== "0";   // market breadth line on index charts: shown unless he hid it
   let rawCache = null;     // { m, sym, k }: the last stock's full daily candles, so a step doesn't fetch again
   const rpOn = () => S.rp.day != null;
   const dayIso = (t) => new Date(t * 86400000).toISOString().slice(0, 10);
@@ -4468,6 +4477,16 @@
     k.sma20 = smaArr(k.c, 20);
     k.tov = k.t.map((_, i) => dayAt(k, tovA, i));
     k.asIdx = null;
+    const B = s.isIndex && S.breadthOn && d && d.breadth;
+    if (B && B.t && B.t.length) {   // breadth on each candle's last day (weekly / monthly: the period's last trading day)
+      k.br = []; k.brOf = []; let j = 0;
+      for (let i = 0; i < k.t.length; i++) {
+        const end = i + 1 < k.t.length ? k.t[i + 1] - 1 : (lim != null && (rp || !S.showNext) ? lim : Infinity);
+        while (j < B.t.length && B.t[j] <= end) j++;
+        const ok = j > 0 && B.t[j - 1] >= k.t[i];
+        k.br.push(ok ? B.n[j - 1] : null); k.brOf.push(ok ? B.of[j - 1] : null);
+      }
+    }
     if (lim != null && S.showNext && !rp) {
       let i = k.t.length - 1; while (i >= 0 && k.t[i] > lim) i--;
       if (i < 0) { $("chartIn").innerHTML = `<div class="empty">No candles on or before ${esc(fmtDate(d.asOf))}.</div>`; return; }
@@ -4543,7 +4562,8 @@
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
-        <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>
+        <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>${s.isIndex && d && d.breadth ? `
+        <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: how many stocks closed within 15% of their all-time high. Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
         <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
         <i class="s3sep"></i>
         <span class="mwl" id="mwl">${wlButton(s)}</span>
@@ -4562,6 +4582,11 @@
     $("tfBtn").addEventListener("click", (e) => { e.stopPropagation(); $("tfMenu").hidden = !$("tfMenu").hidden; });
     $("tfMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) { $("tfMenu").hidden = true; setTf(b.dataset.tf); } });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
+    $("brBtn")?.addEventListener("click", (e) => {   // show / hide the breadth line on index charts; remembered
+      e.stopPropagation(); S.breadthOn = !S.breadthOn; store.set("mp.breadth", S.breadthOn ? "1" : "0");
+      e.currentTarget.classList.toggle("on", S.breadthOn); e.currentTarget.textContent = `Breadth ${S.breadthOn ? "on" : "off"}`;
+      if (S.chartStock) drawChart(S.market, S.chartStock, true);
+    });
     { const sy = $("mSym"); sy.addEventListener("click", (e) => { e.stopPropagation(); chartSearch(); }); sy.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); chartSearch(); } }); }
     S.chartTheme = null;
     themeRsLine(d, s);
@@ -4721,7 +4746,7 @@
     const paint = () => {
       if (!inp.value.trim()) { box.hidden = true; return; }
       box.innerHTML = res.length ? res.map((x, i) => x.index
-        ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.index.n)}</span><span class="note">${esc(x.index.etf)} ETF</span></button>`
+        ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.index.n)}</span><span class="note">${x.index.etf ? esc(x.index.etf) + " ETF" : ""}</span></button>`
         : x.theme
         ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.theme.name)}</span></button>`
         : `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="sym">${esc(x.s)}</span><span class="nm2">${esc(x.n)}</span>${rsCell(x.r3)}</button>`).join("")
@@ -5070,12 +5095,12 @@
     return ixs.concat(themes, stocks);
   }
   const idxList = () => ((S.data[S.market] || {}).indices || curData()?.indices || []);
-  function idxStock(x) { return { s: x.s, n: `${x.n} (${x.etf} ETF)`, x: "ETF", isIndex: true }; }
+  function idxStock(x) { return { s: x.s, n: x.etf ? `${x.n} (${x.etf} ETF)` : x.n, x: x.etf ? "ETF" : "Index", isIndex: true }; }
   function showResults() {
     const box = $("gres");
     if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
     box.innerHTML = gResults.map((s, i) => s.index
-      ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.index.n)}</span><span class="note">${esc(s.index.etf)} ETF</span></button>`
+      ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.index.n)}</span><span class="note">${s.index.etf ? esc(s.index.etf) + " ETF" : ""}</span></button>`
       : s.theme
       ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.theme.name)}</span><span class="note">${esc(s.theme.group)}</span></button>`
       : `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
