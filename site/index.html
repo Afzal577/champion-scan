@@ -1339,6 +1339,9 @@
   .lgrid .lcc.h3 .h3lab .h3a { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
   .lgrid .lcc.h3 .h3lab .sym { font-size: 13.5px; font-weight: 800; color: var(--c1-ink, var(--ink)); flex: none; }
   .lgrid .lcc.h3 .h3lab .nm { font-size: 11.5px; color: var(--body); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  /* the symbol and name take taps (his report, 10 Dec 2026): on a phone the chart under the label swallows the touch, so a tap on
+     the symbol never reached the tile and the full chart didn't open */
+  .lgrid .lcc.h3 .h3lab .sym, .lgrid .lcc.h3 .h3lab .nm { pointer-events: auto; cursor: pointer; }
   .lgrid .lcc.h3 .h3lab .th { font-size: 11.5px; font-weight: 700; color: var(--c1-ink, var(--ink)); flex: none; pointer-events: auto; cursor: pointer; }
   .lgrid .lcc.h3 .h3lab .th:hover { text-decoration: underline; }
   .lgrid .lcc.h3 .h3lab .h3b { display: flex; align-items: center; gap: 4px 8px; flex-wrap: nowrap; font-size: 11px; color: var(--mute); white-space: nowrap; }
