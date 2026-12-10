@@ -1228,6 +1228,17 @@ def match_themes(market, rows, stocks):
     log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
     if dump:
         dump_untagged(rows, stocks)
+    if os.environ.get("DUMP_UNTAGGED") == "tags":   # unified tags review (his ask, 10 Dec 2026): sealed for pipeline/tags_pub.pem
+        import study
+        box = study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"), {
+            "themes": out,
+            "rows": [[r["s"], stocks[r["s"]]["name"], r.get("sec") or "", r.get("ind") or "", round(r["v"] or 0, 2), r.get("th", [])]
+                     for r in sorted(rows, key=lambda r: -(r["v"] or 0))]})
+        text = json.dumps(box)
+        print(f"TAGS_SEALED_BEGIN {market}", flush=True)
+        for i in range(0, len(text), 3000):
+            print("TAGS_SEALED|" + text[i:i + 3000], flush=True)
+        print("TAGS_SEALED_END", flush=True)
     return out
 
 
