@@ -303,6 +303,7 @@
   .crsmenu button { border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
   .crsmenu button.on { background: var(--tint); border-color: var(--blue-l); color: var(--blue-d); }
   .crsmenu button.on::before { content: "✓ "; }
+  .crsmenu button.crshide { margin-left: 4px; border-style: dashed; }
   .mbox #mtags { border-top: 1px solid var(--line); }
   .pos { color: var(--up); }
   .qbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 920px; }
@@ -4724,7 +4725,8 @@
     const btn = e.target.closest("#crsBtn"), m = $("crsMenu");
     if (btn) {
       e.stopPropagation();
-      m.innerHTML = `<span class="lb">RS on charts</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.chartRs.includes(k) ? "on" : ""}">${l}</button>`).join("");
+      m.innerHTML = `<span class="lb">RS on charts</span>` + WIN.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.chartRs.includes(k) ? "on" : ""}">${l}</button>`).join("") +
+        `<button type="button" class="crshide" data-hide="1" title="Hide RS on the charts; Chart ✎ › RS brings it back">Hide RS</button>`;
       m.hidden = !m.hidden;
       if (!m.hidden) {   // keep the menu on screen: open rightwards unless that runs off the edge
         m.style.left = "0"; m.style.right = "auto";
@@ -4742,11 +4744,14 @@
       if (tb.classList.contains("on")) { goFromChart({ view: id.startsWith("i:") ? "industries" : "themes", group: id.slice(2), q: "" }); return; }
       S.chartTheme = id; const src = rsSrc(); themeRsLine(src.d, src.s); return;
     }
+    // hide RS fully from the chart itself (his ask, 10 Dec 2026): Hide RS, or untick the last window. Same switch as Chart ✎ › RS.
+    const hideRs = () => { S.cset.rs = 0; store.set("mp.cset", JSON.stringify(S.cset)); m.hidden = true; csApply(); };
+    if (e.target.closest("#crsMenu button[data-hide]")) { e.stopPropagation(); hideRs(); return; }
     const b = e.target.closest("#crsMenu button[data-k]");
     if (b) {
       e.stopPropagation();
       const k = b.dataset.k, on = S.chartRs.includes(k);
-      if (on && S.chartRs.length === 1) return;
+      if (on && S.chartRs.length === 1) { hideRs(); return; }
       S.chartRs = on ? S.chartRs.filter((x) => x !== k) : WIN.map(([x]) => x).filter((x) => x === k || S.chartRs.includes(x));
       store.set("mp.chartRs", JSON.stringify(S.chartRs));
       b.classList.toggle("on", !on);
