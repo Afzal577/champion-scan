@@ -2754,8 +2754,9 @@
   const lGet = (name, key, def) => { try { const v = JSON.parse(store.get(`mp.l${name}.${key}`) || "null"); return v ?? def; } catch (e) { return def; } };
   const lSet = (name, key, v) => store.set(`mp.l${name}.${key}`, JSON.stringify(v));
   S.psz = [25, 50, 100].includes(Number(store.get("mp.psz"))) ? Number(store.get("mp.psz")) : 50;
-  // table rows: Compact (MarketInOut-like, 50 rows on one screen) or Comfortable (his call, 6 Dec 2026); phones start Comfortable
-  S.dens = ["c", "f"].includes(store.get("mp.dens")) ? store.get("mp.dens") : (lMode() === "d" ? "c" : "f");
+  // table rows: Compact only, everywhere, phones too (his call, 10 Dec 2026: Comfortable removed)
+  S.dens = "c";
+  document.body.classList.add("dense");
   S.lpg = (() => { try { return JSON.parse(store.get("mp.lpg") || "{}") || {}; } catch (e) { return {}; } })();
   const lPgSet = (pk, n) => { S.lpg[pk] = n; store.set("mp.lpg", JSON.stringify(S.lpg)); };
   const LGROUP_DEF = { all: false, scan: true, watch: true, sectors: true, themes: true, industries: false };
@@ -2959,7 +2960,7 @@
     return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
       ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
-      ${S.cv ? "" : `<span class="cvopt"><span class="lbl">Rows</span><div class="seg cvseg" id="lDens" title="Row height"><button type="button" data-d="c" class="${S.dens === "c" ? "on" : ""}">Compact</button><button type="button" data-d="f" class="${S.dens === "c" ? "" : "on"}">Comfortable</button></div></span>`}
+
       ${disp}
       </div><div class="lbr2">
       ${m.o.picksOut ? "" : lPicks(m)}
@@ -3110,7 +3111,7 @@
       lSet("pick", LV.pk, p); lPgSet(LV.pk, 0); rerender();
     });
     if ($("lUndo")) { $("lUndo").addEventListener("click", markUndo); clearTimeout(S.undoT); if (S.lastMark) S.undoT = setTimeout(() => { S.lastMark = null; const u = $("lUndo"); if (u) u.hidden = true; }, 8000); }
-    if ($("lDens")) $("lDens").addEventListener("click", (e) => { const b = e.target.closest("button[data-d]"); if (!b || b.dataset.d === S.dens) return; S.dens = b.dataset.d; store.set("mp.dens", S.dens); rerender(); });
+
     // the column names stay on screen while scrolling, when the table fits the width (a sideways-scrolling table can't pin them)
     const lc = wrap.querySelector(".lcard"), sc = lc && lc.querySelector(".scroll");
     if (sc) { const fit = () => lc.classList.toggle("fit", sc.scrollWidth <= sc.clientWidth + 1); fit(); requestAnimationFrame(fit); }
