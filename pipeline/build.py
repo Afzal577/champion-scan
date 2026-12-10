@@ -1717,6 +1717,14 @@ def main():
         import traceback
         log(f"Theme Study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     themes = match_themes(args.market, rows + extra, stocks)
+    if os.environ.get("DUMP_UNTAGGED") == "tags":   # tags review: business descriptions too, sealed for pipeline/tags_pub.pem
+        import study
+        text = json.dumps(study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"),
+                                         {r["s"]: (profiles.get(r["s"]) or {}).get("d") or "" for r in rows + extra}))
+        print(f"TAGS_SEALED_BEGIN desc_{args.market}", flush=True)
+        for i in range(0, len(text), 3000):
+            print("TAGS_SEALED|" + text[i:i + 3000], flush=True)
+        print("TAGS_SEALED_END", flush=True)
     if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
         try:
             import study
