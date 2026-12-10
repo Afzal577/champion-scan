@@ -1769,8 +1769,13 @@
     const more = ts.slice(max).map((x) => x.t.name).join(", ");
     return `<span class="tags">${shown}${ts.length > max ? `<span class="tg more" title="${esc(more)}">+${ts.length - max}</span>` : ""}</span>`;
   }
-  function related(d, s, n = 14) {
-    const mine = new Map((s.th || []).map(([ti, lv]) => [ti, lv >= 2]));
+  const PEER_UMBRELLA = new Set(["PSU", "GST cut beneficiaries", "Infrastructure capex", "Rural recovery", "Urban consumption", "Credit growth",
+    "Rate cut beneficiaries", "China+1", "India–US trade deal", "Premiumisation", "Steel safeguard duty", "Summer demand",
+    "Healthcare expansion", "Data and AI beneficiaries", "Housing demand", "Bank turnaround",
+    "Housing Market", "Rate Cut Beneficiaries", "Infrastructure Spending", "Reshoring", "Tariff Beneficiaries",
+    "Bank Deregulation", "M&A & IPO Revival", "Meme Stocks", "Latin America", "Return to Office", "GLP-1 Food Risk"]);
+  function related(d, s, n = 14) {   // umbrella tags (PSU, macro beneficiaries) don't relate stocks (his report, 10 Dec 2026)
+    const mine = new Map((s.th || []).filter(([ti]) => !PEER_UMBRELLA.has((d.themes[ti] || {}).name)).map(([ti, lv]) => [ti, lv >= 2]));
     const out = [];
     for (const o of d.stocks) {
       if (o === s) continue;
@@ -1779,7 +1784,7 @@
         const w = mine.get(ti) && lv >= 2 ? 3 : 2; sc += w;
         if (w > best) { best = w; why = d.themes[ti].name; }
       }
-      if (s.ind && o.ind === s.ind) { sc += 1.5; if (!why) why = o.ind; }
+      if (s.ind && o.ind === s.ind && o.sec === s.sec) { sc += 3; if (!why) why = o.ind; }
       if (sc > 0) out.push({ o, sc, why });
     }
     out.sort((a, b) => (b.sc - a.sc) || ((b.o.r3 ?? -1) - (a.o.r3 ?? -1)));
@@ -4815,14 +4820,17 @@
   // for a stock without one, a stand-in from themes and industry. A peer clicked in the panel keeps the list it came
   // from (walk TCS's peers without the list changing); "Peers of …" switches to the open stock's own list.
   S.peerBase = null; S.peerPe = null; S.peerSortT = null;
+  // Same rules as pipeline/peers.py (his report, 10 Dec 2026): umbrella tags never make peers; same industry plus a
+  // shared theme, or two shared themes, first; then the same industry; then one shared theme only.
   function peerFallback(d, s) {
-    const mine = new Map((s.th || []).map(([ti, lv]) => [ti, lv >= 2]));
+    const tn = (ti) => ((d.themes || [])[ti] || {}).name;
+    const mine = new Set((s.th || []).map(([ti]) => ti).filter((ti) => !PEER_UMBRELLA.has(tn(ti))));
     const out = [];
     for (const o of d.stocks) {
       if (o.s === s.s) continue;
-      let t = 9;
-      for (const [ti, lv] of (o.th || [])) if (mine.has(ti)) t = Math.min(t, mine.get(ti) && lv >= 2 ? 2 : 3);
-      if (t > 3 && s.ind && o.sec === s.sec && o.ind === s.ind) t = 3;
+      const k = (o.th || []).filter(([ti]) => mine.has(ti)).length;
+      const same = s.ind && o.sec === s.sec && o.ind === s.ind;
+      const t = same ? (k ? 2 : 3) : k >= 2 ? 2 : k ? 4 : 9;
       if (t < 9) out.push([o, t]);
     }
     out.sort((a, b) => (a[1] - b[1]) || ((b[0].v ?? 0) - (a[0].v ?? 0)));

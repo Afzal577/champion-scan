@@ -4,8 +4,10 @@ One ordered list per stock for the chart's Peers panel, no theme / industry head
 same theme or industry may appear), but ordered:
 
   tier 1  same hand-checked peer group: direct competitors (same products, same customers)
-  tier 2  a related peer group named in "near", or the same theme where both have it as their main business
-  tier 3  any shared theme, or the same industry
+  tier 2  a related peer group named in "near"; same industry plus a shared theme; or two shared themes
+  tier 3  the same industry
+  tier 4  one shared theme only (another industry)
+Umbrella tags (PSU, macro beneficiaries) never count.
 
 Inside a tier the order is closeness of price behaviour plus dominance: the average of two ranks, the
 correlation of daily moves with the market's move taken out (last 126 days), and 50-day traded value
@@ -145,25 +147,28 @@ def build(market, rows, prices, themes, curated, log, review=None, today_gainers
             for nid in gid[g].get("near", []):
                 for o in (gid.get(nid) or {}).get("m", []):
                     put(o, 2)
-        main_th = [ti for ti, l in r.get("th", []) if l >= 2 and ti not in skip]
-        for ti in main_th:
-            for o in th_main.get(ti, []):
-                put(o, 2)
-        for ti, _ in r.get("th", []):
-            if ti in skip:
-                continue
+        # Overlap decides the tier (his report, 10 Dec 2026: TCS listed data-centre names, MARUTI EV names, before
+        # their own industry). Industry and business themes each count once.
+        my_th = {ti for ti, _ in r.get("th", []) if ti not in skip}
+        my_ind = (r.get("sec"), r["ind"]) if r.get("ind") else None
+        share = {}
+        for ti in my_th:
             for o in th_all.get(ti, []):
-                put(o, 3)
-        if r.get("ind"):
-            for o in ind_m.get((r.get("sec"), r["ind"]), []):
-                put(o, 3)
+                share[o] = share.get(o, 0) + 1
+        same_ind = set(ind_m.get(my_ind, [])) if my_ind else set()
+        for o in set(share) | same_ind:
+            k = share.get(o, 0)
+            if o in same_ind:
+                put(o, 2 if k else 3)        # same industry and a shared theme / same industry
+            else:
+                put(o, 2 if k >= 2 else 4)   # two shared themes / one shared theme only
         for o in excl.get(s, []):
             tier.pop(o, None)
         for o, xs in excl.items():   # exclusions work both ways
             if s in xs:
                 tier.pop(o, None)
         out = []
-        for t in (1, 2, 3):
+        for t in (1, 2, 3, 4):
             cand = [o for o, x in tier.items() if x == t]
             if not cand:
                 continue
