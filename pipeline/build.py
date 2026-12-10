@@ -1337,19 +1337,128 @@ def encrypt(payload_bytes, password):
 
 
 # Index charts (his ask, 10 Dec 2026). Twelve Data lists the NSE indices but gives no prices for them on this plan
-# (probe, 10 Dec 2026), and no US index at all, so each index is charted from the ETF that tracks it.
+# (probe, 10 Dec 2026), and no US index at all. India: the real index from NSE's own index history (his ask,
+# 10 Dec 2026: "We do not want ETF charts"), the ETF only if NSE gives nothing. US: the ETF that tracks the index.
 INDEX_CHARTS = {
     "us": [("SPY", "ARCX", "S&P 500"), ("QQQ", "XNMS", "Nasdaq 100"), ("IWM", "ARCX", "Russell 2000"), ("DIA", "ARCX", "Dow Jones")],
     "in": [("MONIFTY500", "XNSE", "Nifty 500"), ("NIFTYBEES", "XNSE", "Nifty 50"), ("HDFCSML250", "XNSE", "Nifty Smallcap 250"),
            ("MID150BEES", "XNSE", "Nifty Midcap 150"), ("JUNIORBEES", "XNSE", "Nifty Next 50"), ("BANKBEES", "XNSE", "Nifty Bank")],
 }
+NSE_INDEX = {"Nifty 500": ("NIFTY500", "NIFTY 500"), "Nifty 50": ("NIFTY50", "NIFTY 50"),
+             "Nifty Smallcap 250": ("NIFTYSMLCAP250", "NIFTY SMALLCAP 250"), "Nifty Midcap 150": ("NIFTYMIDCAP150", "NIFTY MIDCAP 150"),
+             "Nifty Next 50": ("NIFTYNEXT50", "NIFTY NEXT 50"), "Nifty Bank": ("NIFTYBANK", "NIFTY BANK")}
+NSE_HIST = "https://www.nseindia.com/api/historicalOR/indicesHistory?indexType={name}&from={a}&to={b}"
+NSE_WINDOW = 60          # days per request (NSE allows up to 365 but returns at most ~70 rows)
+NSE_BACKFILL = 80        # older windows per index per run (about 13 years), until the index's first day is reached
+
+
+def nse_index_history(names):
+    """{index name: prices dict} of daily index candles from NSE's index history, cached in state/nse_index.json.
+    Each run adds the newest days; older years are filled in a slice per run until NSE has nothing older."""
+    import urllib.parse
+    import urllib.request
+    path = os.path.join(STATE_DIR, "nse_index.json")
+    try:
+        with open(path) as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        cache = {}
+    hdr = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+           "Accept": "application/json"}
+    fails = [0]
+
+    def window(name, a, b):
+        url = NSE_HIST.format(name=urllib.parse.quote(name), a=a.strftime("%d-%m-%Y"), b=b.strftime("%d-%m-%Y"))
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=40) as r:
+                    j = json.loads(r.read())
+                time.sleep(0.4)
+                out = {}
+                for x in j.get("data") or []:
+                    d = dt.datetime.strptime(x["EOD_TIMESTAMP"].title(), "%d-%b-%Y").date().isoformat()
+                    c = float(x.get("EOD_CLOSE_INDEX_VAL") or 0)
+                    if c > 0:
+                        o, h, lo = (float(x.get(k) or c) for k in ("EOD_OPEN_INDEX_VAL", "EOD_HIGH_INDEX_VAL", "EOD_LOW_INDEX_VAL"))
+                        tov = float(x.get("HIT_TURN_OVER") or 0) * 1e7   # rupees; volume = turnover / close, so Avg Vol reads in rupees
+                        out[d] = [o or c, max(h, c), min(lo or c, c), c, tov / c]
+                return out
+            except Exception:
+                time.sleep(2 + 3 * attempt)
+        fails[0] += 1
+        return None
+
+    today = dt.date.today()
+    for name in names:
+        ent = cache.setdefault(name, {"bars": {}, "done": False})
+        bars = ent["bars"]
+        if fails[0] >= 6:
+            break
+        # newest days: from a week before the last cached day (or 60 days back) to today
+        start = (dt.date.fromisoformat(max(bars)) - dt.timedelta(days=7)) if bars else today - dt.timedelta(days=NSE_WINDOW)
+        b = today
+        while b >= start:
+            a = max(start, b - dt.timedelta(days=NSE_WINDOW - 1))
+            got = window(name, a, b)
+            if got is None:
+                break
+            bars.update(got)
+            b = a - dt.timedelta(days=1)
+        # older years, a slice per run
+        empty, n = 0, 0
+        b = dt.date.fromisoformat(min(bars)) - dt.timedelta(days=1) if bars else start - dt.timedelta(days=1)
+        while not ent["done"] and n < NSE_BACKFILL:
+            if b.year < 1990:
+                ent["done"] = True
+                break
+            a = b - dt.timedelta(days=NSE_WINDOW - 1)
+            got = window(name, a, b)
+            n += 1
+            if got is None:
+                break
+            if got:
+                bars.update(got)
+                empty = 0
+            else:
+                empty += 1
+                if empty >= 4:   # about eight months with nothing: before the index began
+                    ent["done"] = True
+            b = a - dt.timedelta(days=1)
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(cache, f, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+    out = {}
+    for name in names:
+        bars = (cache.get(name) or {}).get("bars") or {}
+        if len(bars) < 20:
+            continue
+        ds = sorted(bars)
+        a = np.array([bars[d] for d in ds], float)
+        out[name] = {"dates": ds, "open": a[:, 0], "high": a[:, 1], "low": a[:, 2], "close": a[:, 3], "volume": a[:, 4]}
+        log(f"NSE index {name}: {len(ds)} days, {ds[0]} to {ds[-1]}{'' if cache[name].get('done') else ' (older years still loading)'}")
+    if fails[0]:
+        log(f"NSE index history: {fails[0]} requests failed")
+    return out
 
 
 def fetch_index_charts(market):
-    """Daily candles of each index ETF, as far back as Twelve Data goes (one request each).
+    """Daily candles of each index: India from NSE, else the ETF that tracks it, as far back as Twelve Data goes.
     Returns (rows for write_charts, prices, list for the page)."""
     rows, prices, listing = [], {}, []
+    nse = {}
+    if market == "in":
+        try:
+            nse = nse_index_history([v[1] for v in NSE_INDEX.values()])
+        except Exception as e:  # fall back to the ETFs
+            log(f"NSE index history skipped: {type(e).__name__}: {e}")
     for sym, mic, name in INDEX_CHARTS.get(market, []):
+        real = NSE_INDEX.get(name) if market == "in" else None
+        if real and real[1] in nse:
+            prices[real[0]] = nse[real[1]]
+            rows.append({"s": real[0], "n": name, "x": "Index"})
+            listing.append({"s": real[0], "n": name})
+            continue
         try:
             data = td_get("/time_series", {"symbol": sym, "mic_code": mic, "interval": "1day", "outputsize": 5000, "order": "asc"}) or {}
             v = [x for x in (data.get("values") or []) if float(x.get("close") or 0) > 0]
@@ -1366,8 +1475,57 @@ def fetch_index_charts(market):
             listing.append({"s": sym, "n": name, "etf": sym})
         except Exception as e:   # never stop the update for an index chart
             log(f"Index chart {name} ({sym}) skipped: {type(e).__name__}")
-    log(f"Index charts: {', '.join(x['n'] for x in listing) or 'none'}")
+    log(f"Index charts: {', '.join(x['n'] + ('' if x.get('etf') else ' (index)') for x in listing) or 'none'}")
     return rows, prices, listing
+
+
+BREADTH_PCT = 0.15   # within 15% of the all-time high (his ask, 10 Dec 2026)
+
+
+def market_breadth(market, rows, prices, longd):
+    """Market breadth line (his ask, 10 Dec 2026): on each day, how many of the market's rated stocks closed within 15%
+    of their all-time high. All-time high = highest high since 2001: the cached monthly candles (2001 on) and daily
+    candles (2012 on) before the daily prices, rescaled to them, then the daily prices; bad one-bar spikes cut back.
+    Returns {"t": [days since 1970], "n": [count], "of": [stocks with a price that day]} or None."""
+    epoch = np.datetime64("1970-01-01", "D")
+    cnt, tot = {}, {}
+    used = 0
+    for r in rows:
+        p = prices.get(r["s"])
+        if not p or len(p["dates"]) < 2:
+            continue
+        L = longd.get(r["s"]) or {}
+        try:
+            d = with_old_daily(p, L.get("d"))
+            o, h, l, c = clip_wicks(d["open"], d["high"], d["low"], d["close"], "d", market)
+            prior = 0.0
+            M = L.get("m")
+            if M and len(M["dates"]):   # monthly candles before the daily ones: only their highest high is needed
+                mb, n_old = tf_series(p, L, "m")
+                if n_old:
+                    _, mh, _, _ = clip_wicks(mb["open"][:n_old + 2], mb["high"][:n_old + 2], mb["low"][:n_old + 2],
+                                             mb["close"][:n_old + 2], "m")
+                    first = str(d["dates"][0])[:7]
+                    keep = [i for i in range(n_old) if str(mb["dates"][i])[:7] < first]
+                    if keep:
+                        prior = float(np.nanmax(mh[keep]))
+            ath = np.maximum.accumulate(np.maximum(np.nan_to_num(h, nan=0.0), prior))
+            near = c >= (1 - BREADTH_PCT) * ath
+            t = (np.array([str(x)[:10] for x in d["dates"]], dtype="datetime64[D]") - epoch).astype(np.int64)
+        except Exception:
+            continue
+        used += 1
+        for ti, ok in zip(t.tolist(), near.tolist()):
+            tot[ti] = tot.get(ti, 0) + 1
+            if ok:
+                cnt[ti] = cnt.get(ti, 0) + 1
+    if not tot:
+        return None
+    big = max(tot.values())
+    ts = [t for t in sorted(tot) if tot[t] >= 0.05 * big]   # drop holiday days where only a handful of stocks traded
+    log(f"Market breadth {market}: {cnt.get(ts[-1], 0)} of {tot[ts[-1]]} stocks within {int(BREADTH_PCT * 100)}% of their"
+        f" all-time high on the latest day; {len(ts)} days from {str(epoch + ts[0])}; {used} stocks")
+    return {"t": ts, "n": [cnt.get(t, 0) for t in ts], "of": [tot[t] for t in ts]}
 
 
 def chart_file_name(sym):
@@ -1918,6 +2076,12 @@ def main():
         payload["breakouts"] = bo_out   # Past breakouts tab (pipeline/bases.py)
     if ign_out:
         payload["ignitions"] = ign_out   # Theme Ignitions tab (pipeline/ignition.py)
+    try:   # market breadth line under the index charts
+        br = market_breadth(args.market, rows, prices, longd)
+        if br:
+            payload["breadth"] = br
+    except Exception as e:  # never stop the update for this
+        log(f"Market breadth skipped: {type(e).__name__}: {e}")
     ix_rows, ix_prices, ix_list = [], {}, []
     try:
         ix_rows, ix_prices, ix_list = fetch_index_charts(args.market)
