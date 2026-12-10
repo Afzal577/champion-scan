@@ -30,9 +30,11 @@ permissions:
   pages: write
   id-token: write
 
+# Page-only runs (design changes) have their own queue, so they go live at once instead of waiting behind a data run
+# (his rule, 10 Dec 2026); a newer page run replaces an older one still waiting. Data runs keep one queue.
 concurrency:
-  group: market-pulse
-  cancel-in-progress: false
+  group: ${{ (inputs.market == 'page' || startsWith(github.event.head_commit.message, 'Page run')) && 'market-pulse-page' || 'market-pulse' }}
+  cancel-in-progress: ${{ inputs.market == 'page' || startsWith(github.event.head_commit.message, 'Page run') }}
 
 jobs:
   update:
@@ -141,6 +143,9 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           mkdir -p _site/data
+          # a run from main publishes the newest page on main, not the one it started with, so a long data run can't
+          # put back an older design that went live while it was running
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && git fetch --depth=1 origin main; then git checkout FETCH_HEAD -- site; fi
           cp site/index.html _site/
           cp -r site/vendor _site/vendor
           cp -r site/img _site/img
