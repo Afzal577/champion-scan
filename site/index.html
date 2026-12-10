@@ -1331,6 +1331,17 @@
   #gt.gtv1 tbody tr:hover td.hc { box-shadow: inset 0 2px 0 var(--blue), inset 0 -2px 0 var(--blue); }
   #gt.gtv1 tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
   #gt.gtv1 tbody tr:hover .gname { color: var(--blue-d); }
+  /* centred, only as wide as the data (his call, 10 Dec 2026): every page with a table sits in the middle, its boxes as wide
+     as the widest of them; the chart grids and the pages without a table keep the full width */
+  @media (min-width: 700px) {
+    #view:has(table.lt):not(:has(.lgrid)) { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; }
+    #view:has(table.lt):not(:has(.lgrid)) > * { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; min-width: 0; }
+    body.cvwide #view > .card.lcard:has(> .scroll > #gt) { width: auto; }
+    #view:not(:has(.lgrid)) .lwrap .card.lcard { width: max-content; max-width: 100%; }
+    #view:not(:has(.lgrid)) .lwrap table.lt { width: auto; }
+  }
+  table.lt th.dragh { cursor: grab; } table.lt th.drag { opacity: .45; }
+  table.lt th.dropL { box-shadow: inset 3px 0 0 var(--blue); } table.lt th.dropR { box-shadow: inset -3px 0 0 var(--blue); }
 </style>
 </head>
 <body>
@@ -2987,8 +2998,9 @@
     if (x.cols && !x.adrIn) { for (const m of Object.keys(x.cols)) { if (m === "p") continue; const c = x.cols[m]; if (Array.isArray(c) && !c.includes("adr")) { const i = c.indexOf("v"); c.splice(i < 0 ? c.length : i + 1, 0, "adr"); } } x.adrIn = 1; xsSet(x); } }
   function lCols() {
     const m = lMode(), c = (xsGet().cols || {})[m];
-    const v = Array.isArray(c) ? c.filter((k) => LCOL[k] && LCOLS.some((x) => x.k === k)) : null, ord = LCOLS.map((x) => x.k);
-    return (v && v.length ? v : LCOLS_DEF[m]).slice().sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
+    // his order (drag and drop, his ask 10 Dec 2026): kept as saved; the default sets come in the standard order
+    const v = Array.isArray(c) ? c.filter((k, i) => LCOL[k] && LCOLS.some((x) => x.k === k) && c.indexOf(k) === i) : null, ord = LCOLS.map((x) => x.k);
+    return v && v.length ? v.slice() : LCOLS_DEF[m].slice().sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
   }
   function lColsSet(arr) { const x = xsGet(); x.cols = x.cols || {}; x.ct = x.ct || {}; x.cols[lMode()] = arr; x.ct[lMode()] = Date.now(); xsSet(x); }
 
@@ -3286,6 +3298,35 @@
       p.querySelector("#lfx").addEventListener("click", () => cur ? save(null) : p.remove());
     }
   }
+  // a column switched back on goes after the nearest column that comes before it in the standard order
+  function colIns(cols, k) {
+    const ord = LCOLS.map((x) => x.k), i = ord.indexOf(k);
+    let at = 0;
+    for (let j = i - 1; j >= 0; j--) { const p = cols.indexOf(ord[j]); if (p >= 0) { at = p + 1; break; } }
+    const out = cols.slice(); out.splice(at, 0, k); return out;
+  }
+  // drag a column's name to move it (his ask, 10 Dec 2026); the order is saved with the column set and syncs like it
+  function lDrag(table, rerender) {
+    const hs = [...table.querySelectorAll("thead th[data-k]")].filter((th) => LCOL[th.dataset.k] && lCols().includes(th.dataset.k));
+    let from = null;
+    const clear = () => table.querySelectorAll("th.dropL, th.dropR, th.drag").forEach((t) => t.classList.remove("dropL", "dropR", "drag"));
+    const side = (th, e) => { const r = th.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? "L" : "R"; };
+    for (const th of hs) {
+      th.draggable = true; th.classList.add("dragh"); th.title = th.title || "Drag to move this column";
+      th.addEventListener("dragstart", (e) => { from = th.dataset.k; th.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", from); });
+      th.addEventListener("dragend", () => { from = null; clear(); });
+      th.addEventListener("dragover", (e) => { if (!from) return; e.preventDefault(); e.dataTransfer.dropEffect = "move";
+        table.querySelectorAll("th.dropL, th.dropR").forEach((t) => t.classList.remove("dropL", "dropR"));
+        if (th.dataset.k !== from) th.classList.add("drop" + side(th, e)); });
+      th.addEventListener("drop", (e) => {
+        e.preventDefault(); const to = th.dataset.k, k = from, sd = side(th, e); clear(); from = null;
+        if (!k || to === k) return;
+        const cols = lCols().filter((x) => x !== k); let at = cols.indexOf(to); if (at < 0) return;
+        if (sd === "R") at++;
+        cols.splice(at, 0, k); lColsSet(cols); rerender();
+      });
+    }
+  }
   function lColsPop(anchor, rerender) {
     let cols = lCols();
     const paint = () => {
@@ -3294,13 +3335,13 @@
         return `<div class="lcr${on ? "" : " off"}"><label><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}> ${esc(c.t === "rs" ? "RS " + c.l : c.l)}</label></div>`;
       }).join("");
     };
-    const p = lPop(anchor, `<div class="lph">Columns <span class="sub">for ${esc(LMODE_NAME[lMode()])}</span></div><div class="lnote">Symbol always comes first, then the columns in this order. Your choice applies to every list.</div><div class="lcl"></div>
-      <div class="lpb"><button type="button" class="ghost" id="lcr">Reset</button><button type="button" id="lcok">Done</button></div>`);
+    const p = lPop(anchor, `<div class="lph">Columns <span class="sub">for ${esc(LMODE_NAME[lMode()])}</span></div><div class="lnote">Symbol always comes first. Drag a column's name in the table to move it. Your choice applies to every list.</div><div class="lcl"></div>
+      <div class="lpb"><button type="button" class="ghost" id="lcr" title="The standard columns in the standard order">Reset</button><button type="button" id="lcok">Done</button></div>`);
     paint();
     const apply = () => { lColsSet(cols); rerender(); };
     p.querySelector(".lcl").addEventListener("click", (e) => {
       const ch = e.target.closest("input[data-k]");
-      if (ch) { const k = ch.dataset.k, ord = LCOLS.map((x) => x.k); cols = (ch.checked ? [...cols, k] : cols.filter((x) => x !== k)).sort((a, b) => ord.indexOf(a) - ord.indexOf(b)); if (!cols.length) cols = ["r3"]; paint(); apply(); }
+      if (ch) { const k = ch.dataset.k; cols = ch.checked ? colIns(cols, k) : cols.filter((x) => x !== k); if (!cols.length) cols = ["r3"]; paint(); apply(); }
     });
     p.querySelector("#lcr").addEventListener("click", () => { cols = LCOLS_DEF[lMode()].slice(); paint(); apply(); });
     p.querySelector("#lcok").addEventListener("click", () => p.remove());
@@ -3374,6 +3415,7 @@
     lStar(wrap, (sym) => { if (S.view === "watch") rerender(); else wlPaint(sym); });
     const open = (sym) => { const s = m.all.find((x) => x.s === sym); if (s) openChart(m.d, s, m.all); };   // ‹ › walk the whole list
     const tb = $("lt");
+    if (tb && lMode() === "d") lDrag(tb, rerender);
     if (tb) {
       const sqFocus = () => { const i = $("lsqIn"); if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } };
       const sqSet = (v, open) => { S.lsq[m.pk] = v; S.lsqOpen = open ? m.pk : null; lPgSet(m.pk, 0); rerender(); if (open) sqFocus(); };
