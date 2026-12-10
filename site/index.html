@@ -1905,8 +1905,12 @@
   const wlAddName = () => { const w = wlsLoad(); return wlList(w, w.add).name; };
   const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} ${esc(wlList(wlsLoad(), wlActiveId(wlsLoad())).name)}" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
   const inAdd = (sym) => { const w = wlsLoad(); return wlList(w, w.add).syms.includes(sym); };
-  const wlLabel = (on) => `${on ? "★" : "☆"}<span class="wlt"> <span class="wlv">${on ? "In " : "Add to "}</span>${esc(wlAddName())}</span>`;
-  const wlButton = (s) => `<span class="wlsplit"><button class="wlbtn ${inAdd(s.s) ? "on" : ""}" data-wl="${esc(s.s)}" title="${inAdd(s.s) ? "Remove from" : "Add to"} ${esc(wlAddName())} (A)">${wlLabel(inAdd(s.s))}</button><button class="wlpick" type="button" data-wlpick="${esc(s.s)}" title="Choose the watchlist">▾</button></span>`;
+  // the chart's watchlist button (his call, 10 Dec 2026): it names a list only when the stock is in it, so a list's name
+  // never reads as a label of the stock; a click always asks which list
+  const wlIn = (sym) => wlsLoad().lists.filter((l) => l.syms.includes(sym)).map((l) => l.name);
+  const wlLabel = (sym) => { const n = wlIn(sym); return n.length ? `★<span class="wlt"> In: ${esc(n.join(", "))}</span>` : `☆<span class="wlt"> Watchlist</span>`; };
+  const wlTitle = (sym) => { const n = wlIn(sym); return (n.length ? `In ${n.join(", ")}. ` : "") + "Click to choose the watchlists (A adds to the last one used)"; };
+  const wlButton = (s) => `<span class="wlsplit"><button class="wlbtn ${wlIn(s.s).length ? "on" : ""}" data-wl="${esc(s.s)}" title="${esc(wlTitle(s.s))}">${wlLabel(s.s)}</button><button class="wlpick" type="button" data-wlpick="${esc(s.s)}" title="Choose the watchlists">▾</button></span>`;
   // add / remove sym in a list (default: the last-used list); the list becomes the last-used one
   function toggleStar(sym, id) {
     const w = wlsLoad();
@@ -1925,7 +1929,7 @@
     document.querySelectorAll(`.star[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; });
     document.querySelectorAll(`.cwl[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.outerHTML = cwlBtn({ s: sym }); });
     document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
-      b.classList.toggle("on", onA); b.innerHTML = wlLabel(onA); b.title = `${onA ? "Remove from" : "Add to"} ${wlAddName()} (A)`;
+      b.classList.toggle("on", wlIn(sym).length > 0); b.innerHTML = wlLabel(sym); b.title = wlTitle(sym);
     });
   }
   const addAllBtn = (n, icon) => n ? (icon ? `<span class="wlsplit addall"><button type="button" class="scic" id="addAll" title="Add all ${n.toLocaleString()} (every page) to ${esc(wlAddName())}">☆</button><button type="button" class="scic wlpick" id="addAllPick" title="Add all to another watchlist">▾</button></span>`
@@ -4545,7 +4549,7 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
-    $("mwl").querySelector(".wlbtn").addEventListener("click", (e) => { const w = wlsLoad(); const added = toggleStar(e.currentTarget.dataset.wl, w.add); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`); });
+    $("mwl").querySelector(".wlbtn").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wl); });
     $("mwl").querySelector(".wlpick").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wlpick); });
     $("mhead").querySelectorAll("a[data-gview]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault(); goFromChart({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
@@ -4797,7 +4801,7 @@
     const pin = $("peersIn");
     const rsLab = cols.length ? "RS " + cols.map((c) => lab[c]).join(" ") : "RS";
     pin.innerHTML = `<div class="ptop"><span class="lb">Show</span><span class="prsw"><button type="button" class="prsb${cols.length ? " on" : ""}" id="pRsBtn" title="Which RS columns to show (or none)">${esc(rsLab)} ▾</button><span class="prsm" id="pRsMenu" hidden>${WIN.map(([k, l]) => `<label><input type="checkbox" data-rk="${k}" ${S.peerRs.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}<span class="pnote">None ticked hides RS</span></span></span><button type="button" data-adr="1" class="${S.peerAdr ? "on" : ""}" title="Show or hide ADR % (30 days)">ADR</button><button type="button" data-chg="1" class="${S.peerChg ? "on" : ""}" title="Show or hide the daily change">Chg %</button><button type="button" data-nm="1" class="${S.peerNm ? "on" : ""}" title="Show or hide the company names">Name</button></div>
-      <div class="phd"><span class="k">Closest peers</span><span class="c">${list.length}</span>${base.s !== s.s ? `<a href="#" data-own="1" title="Show ${esc(s.s)}'s own closest peers">Peers of ${esc(s.s)} →</a>` : ""}<button type="button" class="paddall" id="pAddAll" title="Add all ${list.length + 1} to ${esc(wlAddName())}">☆+ All</button></div>
+      <div class="phd"><span class="k">Closest peers</span><span class="c">${list.length}</span>${base.s !== s.s ? `<a href="#" data-own="1" title="Show ${esc(s.s)}'s own closest peers">Peers of ${esc(s.s)} →</a>` : ""}<button type="button" class="paddall" id="pAddAll" title="Add all ${list.length + 1} to a watchlist (asks which)">☆+ All</button></div>
       <div class="pcols"><span></span>${hd("#", "#", true)}${hd("s", "Stock", true)}${S.peerAdr ? hd("adr", "ADR") : ""}${S.peerChg ? hd("d1", "Chg") : ""}${cols.map((c) => hd(c, lab[c])).join("")}</div>
       ${row(base, 0)}
       ${shown.map((o) => row(o, rank.get(o.s))).join("") || `<div class="none">No peers found for this stock.</div>`}
@@ -4825,10 +4829,20 @@
     if (st) { e.stopPropagation(); const added = toggleStar(st.dataset.pstar); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlAddName()}`); again(); return; }
     if (e.target.closest("#pAddAll")) {
       e.stopPropagation();
-      const syms = (S.peerLists[0] || []).map((o) => o.s), w = wlsLoad(), l = wlList(w, w.add), have = new Set(l.syms), add = syms.filter((x) => !have.has(x));
-      if (!add.length) { wlToast(`All ${syms.length} are already in ${l.name}`); return; }
-      if (!confirm(`Add ${add.length} peer${add.length === 1 ? "" : "s"} to ${l.name}?`)) return;
-      l.syms.push(...add); wlsSave(w); updateWlTab(); add.forEach((x) => wlPaint(x)); wlToast(`★ Added ${add.length} to ${l.name}`); again(); return;
+      // always asks which watchlist (his ask, 10 Dec 2026): every list with how many of these it would gain, or a new list
+      const syms = (S.peerLists[0] || []).map((o) => o.s), w0 = wlsLoad();
+      const nNew = (l) => syms.filter((x) => !l.syms.includes(x)).length;
+      const p = lPop(e.target.closest("#pAddAll"), `<div class="lph">Add ${syms.length} peers to</div><div class="lchk">${w0.lists.map((l) => { const n = nNew(l);
+          return `<button type="button" class="ghost" data-wid="${esc(l.id)}" style="text-align:left" ${n ? "" : "disabled"}>${esc(l.name)} <span class="n">${n ? `+${n}` : "all in"}</span></button>`; }).join("")}</div>
+        <form class="wlnew" style="display:flex;gap:6px;margin-top:8px"><input placeholder="New watchlist name" maxlength="40" style="flex:1;min-width:0"><button type="submit">Add</button></form>`);
+      p.style.position = "fixed"; { const r = e.target.closest("#pAddAll").getBoundingClientRect(); p.style.top = (r.bottom + 6) + "px"; p.style.left = Math.max(8, Math.min(r.right - p.offsetWidth, innerWidth - p.offsetWidth - 8)) + "px"; }
+      const addTo = (id) => { const w = wlsLoad(), l = wlList(w, id), add = syms.filter((x) => !l.syms.includes(x));
+        p.remove(); if (!add.length) { wlToast(`All ${syms.length} are already in ${l.name}`); return; }
+        l.syms.push(...add); wlsSave(w); updateWlTab(); add.forEach((x) => wlPaint(x)); wlToast(`★ Added ${add.length} to ${l.name}`); again(); };
+      p.addEventListener("click", (ev) => { const bb = ev.target.closest("[data-wid]"); if (bb && !bb.disabled) addTo(bb.dataset.wid); });
+      p.querySelector(".wlnew").addEventListener("submit", (ev) => { ev.preventDefault(); const name = p.querySelector(".wlnew input").value.trim(); if (!name) return;
+        const w = wlsLoad(), id = "w" + Date.now().toString(36); w.lists.push({ id, name, syms: [] }); wlsSave(w); addTo(id); });
+      return;
     }
     const ph = e.target.closest("[data-pk]");
     if (ph) { const k = ph.dataset.pk, c = S.peerSortT;   // a column sorts this list only; # goes back to closest first
