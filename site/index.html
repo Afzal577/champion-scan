@@ -1233,6 +1233,21 @@
   #mhead.s3h .s3b .s3sec { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }   /* the sector shortens first */
   #mhead.s3h .s3b .s3ind, #mhead.s3h .s3b .s3th, #mhead.s3h .s3b .dot { flex: none; }
   #mhead.s3h .s3b .s3th { color: var(--c1-ink, var(--ink)); font-weight: 800; } #mhead.s3h .s3b .dot { color: var(--mute); }
+  /* the chart legend: Avg vol · ADR · RS inside the chart, top left (his pick "B", 10 Dec 2026). Same-width digits so
+     hovering changes the numbers, never the line. */
+  #modal .pane .cleg { position: absolute; z-index: 5; left: 10px; top: 6px; display: flex; align-items: center; gap: 12px; padding: 2px 6px; border-radius: 6px;
+    background: color-mix(in srgb, var(--card) 80%, transparent); font-size: 11.5px; color: var(--mute); font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #modal .pane .cleg:empty { display: none; }
+  #modal .cleg .q, #modal .cleg .qrs { display: inline-flex; align-items: center; gap: 4px; }
+  #modal .cleg .qrs { gap: 10px; } #modal .cleg .qrs:empty { display: none; }
+  #modal .cleg .q .l { font-size: 11.5px; }
+  #modal .cleg .q b { font-size: 12.5px; font-weight: 800; color: var(--c1-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+  #modal .cleg .mav b { min-width: 4.4em; } #modal .cleg .madr b { min-width: 2.8em; }   /* hovering never shifts the line */
+  #modal .cleg .q.qr b { padding: 0 6px; border-radius: 4px; min-width: 2.2em; text-align: center; }
+  #modal .cleg .q.qr.hm { background: none; } #modal .cleg .q.qr.hm b { background: rgba(var(--hp), var(--a)); } #modal .cleg .q.qr.hm.n b { background: rgba(var(--hn), var(--a)); }
+  #modal .cleg .crsw { position: relative; display: inline-flex; pointer-events: auto; margin-left: -6px; }
+  #modal .cleg .crsbtn { border: 0; background: none; color: var(--mute); padding: 0 4px; font-size: 10px; cursor: pointer; }
+  #modal .cleg .crsmenu { top: calc(100% + 4px); }
   #mhead.s3h .qbox { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: visible; flex: none; background: var(--card); }
   #mhead.s3h .qbox:empty { display: none; }
   #mhead.s3h .q { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 12px; border-left: 1px solid var(--line); min-width: 52px; }
@@ -1400,7 +1415,7 @@
         <span class="rpsep"></span>
         <button type="button" class="rpi rpx" id="rpExit" title="Leave replay" aria-label="Leave replay">×</button>
       </div>
-      <div class="pane"><div class="carea" id="chartIn"></div></div>
+      <div class="pane"><div class="cleg" id="cleg"></div><div class="carea" id="chartIn"></div></div>
       <aside class="peers" id="peers" hidden><div class="pgrip" id="pGrip" title="Drag to widen or narrow"></div><div class="pin" id="peersIn"></div></aside>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
@@ -4327,7 +4342,6 @@
         <div class="s3a"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
         <div class="s3b">${s.sec ? `<a href="#" class="s3sec" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}${s.sec && s.ind ? `<span class="dot">·</span><a href="#" class="s3ind" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}${th0 ? `<span class="dot">·</span><a href="#" class="s3th" data-gview="themes" data-gkey="${esc(th0.t.id)}" title="Open the ${esc(th0.t.name)} theme">${esc(th0.t.name)}</a>` : ""}</div>
       </div>
-      <div class="qbox">${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}</div>
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
@@ -4340,6 +4354,8 @@
         <span class="s3nav"><button type="button" id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button><span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span><button type="button" id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button></span>
       </div>
       <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
+    // Avg vol · ADR · RS sit inside the chart, top left, as one line of text like a chart legend (his pick "B", 10 Dec 2026)
+    $("cleg").innerHTML = `${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
     $("mbar").innerHTML = `<span class="mleg" id="chartLegend"></span><span class="mth" id="mth"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     descClose(); S.chartDesc = null; S.chartDescW = "";
