@@ -1180,6 +1180,42 @@
   body.top2 header.top .tabs button.on { color: #0B2540; }
   html.dark body.top2 header.top .tabs button.on { color: #fff; }
   @media (max-width: 699px) { header.top { margin-bottom: 8px !important; } }
+
+  /* ===== C1 style (his pick, 10 Dec 2026): dark names (blue only on hover), dark-grey headings, small square
+     grey-outline buttons with dark text, the main action dark-filled. P1: the controls sit on a tinted grey panel,
+     the stocks on white, full-width grey break bands. ===== */
+  :root { --c1-ink: #14202B; --c1-head: #33475B; --c1-line: #C9D3DC; --c1-seg: #EEF1F4; --c1-pan: #F4F6F8; --c1-band: #EEF1F4; }
+  html.dark { --c1-ink: #F2F7FB; --c1-head: #B9C6D2; --c1-line: #34485E; --c1-seg: #15263A; --c1-pan: #12233A; --c1-band: #172A40; }
+  table.lt td.lsym .sym, table.lt td.ln, .gname, #gt .gname, .lgrid .cvh .sym, .igtab .iggrp { color: var(--c1-ink); }
+  table.lt td.lsym .sym { font-weight: 700; }
+  table.lt tbody tr:hover td.lsym .sym, table.lt tbody tr:hover td.ln, #gt tbody tr:hover .gname { color: var(--blue-d); }
+  table.lt th, #gt.gtv1 th { color: var(--c1-head); }
+  table.lt th.sorted { color: var(--c1-ink); }
+  button.ghost { border: 1px solid var(--c1-line); background: var(--card); color: var(--c1-ink); border-radius: 4px; padding: 5px 11px; font-size: 12.5px; }
+  button.ghost:hover { border-color: var(--c1-head); }
+  button.ghost.on, .scanbtn.on { background: var(--c1-ink); color: var(--card); border-color: var(--c1-ink); }
+  #lMark { background: var(--c1-ink); color: var(--card); border-color: var(--c1-ink); }
+  .seg { background: var(--c1-seg); border: 1px solid var(--c1-line); border-radius: 4px; padding: 2px; }
+  .seg button { border-radius: 3px; color: var(--c1-head); }
+  .seg button.on { background: var(--c1-ink); color: var(--card); }
+  html.dark .seg button.on, html.dark body.top2 header.top #mktSeg button.on { color: #0B1726; }
+  body.top2 header.top #mktSeg button.on { color: var(--card); }
+  .scic { border: 1px solid var(--c1-line); border-radius: 4px; color: var(--c1-head); }
+  .scic:hover { border-color: var(--c1-head); background: var(--card); }
+  #view input[type=search], #view select, .lpick, .scbox select, .scbox input { border-radius: 4px !important; }
+  @media (min-width: 700px) {
+    .lbar .cvseg button { color: var(--c1-head) !important; }
+    .lbar .cvseg button.on { color: var(--c1-ink) !important; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+    .lbar #lColsBtn, .lbar .mabtn, .lbar #cvChart { color: var(--c1-ink) !important; }
+  }
+  .lpager button.on { background: var(--c1-ink) !important; color: var(--card) !important; border-color: var(--c1-ink) !important; }
+  /* P1 */
+  #view > .toolbar, #view > .scbox, #view > .scanhead, .scbox.mio { background: var(--c1-pan) !important; border-color: var(--line); border-radius: 6px; box-shadow: none; }
+  #view .lbar { background: var(--c1-pan); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; margin: 8px 0 10px; }
+  .card.lcard { border-radius: 6px; }
+  .lbc { background: var(--c1-band) !important; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; margin: 10px 0 8px; }
+  .lbc .bar { display: none; }
+  table.lt tr.boy td, .botab tr.boy td { background: var(--c1-band); box-shadow: none; }
 </style>
 </head>
 <body>
