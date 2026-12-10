@@ -1283,6 +1283,23 @@
     #mhead.s3h .s3tb { order: 4; flex: 1 1 100%; overflow-x: auto; }
     #mhead.s3h .s3b1 { padding: 5px 7px; }
   }
+
+  /* ===== Chart cards H3 (his pick, 10 Dec 2026) ===== */
+  .lgrid .lcc.h3 .cvwrap { position: relative; }
+  .lgrid .lcc.h3 .h3lab { position: absolute; top: 8px; left: 8px; z-index: 4; width: 270px; max-width: calc(100% - 80px); box-sizing: border-box; pointer-events: none;
+    background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .lgrid .lcc.h3 .h3lab .h3a { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+  .lgrid .lcc.h3 .h3lab .sym { font-size: 13.5px; font-weight: 800; color: var(--c1-ink, var(--ink)); flex: none; }
+  .lgrid .lcc.h3 .h3lab .nm { font-size: 11.5px; color: var(--body); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .lgrid .lcc.h3 .h3lab .th { font-size: 11.5px; font-weight: 700; color: var(--c1-ink, var(--ink)); flex: none; pointer-events: auto; cursor: pointer; }
+  .lgrid .lcc.h3 .h3lab .th:hover { text-decoration: underline; }
+  .lgrid .lcc.h3 .h3lab .h3b { display: flex; align-items: center; gap: 4px 8px; flex-wrap: nowrap; font-size: 11px; color: var(--mute); white-space: nowrap; }
+  .lgrid .lcc.h3 .h3lab .h3b b, .lgrid .lcc.h3 .h3lab .h3b span > b { color: var(--c1-ink, var(--ink)); font-weight: 700; }
+  .lgrid .lcc.h3 .h3rs { font-weight: 800; color: var(--c1-ink, var(--ink)); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+  .lgrid .lcc.h3 .h3rs i { font-style: normal; font-weight: 600; color: var(--body); font-size: 10px; margin-right: 3px; }
+  .lgrid .lcc.h3 .h3rs.hm { background: rgba(var(--hp), var(--a)); } .lgrid .lcc.h3 .h3rs.hm.n { background: rgba(var(--hn), var(--a)); }
+  .lgrid .lcc.h3 .h3st { position: absolute; top: 6px; right: 52px; z-index: 4; font-size: 17px; background: none; border: 0; color: #9FB3C5; cursor: pointer; padding: 2px 4px; }
+  .lgrid .lcc.h3 .h3st.on { color: #F5A623; }
 </style>
 </head>
 <body>
@@ -2869,7 +2886,7 @@
         if (!k) { box.innerHTML = `<div class="cvmsg">No candles on or before this date</div>`; return; }
         box.innerHTML = "";
         chartCur = d.currency || "USD";
-        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true, small: true }));
+        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true, small: true, top: Number(el.dataset.top) || 0.03 }));
       } catch (e) {
         if (box && el.isConnected) box.innerHTML = `<div class="cvmsg">${e.message === "nochart" || e.message === "nocharts" ? "Chart arrives with the next update" : "Couldn't load the chart"}</div>`;
       } finally { delete el.dataset.busy; }
@@ -3090,13 +3107,22 @@
   // chart view: the watchlist button on each chart, top right (click adds / removes; double click or long press: pick the list)
   const cwlBtn = (s) => { const on = inWl(s.s), nm = wlList(wlsLoad(), wlActiveId(wlsLoad())).name;
     return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
-  const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} CR</b>` : `<b>$${num(v, 0)}M</b>`;
+  const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} Cr</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
     const { d } = m, SEEN = seenSet();
-    const card = (s) => `<div class="cvcard lcc${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
-      <div class="cvh"><span class="sym">${esc(s.s)}</span><span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span><span class="cr">${crTxt(d, s.v)}</span>${s.adr != null ? `<span class="adr" title="Average daily range, last 30 days">ADR <b>${s.adr.toFixed(1)}%</b></span>` : ""}<span class="grow"></span>${cwlBtn(s)}</div>
-      <div class="cvmeta"><span class="rs2">3M ${rsCell(s.r3)}</span><span class="rs2">6M ${rsCell(s.r6)}</span>${tagsHtml(d, s, 3, m.o.skipTheme)}</div>
-      <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div></div></div>`;
+    // H3 (his pick, 10 Dec 2026): no header; a see-through label in the chart's top-left corner, the same width on
+    // every card: symbol (name) · theme, then Avg vol, ADR and the RS windows (their own line past three); ☆ top-right.
+    // What it shows follows Chart ✎; the name shortens first, the theme stays whole.
+    const cs = S.cset, win = cs.rs ? chartWin() : [];
+    const card = (s) => { const th = cs.theme ? stockThemes(d, s)[0] : null;
+      const st = [cs.vol && s.v != null ? `<span>${crTxt(d, s.v)} vol</span>` : "", cs.adr && s.adr != null ? `<span><b>${s.adr.toFixed(1)}%</b> ADR</span>` : ""].join("");
+      const rs = win.map(([k, l]) => `<span class="h3rs ${s[k] == null ? "" : heat(s[k])[0]}"${heatAttr(s[k])}><i>${l}</i>${s[k] == null ? "·" : Math.round(s[k])}</span>`).join("");
+      const lines = 1 + (win.length > 3 ? (st ? 2 : 1) : (st || rs ? 1 : 0));
+      return `<div class="cvcard lcc h3${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}" data-top="${[0, 0.1, 0.17, 0.24][lines]}">
+      <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div>
+        <div class="h3lab"><div class="h3a"><b class="sym">${esc(s.s)}</b>${cs.name ? `<span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span>` : ""}${th ? `<span class="th" data-t="${esc(th.t.id)}" title="Open the ${esc(th.t.name)} theme">${esc(th.t.name)}</span>` : ""}</div>
+          ${win.length > 3 ? `${st ? `<div class="h3b">${st}</div>` : ""}<div class="h3b">${rs}</div>` : st || rs ? `<div class="h3b">${st}${rs}</div>` : ""}</div>
+        ${starBtn(s).replace('class="star', 'class="star h3st')}</div></div>`; };
     if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
     if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
     // grouped (his pick, 7 Dec 2026: style 3): one line per industry - a blue marker, SECTOR › Industry, the count on
@@ -3960,7 +3986,7 @@
       autoSize: true,
       layout: { background: { color: isDark() ? "#0F1F33" : "#ffffff" }, textColor: isDark() ? "#C9D4DF" : "#3E4B58", fontFamily: "Montserrat, system-ui, sans-serif", fontSize: opt.small ? 9 : innerWidth < 700 ? 10 : 11 },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.03, bottom: 0.15 } },
+      rightPriceScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", mode: LC.PriceScaleMode.Logarithmic, scaleMargins: { top: opt.top ?? 0.03, bottom: 0.15 } },
       timeScale: { borderColor: isDark() ? "#1E3248" : "#E3EBF2", rightOffset: 4 },
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => { const a = Math.abs(p), dec = a >= 100 ? 0 : a >= 10 ? 1 : 2;
