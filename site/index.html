@@ -1322,6 +1322,24 @@
     return JSON.parse(await new Response(stream).text());
   }
 
+  // short sector names everywhere, US and India (his call, 10 Dec 2026): applied to the data as it loads, so every
+  // table, filter, band, chart label and copy uses them
+  const SECN = { "Basic Materials": "Materials", "Communication Services": "Communication", "Consumer Cyclical": "Cyclical",
+    "Consumer Defensive": "Defensive", "Financial Services": "Financials", "Financial": "Financials" };
+  const secShort = (v) => {
+    if (typeof v !== "string") return v;
+    if (SECN[v]) return SECN[v];
+    const i = v.indexOf(": ");
+    if (i > 0 && i < 12 && SECN[v.slice(i + 2)]) return v.slice(0, i + 2) + SECN[v.slice(i + 2)];
+    const j = v.indexOf(" | ");
+    if (j > 0 && SECN[v.slice(0, j)]) return SECN[v.slice(0, j)] + v.slice(j);
+    return v;
+  };
+  function secFix(o) {
+    if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const x = o[i]; if (typeof x === "string") o[i] = secShort(x); else if (x && typeof x === "object") secFix(x); } }
+    else if (o && typeof o === "object") for (const k of Object.keys(o)) { const x = o[k]; if (typeof x === "string") o[k] = secShort(x); else if (x && typeof x === "object") secFix(x); }
+    return o;
+  }
   async function loadMarket(m) {
     if (S.data[m]) return S.data[m];
     const bust = "?t=" + Math.floor(Date.now() / 600000);
@@ -1334,6 +1352,7 @@
       if (!res.ok) throw new Error("nodata");
       S.data[m] = await res.json();
     }
+    secFix(S.data[m]);
     return S.data[m];
   }
 
@@ -1343,10 +1362,10 @@
     const res = await fetch(`data/hist/${m}/${name}?t=${Math.floor(Date.now() / 600000)}`);
     if (!res.ok) throw new Error("nohist");
     const j = await res.json();
-    if (h.plain) return j;
+    if (h.plain) return secFix(j);
     const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(j.iv) }, h.key, b64(j.data));
     const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text());
+    return secFix(JSON.parse(await new Response(stream).text()));
   }
   function histBase(m) {
     if (!HIST[m]) HIST[m] = (async () => {
@@ -3660,10 +3679,11 @@
     const res = await fetch(`data/charts/${m}/${encodeURIComponent(chartFile(sym))}?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-store" });
     if (!res.ok) throw new Error("nochart");
     const j = await res.json();
-    if (k.plain) return j;
+    const fix = (k2) => { if (k2 && k2.sec) k2.sec = secShort(k2.sec); return k2; };
+    if (k.plain) return fix(j);
     const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(j.iv) }, k.key, b64(j.data));
     const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text());
+    return fix(JSON.parse(await new Response(stream).text()));
   }
   function smaArr(vals, n) {
     const out = new Array(vals.length).fill(null); let sum = 0;
