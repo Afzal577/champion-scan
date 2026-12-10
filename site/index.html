@@ -4163,7 +4163,7 @@
   function setLegend(i) {
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="Stocks within 15% of their all-time high">Breadth ${k.br[i] == null ? "·" : `${num(k.br[i], 0)} of ${num(k.brOf[i], 0)}`}</span>` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
+    $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="% of stocks within 15% of their all-time high">Breadth ${k.br[i] == null ? "·" : `${k.br[i].toFixed(1)}% (${num(k.brN[i], 0)} of ${num(k.brOf[i], 0)})`}</span>` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
     const av = document.querySelector("#modal .mav");
     const ad = document.querySelector("#modal .madr b"), a = adrAt(k, i);
@@ -4230,7 +4230,7 @@
     if (k.br) {   // market breadth in place of the volume panel (his ask, 10 Dec 2026)
       ch.applyOptions({ rightPriceScale: { scaleMargins: { top: opt.top ?? 0.03, bottom: 0.28 } } });
       const bl = ch.addLineSeries({ color: "#1DA1F2", lineWidth: 1.5, priceScaleId: "br", priceLineVisible: false, lastValueVisible: true,
-        priceFormat: { type: "custom", minMove: 1, formatter: (v) => Math.round(v).toLocaleString("en-US") } });
+        priceFormat: { type: "custom", minMove: 0.1, formatter: (v) => v.toFixed(1) + "%" } });
       ch.priceScale("br").applyOptions({ scaleMargins: { top: 0.76, bottom: 0.02 } });
       bl.setData(k.br.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
     } else {
@@ -4479,12 +4479,12 @@
     k.asIdx = null;
     const B = s.isIndex && S.breadthOn && d && d.breadth;
     if (B && B.t && B.t.length) {   // breadth on each candle's last day (weekly / monthly: the period's last trading day)
-      k.br = []; k.brOf = []; let j = 0;
+      k.br = []; k.brN = []; k.brOf = []; let j = 0;   // k.br: percent of the market's stocks (his call, 10 Dec 2026: always 0 to 100)
       for (let i = 0; i < k.t.length; i++) {
         const end = i + 1 < k.t.length ? k.t[i + 1] - 1 : (lim != null && (rp || !S.showNext) ? lim : Infinity);
         while (j < B.t.length && B.t[j] <= end) j++;
         const ok = j > 0 && B.t[j - 1] >= k.t[i];
-        k.br.push(ok ? B.n[j - 1] : null); k.brOf.push(ok ? B.of[j - 1] : null);
+        k.br.push(ok && B.of[j - 1] ? B.n[j - 1] / B.of[j - 1] * 100 : null); k.brN.push(ok ? B.n[j - 1] : null); k.brOf.push(ok ? B.of[j - 1] : null);
       }
     }
     if (lim != null && S.showNext && !rp) {
@@ -4563,7 +4563,7 @@
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
         <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>${s.isIndex && d && d.breadth ? `
-        <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: how many stocks closed within 15% of their all-time high. Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
+        <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: % of stocks that closed within 15% of their all-time high. Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
         <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
         <i class="s3sep"></i>
         <span class="mwl" id="mwl">${wlButton(s)}</span>
