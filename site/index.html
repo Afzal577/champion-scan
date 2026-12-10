@@ -1320,6 +1320,17 @@
   .lgrid .lcc.h3 .h3rs.hm { background: rgba(var(--hp), var(--a)); } .lgrid .lcc.h3 .h3rs.hm.n { background: rgba(var(--hn), var(--a)); }
   .lgrid .lcc.h3 .h3st { position: absolute; top: 6px; right: 52px; z-index: 4; font-size: 17px; background: none; border: 0; color: #9FB3C5; cursor: pointer; padding: 2px 4px; }
   .lgrid .lcc.h3 .h3st.on { color: #F5A623; }
+  /* Sectors / Industries / Themes, option A (his pick, 10 Dec 2026): the table is only as wide as its content, so the RS columns
+     sit right beside the names instead of across the screen. The filter bar above stays full width, like Scans */
+  body.cvwide #view > .card.lcard:has(> .scroll > #gt) { width: max-content; max-width: 100%; margin-left: 0; }
+  #gt.gtv1 { width: auto; }
+  #gt.gtv1 td.gnm { min-width: 200px; max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 28px; }
+  #gt.gtv1 td.hc { width: 76px; } #gt.gtv1 td.bcol { width: 190px; }
+  /* a clear hover: the row turns blue with a marker on the left, the RS colours stay and get a blue edge */
+  #gt.gtv1 tbody tr:hover td:not(.hc) { background: color-mix(in srgb, var(--blue) 12%, var(--card)); }
+  #gt.gtv1 tbody tr:hover td.hc { box-shadow: inset 0 2px 0 var(--blue), inset 0 -2px 0 var(--blue); }
+  #gt.gtv1 tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+  #gt.gtv1 tbody tr:hover .gname { color: var(--blue-d); }
 </style>
 </head>
 <body>
@@ -1796,7 +1807,7 @@
     const ncol = 3 + (isInd ? 1 : 0) + GW.length;
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td class="c-s gnm"><span class="gname">${esc(g.name)}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
+        <td class="c-s gnm" title="${esc(g.name)}"><span class="gname">${esc(g.name)}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
         ${isInd ? `<td class="c-s">${esc(g.sec || "")}</td>` : ""}
         <td class="c-v">${g.n}</td>
         ${GW.map(([k]) => rsTd(g[k])).join("")}
