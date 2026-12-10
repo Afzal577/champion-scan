@@ -282,7 +282,6 @@
   .mbar .mav { font-variant-numeric: tabular-nums; min-width: 10.5em; }   /* room for the hovered date, so the buttons do not shift */
   .mbar .mav, .mbar .mav.hov, .mbar .mav b, .mbar .madr, .mbar .madr b { color: var(--ink); }   /* all black, no ₹ (his ask, 6 Dec 2026) */
   .mbar .madr { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 6.2em; } .mbar .madr b { font-weight: 700; }
-  .mbar .mav .mavd { font-size: 11px; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .mbar .t { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
   .mbar .t.srch { cursor: text; border-bottom: 1px dashed transparent; }
@@ -1118,7 +1117,6 @@
   @media (min-width: 700px) {
     #modal .mbar .mav { min-width: 0; }
     #modal .mbar .mav b { display: inline-block; min-width: 5.6em; font-variant-numeric: tabular-nums; }
-    #modal .mbar .mav .mavd { display: inline-block; width: 6.4em; font-variant-numeric: tabular-nums; color: var(--mute); }
     #modal .mbar .madr b { display: inline-block; min-width: 3.2em; }
   }
   /* Replay and Peers: one matching pair at the right end of the header */
@@ -1241,17 +1239,15 @@
   #mhead.s3h .qbox > .q:first-child { border-left: 0; }
   #mhead.s3h .q .l { font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); font-weight: 700; white-space: nowrap; }
   #mhead.s3h .q b { font-size: 15px; font-weight: 800; color: var(--c1-ink, var(--ink)); white-space: nowrap; }
-  #mhead.s3h .q .mavd { font-size: 10px; color: var(--mute); }
   #mhead.s3h .qrs { display: flex; border-left: 1px solid var(--line); }
   #mhead.s3h .qbox > .qrs:first-child { border-left: 0; }
   /* fixed slots for Avg vol and ADR (his ask, 10 Dec 2026): hovering changes the numbers, never the box. Same-width digits,
-     room for a 5-digit Avg vol, and the hovered date hangs just under the box instead of adding a line to it. */
+     room for a 5-digit Avg vol. No hovered date under it (dropped 10 Dec 2026). */
   #mhead.s3h .q b { font-variant-numeric: tabular-nums; }
   #mhead.s3h .q.mav { min-width: 104px; position: relative; }
   #mhead.s3h .q.madr { min-width: 72px; }
   @media (min-width: 700px) {
     #modal #mhead.s3h { position: relative; z-index: 7; overflow: visible; }
-    #mhead.s3h .q.mav .mavd { position: absolute; top: calc(100% + 2px); background: var(--card); border-radius: 4px; line-height: 1.3; left: 0; right: 0; text-align: center; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
   }
   #mhead.s3h .q.qr { min-width: 54px; } #mhead.s3h .q.qr.hm { background: rgba(var(--hp), var(--a)); } #mhead.s3h .q.qr.hm.n { background: rgba(var(--hn), var(--a)); }
   #mhead.s3h .crsw { position: relative; display: flex; } #mhead.s3h .crsbtn { border: 0; border-left: 1px solid var(--line); background: none; color: var(--c1-head, var(--mute)); padding: 0 8px; font-size: 11px; cursor: pointer; }
@@ -3961,8 +3957,7 @@
     if (!av) return;
     const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
     av.querySelector("b").textContent = v == null ? "·" : chartCur === "INR" ? `${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
-    const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
-    if (dl) dl.textContent = last ? "" : " · " + short;
+    // no hovered date under the figure (his ask, 10 Dec 2026): the legend above the chart already shows it
     av.classList.toggle("hov", !last);
     av.title = `20-day average traded value on ${d}`;
   }
@@ -4331,7 +4326,7 @@
         <div class="s3a"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
         <div class="s3b">${s.sec ? `<a href="#" class="s3sec" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}${s.sec && s.ind ? `<span class="dot">·</span><a href="#" class="s3ind" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}${th0 ? `<span class="dot">·</span><a href="#" class="s3th" data-gview="themes" data-gkey="${esc(th0.t.id)}" title="Open the ${esc(th0.t.name)} theme">${esc(th0.t.name)}</a>` : ""}</div>
       </div>
-      <div class="qbox">${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}</div>
+      <div class="qbox">${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}</div>
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
