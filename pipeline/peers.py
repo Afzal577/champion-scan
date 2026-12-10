@@ -86,6 +86,17 @@ def load_curated(path_sealed, path_plain, unseal, key_fn, log):
     return data.get("groups") or [], data.get("x") or {}, data.get("seen") or {}
 
 
+# Umbrella tags (his report, 10 Dec 2026: PETRONET's peers were SBIN, LICI, HAL, PNB through the PSU tag). They say
+# who owns a company or which macro story lifts it, not what it does, so they never make two stocks peers.
+UMBRELLA = {
+    "PSU", "GST cut beneficiaries", "Infrastructure capex", "Rural recovery", "Urban consumption", "Credit growth",
+    "Rate cut beneficiaries", "China+1", "India–US trade deal", "Premiumisation", "Steel safeguard duty", "Summer demand",
+    "Healthcare expansion", "Data and AI beneficiaries", "Housing demand", "Bank turnaround",
+    "Housing Market", "Rate Cut Beneficiaries", "Infrastructure Spending", "Reshoring", "Tariff Beneficiaries",
+    "Bank Deregulation", "M&A & IPO Revival", "Meme Stocks", "Latin America", "Return to Office", "GLP-1 Food Risk",
+}
+
+
 def build(market, rows, prices, themes, curated, log, review=None, today_gainers=()):
     """Returns {symbol: [[peer, tier], ...] closest first}. review = set of symbols to print PEER lines for."""
     groups, excl, seen = curated
@@ -98,9 +109,13 @@ def build(market, rows, prices, themes, curated, log, review=None, today_gainers
                 g_of.setdefault(s, []).append(g["id"])
     idx, Z, _ = residual_corr(rows, prices)
 
+    tn = [(t.get("name") if isinstance(t, dict) else str(t)) for t in (themes or [])]
+    skip = {i for i, n in enumerate(tn) if n in UMBRELLA}
     th_all, th_main = {}, {}
     for r in rows:
         for ti, lv in r.get("th", []):
+            if ti in skip:
+                continue
             th_all.setdefault(ti, []).append(r["s"])
             if lv >= 2:
                 th_main.setdefault(ti, []).append(r["s"])
@@ -130,11 +145,13 @@ def build(market, rows, prices, themes, curated, log, review=None, today_gainers
             for nid in gid[g].get("near", []):
                 for o in (gid.get(nid) or {}).get("m", []):
                     put(o, 2)
-        main_th = [ti for ti, l in r.get("th", []) if l >= 2]
+        main_th = [ti for ti, l in r.get("th", []) if l >= 2 and ti not in skip]
         for ti in main_th:
             for o in th_main.get(ti, []):
                 put(o, 2)
         for ti, _ in r.get("th", []):
+            if ti in skip:
+                continue
             for o in th_all.get(ti, []):
                 put(o, 3)
         if r.get("ind"):
@@ -154,7 +171,8 @@ def build(market, rows, prices, themes, curated, log, review=None, today_gainers
             cr = _ranks([cs[o] if cs[o] is not None else -1 for o in cand])
             vr = _ranks([lv[o] for o in cand])
             sc = {o: (a + b) / 2 for o, a, b in zip(cand, cr, vr)}
-            cand.sort(key=lambda o: -sc[o])
+            same = lambda o: r.get("ind") and by_sym[o].get("ind") == r["ind"] and by_sym[o].get("sec") == r.get("sec")
+            cand.sort(key=lambda o: (not same(o), -sc[o]))   # same industry first inside a tier
             if t == 1 and len(mine) == 1:   # the group's own order wins for its members: he reads the list as written
                 order = [o for o in gid[mine[0]]["m"] if o in tier and tier[o] == 1]
                 if order:
