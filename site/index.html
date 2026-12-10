@@ -1244,6 +1244,15 @@
   #mhead.s3h .q .mavd { font-size: 10px; color: var(--mute); }
   #mhead.s3h .qrs { display: flex; border-left: 1px solid var(--line); }
   #mhead.s3h .qbox > .qrs:first-child { border-left: 0; }
+  /* fixed slots for Avg vol and ADR (his ask, 10 Dec 2026): hovering changes the numbers, never the box. Same-width digits,
+     room for a 5-digit Avg vol, and the hovered date hangs just under the box instead of adding a line to it. */
+  #mhead.s3h .q b { font-variant-numeric: tabular-nums; }
+  #mhead.s3h .q.mav { min-width: 104px; position: relative; }
+  #mhead.s3h .q.madr { min-width: 72px; }
+  @media (min-width: 700px) {
+    #modal #mhead.s3h { position: relative; z-index: 7; overflow: visible; }
+    #mhead.s3h .q.mav .mavd { position: absolute; top: calc(100% + 2px); background: var(--card); border-radius: 4px; line-height: 1.3; left: 0; right: 0; text-align: center; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+  }
   #mhead.s3h .q.qr { min-width: 54px; } #mhead.s3h .q.qr.hm { background: rgba(var(--hp), var(--a)); } #mhead.s3h .q.qr.hm.n { background: rgba(var(--hn), var(--a)); }
   #mhead.s3h .crsw { position: relative; display: flex; } #mhead.s3h .crsbtn { border: 0; border-left: 1px solid var(--line); background: none; color: var(--c1-head, var(--mute)); padding: 0 8px; font-size: 11px; cursor: pointer; }
   #mhead.s3h .crsmenu { top: calc(100% + 4px); }
@@ -1270,13 +1279,16 @@
   #modal #mth { display: none !important; }   /* the theme RS row is gone (his call) */
   #modal .mfoot .mabtn, #modal .mfoot .hk, #modal #tvlink, #modal .mfnav { display: none !important; }   /* bottom SMA bar and TradingView link gone */
   #modal .mfoot:not(:has(#nextBtn:not([hidden]))) { display: none !important; }
-  #modal .mbar:not(:has(.mleg:not(:empty))) { display: none !important; }
+  /* the strip under the header only holds the legend and theme row, both hidden now; it used to appear on the first hover
+     and push the chart down (the "shaking", 10 Dec 2026), so it stays hidden */
+  #modal .mbar { display: none !important; }
   .csgrid { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; margin-top: 4px; }
   .csgrid .csw { display: flex; gap: 8px; flex-wrap: wrap; } .csgrid .cswin, .csgrid .csrow { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .csgrid .csrow:not(:first-child) { grid-column: 1 / -1; }
   @media (max-width: 699px) {
     #modal #mhead.s3h { flex-wrap: wrap !important; padding: 8px 10px !important; gap: 6px 8px !important; }
     #mhead.s3h .qbox { max-width: 100%; overflow-x: auto; } #mhead.s3h .q { padding: 2px 8px; min-width: 44px; } #mhead.s3h .q b { font-size: 13.5px; }
+    #mhead.s3h .q.mav { min-width: 86px; } #mhead.s3h .q.madr { min-width: 58px; }
     #mhead.s3h .s3id { max-width: calc(100% - 44px); flex: 1 1 auto; order: 1; }
     #mhead.s3h .s3x { order: 2; margin-left: auto; }
     #mhead.s3h .qbox { order: 3; } #mhead.s3h .s3grow { display: none; }
