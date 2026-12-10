@@ -1228,18 +1228,6 @@ def match_themes(market, rows, stocks):
     log(f"Themes: {len(out)} themes with 2+ rated stocks; {tagged} of {len(rows)} stocks tagged; {unmatched} theme members not rated/unmatched")
     if dump:
         dump_untagged(rows, stocks)
-    if os.environ.get("DUMP_UNTAGGED") == "tags":   # unified tags review (his ask, 10 Dec 2026): sealed for pipeline/tags_pub.pem
-        import study
-        box = study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"), {
-            "themes": out,
-            "rows": [[r["s"], stocks[r["s"]]["name"], r.get("sec") or "", r.get("ind") or "", round(r["v"] or 0, 2), r.get("th", [])]
-                     for r in sorted(rows, key=lambda r: -(r["v"] or 0))]})
-        text = json.dumps(box)
-        print(f"TAGS_SEALED_BEGIN {market}", flush=True)
-        for i in range(0, len(text), 3000):
-            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
-            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
-        print("TAGS_SEALED_END", flush=True)
     return out
 
 
@@ -1843,26 +1831,6 @@ def main():
         p = profiles.get(r["s"]) or {}
         r["sec"] = p.get("sec") or None
         r["ind"] = p.get("ind") or None
-    if args.market == "in":   # India hybrid classification (his ask, 10 Dec 2026): NSE sector + sub-industry/basic industry
-        try:
-            cls = unseal(os.path.join(ROOT, "data", "class_in.sealed.json"), ensure_theme_key())
-            if cls:
-                cmap, ctd, fell, miss = cls["map"], cls.get("td", {}), [], 0
-                for r in rows + extra:
-                    got = cmap.get(r["s"])
-                    if not got and r.get("ind") in ctd:   # not in the list yet: default from its data label
-                        got = ctd[r["ind"]]
-                        fell.append(r["s"])
-                    if not got:
-                        miss += 1
-                    r["sec"], r["ind"] = (got[0], got[1]) if got else (None, None)
-                profiles = {**profiles, **{r["s"]: {**(profiles.get(r["s"]) or {}), "sec": r["sec"] or "", "ind": r["ind"] or ""}
-                                           for r in rows + extra}}   # same labels for the research steps (not saved)
-                log(f"India classification: {len(rows) + len(extra) - len(fell) - miss} from the list, {len(fell)} by data label, {miss} unclassified")
-                if fell:
-                    log("India classification, not in the list yet: " + " ".join(sorted(fell)[:60]))
-        except Exception as e:  # never stop the update for this
-            log(f"India classification skipped: {type(e).__name__}: {e}")
 
     # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
     study_rows, ix, text = None, None, None
@@ -1910,15 +1878,6 @@ def main():
         import traceback
         log(f"Theme Study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
     themes = match_themes(args.market, rows + extra, stocks)
-    if os.environ.get("DUMP_UNTAGGED") == "tags":   # tags review: business descriptions too, sealed for pipeline/tags_pub.pem
-        import study
-        text = json.dumps(study.seal_for(os.path.join(ROOT, "pipeline", "tags_pub.pem"),
-                                         {r["s"]: (profiles.get(r["s"]) or {}).get("d") or "" for r in rows + extra}))
-        print(f"TAGS_SEALED_BEGIN desc_{args.market}", flush=True)
-        for i in range(0, len(text), 3000):
-            chunk = text[i:i + 3000]   # dotted so the log's secret masking can't hit a run of characters
-            print("TAGS_SEALED|" + ".".join(chunk[j:j + 3] for j in range(0, len(chunk), 3)), flush=True)
-        print("TAGS_SEALED_END", flush=True)
     if os.environ.get("STUDY_RUN") == "1":   # theme study (pipeline/study.py): results sealed for the author, counts in the log
         try:
             import study
