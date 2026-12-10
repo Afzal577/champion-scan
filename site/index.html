@@ -282,7 +282,6 @@
   .mbar .mav { font-variant-numeric: tabular-nums; min-width: 10.5em; }   /* room for the hovered date, so the buttons do not shift */
   .mbar .mav, .mbar .mav.hov, .mbar .mav b, .mbar .madr, .mbar .madr b { color: var(--ink); }   /* all black, no ₹ (his ask, 6 Dec 2026) */
   .mbar .madr { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 6.2em; } .mbar .madr b { font-weight: 700; }
-  .mbar .mav .mavd { font-size: 11px; }
   .mbar .mid { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .mbar .t { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
   .mbar .t.srch { cursor: text; border-bottom: 1px dashed transparent; }
@@ -520,6 +519,17 @@
   .rvnote textarea { width: 100%; max-width: 760px; min-height: 64px; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--blue-l); border-radius: 8px; background: var(--card); color: var(--ink); resize: vertical; display: block; }
   .rvnote .rvact { margin-top: 6px; flex-wrap: wrap; display: flex; gap: 6px; align-items: center; } .rvnote .rvact .note { margin-left: 6px; }
   .igcm { margin-top: 3px; font-size: 12px; color: var(--blue-d); white-space: normal; } .igcm::before { content: "✎ "; }
+  .igtab td.igtsc, .igtab th.igtsc { text-align: right; white-space: nowrap; width: 1%; }
+  .igts { display: inline-block; font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--mute); white-space: nowrap; }
+  button.igts { cursor: pointer; } .igts.add { border: 1px dashed var(--blue); color: var(--blue-d); } .igts.add:hover { background: var(--tint); }
+  .igts.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .stsrc { display: inline-block; vertical-align: 2px; margin-left: 6px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--sec-bg); color: var(--ind-ink); }
+  .stsrc.ig { background: #FFF4DE; color: #9A6400; }
+  .strv { display: flex; gap: 4px; border-top: 1px solid var(--line); padding-top: 9px; margin-top: auto; } .strv .rvb { margin: 0; }
+  .stcard.rv-ok { box-shadow: inset 3px 0 0 #0C8F69, var(--shadow); } .stcard.rv-no { box-shadow: inset 3px 0 0 #C9363E, var(--shadow); }
+  .stmy { margin: 0; font-size: 12px; color: var(--body); background: var(--tint); border-radius: 8px; padding: 6px 9px; }
+  .strvnote .rvact { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .strvnote textarea { width: 100%; box-sizing: border-box; min-height: 60px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
   .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
@@ -1118,7 +1128,6 @@
   @media (min-width: 700px) {
     #modal .mbar .mav { min-width: 0; }
     #modal .mbar .mav b { display: inline-block; min-width: 5.6em; font-variant-numeric: tabular-nums; }
-    #modal .mbar .mav .mavd { display: inline-block; width: 6.4em; font-variant-numeric: tabular-nums; color: var(--mute); }
     #modal .mbar .madr b { display: inline-block; min-width: 3.2em; }
   }
   /* Replay and Peers: one matching pair at the right end of the header */
@@ -1230,28 +1239,42 @@
   #mhead.s3h .s3a { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   #mhead.s3h .s3a .t { font-size: 21px; font-weight: 800; color: var(--c1-ink, var(--ink)); letter-spacing: .2px; cursor: pointer; white-space: nowrap; flex: none; }
   #mhead.s3h .s3a .n { font-size: 13.5px; color: var(--body); border-bottom: 1px dotted var(--c1-line, var(--line)); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  #mhead.s3h .s3b { display: flex; align-items: baseline; gap: 5px; font-size: 12.5px; font-weight: 600; min-width: 0; white-space: nowrap; }
+  #mhead.s3h .s3b { margin-top: 5px; display: flex; align-items: baseline; gap: 5px; font-size: 12.5px; font-weight: 600; min-width: 0; white-space: nowrap; }
   #mhead.s3h .s3b a { color: var(--body); text-decoration: none; } #mhead.s3h .s3b a:hover { color: var(--blue-d); text-decoration: underline; }
   #mhead.s3h .s3b .s3sec { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }   /* the sector shortens first */
   #mhead.s3h .s3b .s3ind, #mhead.s3h .s3b .s3th, #mhead.s3h .s3b .dot { flex: none; }
   #mhead.s3h .s3b .s3th { color: var(--c1-ink, var(--ink)); font-weight: 800; } #mhead.s3h .s3b .dot { color: var(--mute); }
+  /* the chart legend: Avg vol · ADR · RS inside the chart, top left (his pick "B", 10 Dec 2026). Same-width digits so
+     hovering changes the numbers, never the line. */
+  #modal .pane .cleg { position: absolute; z-index: 5; left: 10px; top: 6px; display: flex; align-items: center; gap: 12px; padding: 2px 6px; border-radius: 6px;
+    background: color-mix(in srgb, var(--card) 80%, transparent); font-size: 11.5px; color: var(--mute); font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #modal .pane .cleg:empty { display: none; }
+  #modal .cleg .q, #modal .cleg .qrs { display: inline-flex; align-items: center; gap: 4px; }
+  #modal .cleg .qrs { gap: 10px; } #modal .cleg .qrs:empty { display: none; }
+  #modal .cleg .q .l { font-size: 11.5px; }
+  #modal .cleg .q b { font-size: 12.5px; font-weight: 800; color: var(--c1-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+  #modal .cleg .mav b { min-width: 4.4em; } #modal .cleg .madr b { min-width: 2.8em; }   /* hovering never shifts the line */
+  #modal .cleg .q.qr b { padding: 0 6px; border-radius: 4px; min-width: 2.2em; text-align: center; }
+  #modal .cleg .q.qr.hm { background: none; } #modal .cleg .q.qr.hm b { background: rgba(var(--hp), var(--a)); } #modal .cleg .q.qr.hm.n b { background: rgba(var(--hn), var(--a)); }
+  #modal .cleg .crsw { position: relative; display: inline-flex; pointer-events: auto; margin-left: -6px; }
+  #modal .cleg .crsbtn { border: 0; background: none; color: var(--mute); padding: 0 4px; font-size: 10px; cursor: pointer; }
+  #modal .cleg .crsmenu { top: calc(100% + 4px); }
   #mhead.s3h .qbox { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: visible; flex: none; background: var(--card); }
   #mhead.s3h .qbox:empty { display: none; }
   #mhead.s3h .q { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 12px; border-left: 1px solid var(--line); min-width: 52px; }
   #mhead.s3h .qbox > .q:first-child { border-left: 0; }
   #mhead.s3h .q .l { font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); font-weight: 700; white-space: nowrap; }
   #mhead.s3h .q b { font-size: 15px; font-weight: 800; color: var(--c1-ink, var(--ink)); white-space: nowrap; }
-  #mhead.s3h .q .mavd { font-size: 10px; color: var(--mute); }
   #mhead.s3h .qrs { display: flex; border-left: 1px solid var(--line); }
   #mhead.s3h .qbox > .qrs:first-child { border-left: 0; }
+  #mhead.s3h .qrs:empty { display: none; }   /* every RS window unticked */
   /* fixed slots for Avg vol and ADR (his ask, 10 Dec 2026): hovering changes the numbers, never the box. Same-width digits,
-     room for a 5-digit Avg vol, and the hovered date hangs just under the box instead of adding a line to it. */
+     room for a 5-digit Avg vol. No hovered date under it (dropped 10 Dec 2026). */
   #mhead.s3h .q b { font-variant-numeric: tabular-nums; }
   #mhead.s3h .q.mav { min-width: 104px; position: relative; }
   #mhead.s3h .q.madr { min-width: 72px; }
   @media (min-width: 700px) {
     #modal #mhead.s3h { position: relative; z-index: 7; overflow: visible; }
-    #mhead.s3h .q.mav .mavd { position: absolute; top: calc(100% + 2px); background: var(--card); border-radius: 4px; line-height: 1.3; left: 0; right: 0; text-align: center; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
   }
   #mhead.s3h .q.qr { min-width: 54px; } #mhead.s3h .q.qr.hm { background: rgba(var(--hp), var(--a)); } #mhead.s3h .q.qr.hm.n { background: rgba(var(--hn), var(--a)); }
   #mhead.s3h .crsw { position: relative; display: flex; } #mhead.s3h .crsbtn { border: 0; border-left: 1px solid var(--line); background: none; color: var(--c1-head, var(--mute)); padding: 0 8px; font-size: 11px; cursor: pointer; }
@@ -1425,7 +1448,7 @@
         <span class="rpsep"></span>
         <button type="button" class="rpi rpx" id="rpExit" title="Leave replay" aria-label="Leave replay">×</button>
       </div>
-      <div class="pane"><div class="carea" id="chartIn"></div></div>
+      <div class="pane"><div class="cleg" id="cleg"></div><div class="carea" id="chartIn"></div></div>
       <aside class="peers" id="peers" hidden><div class="pgrip" id="pGrip" title="Drag to widen or narrow"></div><div class="pin" id="peersIn"></div></aside>
       <button class="nextarrow" id="nextArrow" type="button" hidden></button>
     </div>
@@ -1470,7 +1493,7 @@
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
-    chartRs: (() => { try { const v = JSON.parse(store.get("mp.chartRs") || "null"); return Array.isArray(v) && v.length ? v : ["r3", "r6", "r12"]; } catch (e) { return ["r3", "r6", "r12"]; } })(),
+    chartRs: (() => { try { const v = JSON.parse(store.get("mp.chartRs") || "null"); return Array.isArray(v) ? v : ["r3", "r6", "r12"]; } catch (e) { return ["r3", "r6", "r12"]; } })(),
     rsCols: (() => { try { const v = JSON.parse(store.get("mp.rsCols") || "null"); return Array.isArray(v) && v.length ? v : ["r5", "r21", "r3", "r6", "r12"]; } catch (e) { return ["r5", "r21", "r3", "r6", "r12"]; } })(),
     q: "",
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
@@ -2237,56 +2260,99 @@
   const pctTxt = (x) => x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toLocaleString("en-US", { maximumFractionDigits: Math.abs(x) >= 1 ? 0 : 1 })}%`;
   const dayNum = (iso) => Math.round(Date.parse(iso + "T00:00:00Z") / 86400000);
   const monYr = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  // review sections (his ask, 10 Dec 2026): Approved / To review / Not approved. Approved holds his sheet themes he approved
+  // and the ignitions approved or added on the Theme Ignitions page, each drawn from its own saved copy, so it stays fixed.
+  S.stSec = ["ok", "todo", "no"].includes(store.get("mp.stSec")) ? store.get("mp.stSec") : "ok";
+  S.stNote = null;
   function renderStudy(d) {
-    const live = S.data[S.market] || d, list = live.study;
-    if (!Array.isArray(list)) {
+    const live = S.data[S.market] || d, list = Array.isArray(live.study) ? live.study : [];
+    if (live.ignitions) tsFill(live);
+    const ts = tsAll(), mk = S.market + "|", shKey = (t) => `${S.market}|sh|${t.name}|${t.start}`;
+    const items = [], seen = new Set();
+    for (const t of list) { const k = shKey(t), r = ts[k] || {}; seen.add(k); items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "sh", m: r.m || 0, c: r.c || "" }); }
+    for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || "" });
+    if (!items.length && !Array.isArray(live.study)) {
       $("view").innerHTML = `<div class="card empty">The Theme Study arrives with the next nightly update.</div>`;
       return;
     }
-    const q = S.stQ.trim().toLowerCase();
-    let rows = list.filter((t) => !q || t.name.toLowerCase().includes(q) || t.stocks.some((x) => x.s.toLowerCase().startsWith(q.replace(/^(nse|bse|nasdaq|nyse|amex):/, "")) || (x.n || "").toLowerCase().includes(q)));   // symbols match as you type (his ask, 6 Dec 2026)
+    const q = S.stQ.trim().toLowerCase(), qs = q.replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
+    const secOf = (it) => it.m === 1 ? "ok" : it.m === -1 ? "no" : "todo";
+    let rows = items.filter(({ t }) => !q || t.name.toLowerCase().includes(q) || t.stocks.some((x) => x.s.toLowerCase().startsWith(qs) || (x.n || "").toLowerCase().includes(q)));   // symbols match as you type (his ask, 6 Dec 2026)
+    const nSec = { ok: 0, todo: 0, no: 0 }; rows.forEach((it) => nSec[secOf(it)]++);
+    rows = rows.filter((it) => secOf(it) === S.stSec);
     const len = (t) => dayNum(t.end) - dayNum(t.start);
-    rows = rows.slice().sort(S.stSort === "move" ? (a, b) => (b.med ?? -9) - (a.med ?? -9)
-      : S.stSort === "long" ? (a, b) => len(b) - len(a) : (a, b) => b.start.localeCompare(a.start));
+    rows.sort(S.stSort === "move" ? (a, b) => (b.t.med ?? -9) - (a.t.med ?? -9)
+      : S.stSort === "long" ? (a, b) => len(b.t) - len(a.t) : (a, b) => b.t.start.localeCompare(a.t.start));
     const byStock = new Map(live.stocks.map((x) => [x.s, x]));
     let html = "", year = null;
-    rows.forEach((t, ti) => {
-      const y = t.start.slice(0, 4);
+    rows.forEach((it, ri) => {
+      const t = it.t, ig = it.src === "ig", y = t.start.slice(0, 4);
       if (S.stSort === "new" && y !== year) { year = y; html += `<div class="styear">${y}</div>`; }
       const wk = Math.max(1, Math.round(len(t) / 7));
-      const main = t.idx[0], others = t.idx.slice(1);
+      const main = (t.idx || [])[0], others = (t.idx || []).slice(1);
       const beat = main && t.med != null ? t.med - main[1] : null;
-      html += `<article class="stcard" data-i="${list.indexOf(t)}">
-        <header><h3>${esc(t.name)}</h3><span class="stper">${esc(monYr(t.start))} → ${esc(monYr(t.end))} · ${wk} week${wk === 1 ? "" : "s"}</span></header>
-        <div class="ststats">
-          <div><b class="${t.med >= 0 ? "pos" : "neg"}">${pctTxt(t.med)}</b><span>typical stock</span></div>
+      const stats = ig
+        ? `<div><b class="${(t.med ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(t.med)}</b><span>median best close</span></div>
+          ${t.base != null ? `<div><b>${pctTxt(t.base)}</b><span>market's typical stock</span></div>` : ""}`
+        : `<div><b class="${t.med >= 0 ? "pos" : "neg"}">${pctTxt(t.med)}</b><span>typical stock</span></div>
           ${main ? `<div><b>${pctTxt(main[1])}</b><span>${esc(main[0])}</span></div>` : ""}
-          ${beat != null ? `<div><b class="${beat >= 0 ? "pos" : "neg"}">${beat >= 0 ? "+" : "−"}${Math.round(Math.abs(beat) * 100).toLocaleString("en-US")} pts</b><span>ahead of the index</span></div>` : ""}
-        </div>
+          ${beat != null ? `<div><b class="${beat >= 0 ? "pos" : "neg"}">${beat >= 0 ? "+" : "−"}${Math.round(Math.abs(beat) * 100).toLocaleString("en-US")} pts</b><span>ahead of the index</span></div>` : ""}`;
+      html += `<article class="stcard${it.m === 1 ? " rv-ok" : it.m === -1 ? " rv-no" : ""}" data-i="${ri}">
+        <header><h3>${esc(t.name)} <span class="stsrc${ig ? " ig" : ""}">${ig ? "from Ignitions" : "from your sheet"}</span></h3><span class="stper">${ig ? "Ignition " : ""}${esc(monYr(t.start))} → ${esc(monYr(t.end))} · ${wk} week${wk === 1 ? "" : "s"}</span></header>
+        <div class="ststats">${stats}</div>
         ${others.length ? `<div class="stidx">${others.map(([n, v]) => `${esc(n)} ${pctTxt(v)}`).join(" · ")}</div>` : ""}
         ${t.drove ? `<p class="stdrove">${esc(t.drove)}</p>` : ""}
-        <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}${q && x.s.toLowerCase().startsWith(q.replace(/^(nse|bse|nasdaq|nyse|amex):/, "")) ? " hit" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
+        <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}${qs && x.s.toLowerCase().startsWith(qs) ? " hit" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${ig ? (x.mv != null ? ` · best close ${pctTxt(x.mv)} after the ignition` : "") : x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
         ${t.notes ? `<p class="stnote">${esc(t.notes)}</p>` : ""}
+        ${it.c && S.stNote !== it.k ? `<p class="stmy">✎ ${esc(it.c)}</p>` : ""}
+        ${S.stNote === it.k ? `<div class="strvnote"><textarea id="stTa" placeholder="A note on this theme">${esc(it.c)}</textarea><div class="rvact"><button type="button" class="ghost" data-a="save">Save note</button><button type="button" class="ghost" data-a="cancel">Cancel</button>${it.c ? `<button type="button" class="ghost" data-a="del">Delete note</button>` : ""}</div></div>` : ""}
+        <div class="strv"><button type="button" class="rvb ok${it.m === 1 ? " on" : ""}" data-m="1" title="${it.m === 1 ? "Back to review" : "Approve"}">✓</button><button type="button" class="rvb no${it.m === -1 ? " on" : ""}" data-m="-1" title="${it.m === -1 ? "Back to review" : "Not approved"}">✕</button><button type="button" class="rvb nt${it.c ? " on" : ""}" data-m="n" title="${it.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button></div>
       </article>`;
     });
+    const secs = [["ok", "Approved"], ["todo", "To review"], ["no", "Not approved"]];
+    const empty = { ok: "Nothing approved yet. Approve themes here, or approve ignitions on the Theme Ignitions page.", todo: "Nothing left to review.", no: "Nothing marked not approved." };
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`Theme Study · ${rows.length} themes`)}">
+      <div class="toolbar" data-sum="${esc(`Theme Study · ${secs.find(([k]) => k === S.stSec)[1]} · ${rows.length}`)}">
+        <div class="seg" id="stSec">${secs.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.stSec === k ? "on" : ""}">${l} · ${nSec[k]}</button>`).join("")}</div>
         <input type="search" id="stQ" class="stq" placeholder="Search a theme or stock" value="${esc(S.stQ)}">
         <div class="seg" id="stSort">${[["new", "Newest"], ["move", "Biggest move"], ["long", "Longest"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.stSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <span class="grow"></span>
-        <span class="note">${rows.length} theme${rows.length === 1 ? "" : "s"} · moves from the start to the end close</span>
+        <span class="note">${rows.length} theme${rows.length === 1 ? "" : "s"}</span>
       </div>
-      ${rows.length ? `<div class="stgrid">${html}</div>` : `<div class="card empty">${list.length ? "No theme matches that search." : "No themes in the sheet for this market yet."}</div>`}`;
+      ${rows.length ? `<div class="stgrid">${html}</div>` : `<div class="card empty">${q ? "No theme matches that search." : empty[S.stSec]}</div>`}`;
     const qi = $("stQ");
     qi.addEventListener("input", () => { S.stQ = qi.value; const at = qi.selectionStart; renderStudy(d); const n = $("stQ"); n.focus(); n.setSelectionRange(at, at); });
     qi.addEventListener("keydown", (e) => e.stopPropagation());
     $("stSort").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.stSort = b.dataset.k; store.set("mp.stSort", S.stSort); renderStudy(d); });
+    $("stSec").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.stSec = b.dataset.k; S.stNote = null; store.set("mp.stSec", S.stSec); renderStudy(d); });
+    const sta = $("stTa");
+    if (sta) {
+      sta.focus(); sta.setSelectionRange(sta.value.length, sta.value.length);
+      sta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { tsSet(S.stNote, { c: sta.value.trim() }); S.stNote = null; renderStudy(d); } else if (e.key === "Escape") { S.stNote = null; renderStudy(d); } });
+    }
     $("view").querySelector(".stgrid")?.addEventListener("click", (e) => {
+      const card = e.target.closest(".stcard"); if (!card) return;
+      const it = rows[Number(card.dataset.i)], t = it.t;
+      const na = e.target.closest(".strvnote button[data-a]");
+      if (na) {
+        if (na.dataset.a === "save") tsSet(it.k, { c: $("stTa").value.trim() });
+        if (na.dataset.a === "del") tsSet(it.k, { c: "" });
+        S.stNote = null; renderStudy(d); return;
+      }
+      const rb = e.target.closest(".rvb");
+      if (rb) {
+        if (rb.dataset.m === "n") { S.stNote = S.stNote === it.k ? null : it.k; renderStudy(d); return; }
+        const prev = tsAll()[it.k], nm = it.m === Number(rb.dataset.m) ? 0 : Number(rb.dataset.m);
+        tsSet(it.k, { m: nm, ...(nm && !(prev && prev.snap) ? { snap: it.src === "ig" ? t : { ...JSON.parse(JSON.stringify(t)), src: "sh" } } : {}) });
+        pageToast(nm === 1 ? `Approved ${t.name}` : nm === -1 ? `Not approved: ${t.name}` : `${t.name} is back to review`, () => {
+          const x = xsGet(); x.ts = x.ts || {}; x.ts[it.k] = { ...(prev || {}), t: Date.now() }; xsSet(x); renderStudy(d); });
+        const y = scrollY; renderStudy(d); scrollTo(0, y); return;
+      }
       const b = e.target.closest(".stchip"); if (!b) return;
-      const t = list[Number(b.closest(".stcard").dataset.i)];
       const objs = t.stocks.filter((x) => x.mv != null).map((x) => byStock.get(x.s) || { s: x.s, n: x.n || x.s, x: "" });
       const s = objs.find((o) => o.s === b.dataset.s);
       if (!s) return;
+      if (it.src === "ig" && S.tf !== "d") setTf("d");
       S.focusPending = { a: dayNum(t.start), b: dayNum(t.end), syms: new Set(objs.map((o) => o.s)), name: t.name };
       openChart(live, s, objs);
     });
@@ -2400,20 +2466,20 @@
   const RV_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>`;
   function rvText(live) {
     rvBuild(live);
-    const I = live.ignitions, rv = rvAll(), out = { 1: [], [-1]: [], 0: [] };
+    const I = live.ignitions, rv = rvAll(), ts = tsAll(), out = { 1: [], [-1]: [], 0: [] };
     const p = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
     for (const [dir, list] of [["u", I.up || []], ["d", I.down || []]]) for (const e of list) {
       const r = rv[rvKey(dir, e)] || (e.hk ? { m: 1 } : null); if (!r || (!r.m && !r.c)) continue;
       const word = dir === "d" ? "worst" : "best";
       out[r.m || 0].push(`- ${e.d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${e.g}${e.s ? " · Strong" : ""}${e.ex ? ` · your example (${e.ex})` : ""}`
         + ` · ${e.st.length} stocks (${e.st.slice(0, 8).map(([x]) => x).join(", ")}${e.st.length > 8 ? ", …" : ""})`
-        + ` · ${word} 120d ${p(e.b)} vs typical ${p(e.base)}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`);
+        + ` · ${word} 120d ${p(e.b)} vs typical ${p(e.base)}${r.m === -1 && (ts[rvKey(dir, e)] || {}).m === 1 ? " · added to Theme Study" : ""}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`);
     }
     const sec = (t, a) => a.length ? `${t} (${a.length})\n${a.join("\n")}\n` : "";
     const orph = RVORPH.map((k) => { const [, dir, g, d] = k.split("|"), r = rv[k];
-      return `- ${d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${g} · ${r.m === 1 ? "kept" : r.m === -1 ? "discarded" : "note"}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`; });
+      return `- ${d} · ${dir === "d" ? "Big Losers cluster" : "Ignition"} · ${g} · ${r.m === 1 ? "approved" : r.m === -1 ? "not approved" : "note"}${r.c ? `\n    Note: ${r.c.replace(/\s*\n\s*/g, " / ")}` : ""}`; });
     const n = out[1].length + out[-1].length + out[0].length + orph.length;
-    return n ? `Theme Ignitions review · ${live.label || S.market} · ${new Date().toISOString().slice(0, 10)}\n\n${sec("KEEP", out[1])}\n${sec("DISCARD", out[-1])}\n${sec("NOTES ONLY", out[0])}\n${sec("MARKED, BUT THE EVENT IS NO LONGER LISTED", orph)}`.replace(/\n{3,}/g, "\n\n").trim() : "";
+    return n ? `Theme Ignitions review · ${live.label || S.market} · ${new Date().toISOString().slice(0, 10)}\n\n${sec("APPROVED", out[1])}\n${sec("NOT APPROVED", out[-1])}\n${sec("NOTES ONLY", out[0])}\n${sec("MARKED, BUT THE EVENT IS NO LONGER LISTED", orph)}`.replace(/\n{3,}/g, "\n\n").trim() : "";
   }
   // a short message at the bottom of the page, with an optional Undo (his ask, 10 Dec 2026)
   function pageToast(txt, undo) {
@@ -2423,14 +2489,56 @@
     if (undo) t.querySelector("button").addEventListener("click", () => { t.classList.remove("show"); undo(); });
     t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), undo ? 6000 : 1800);
   }
-  // Theme Ignitions (his layout, 10 Dec 2026: bar G1, table T1): one bar, Show ▾, search, Only to review; ⓘ and ⋯;
-  // review · date · theme · the stocks with their best close; discarded events leave the page (Undo, or ⋯ Show discarded)
-  S.igShowNo = false;
+  // Theme Study approvals (his ask, 10 Dec 2026): xs.ts[key] = { m: 1 approved | -1 not approved, t, auto, snap, c }, synced
+  // with the watchlists. An ignition's key is its review key; a sheet theme's is market|sh|name|start. Every approved ignition
+  // is in the approved Theme Study (auto); a not-approved one can be added by hand. Each mark keeps its own copy of the theme
+  // (snap: dates, stocks, moves), so an approved theme never moves or drops off when the nightly run changes.
+  const tsAll = () => xsGet().ts || {};
+  function tsSet(k, patch) {
+    const x = xsGet(); x.ts = x.ts || {};
+    const nv = { ...(x.ts[k] || {}), ...patch, t: Date.now() };
+    if (!nv.m) delete nv.m; if (!nv.c) delete nv.c; if (!nv.auto) delete nv.auto;
+    x.ts[k] = nv; xsSet(x);
+  }
+  function igSnap(live, e) {
+    const I = live.ignitions, v = e.st.map(([, x]) => x).filter((x) => x != null).sort((a, b) => a - b), h = v.length >> 1;
+    const ends = e.st.map(([, , c]) => c).filter(Boolean).sort();
+    return { src: "ig", name: e.g.replace(/^(Theme|Industry): /, ""), start: e.d, end: ends.length ? ends[ends.length - 1] : e.d,
+      med: v.length ? Math.round(v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) / 100 : null, base: e.base == null ? null : e.base / 100,
+      stocks: e.st.map(([s, x, c]) => ({ s, n: (I.names[s] || [s])[0], mv: x == null ? null : x / 100, c: c || null })) };
+  }
+  // an ignition's review mark, with the Theme Study following it: approved goes in, taking the approval back takes out
+  // only what the approval put in (a theme he added by hand stays)
+  function igMark(live, k, e, m) {
+    rvSet(k, { m });
+    if (k.split("|")[1] !== "u") return;   // Big Losers clusters stay out of the Theme Study
+    const ts = tsAll()[k];
+    if (m === 1) { if (!ts || ts.m !== 1) tsSet(k, { m: 1, auto: 1, snap: (ts && ts.snap) || igSnap(live, e) }); }
+    else if (ts && ts.auto && ts.m === 1) tsSet(k, { m: 0, auto: 0 });
+  }
+  function igRestore(k, prv, pts) {   // Undo: both marks as they were
+    const x = xsGet(), now = Date.now(); x.rv = x.rv || {}; x.ts = x.ts || {};
+    x.rv[k] = { ...(prv || {}), t: now }; x.ts[k] = { ...(pts || {}), t: now }; xsSet(x);
+  }
+  function tsFill(live) {   // approved ignitions without a saved copy get one (his marks from before 10 Dec, and his kept ones in the data)
+    const I = live.ignitions; if (!I || !Array.isArray(I.up)) return;
+    rvBuild(live);
+    const rv = rvAll(), ts = tsAll(), add = [];
+    for (const e of I.up) { const k = rvKey("u", e), r = rv[k] || (e.hk ? { m: 1 } : {}); if (r.m === 1 && !ts[k]) add.push([k, e]); }
+    if (!add.length) return;
+    const x = xsGet(), now = Date.now(); x.ts = x.ts || {};
+    for (const [k, e] of add) x.ts[k] = { m: 1, auto: 1, snap: igSnap(live, e), t: now };
+    xsSet(x);
+  }
+  // Theme Ignitions (his layout, 10 Dec 2026: bar G1, table T1; review sections his ask, 10 Dec 2026): one bar, Show ▾,
+  // To review / Approved / Not approved, search; ⓘ and ⋯; ✓ ✕ ✎ · date · theme · the stocks with their best close ·
+  // Theme Study (approved: in it; not approved: + Add to Theme Study). A mark moves the event to its section (Undo).
+  S.igSec = ["todo", "ok", "no"].includes(store.get("mp.igSec")) ? store.get("mp.igSec") : "todo";
   if (!["new", "old", "az", "za"].includes(S.igSort)) S.igSort = "new";
-  S.igTodo = store.get("mp.igTodo") === "1";
   function renderIgnitions(d) {
     const live = S.data[S.market] || d, I = live.ignitions;
     if (!I || !Array.isArray(I.up)) { $("view").innerHTML = `<div class="card empty">Theme Ignitions arrive with the next update.</div>`; return; }
+    tsFill(live);
     const down = S.igDir === "down", all = down ? I.down : I.up;
     const q = S.igQ.trim().toLowerCase().replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
     const SETS = { strong: (e) => e.s, ex: (e) => e.ex, recent: (e) => e.r, all: () => true };
@@ -2442,12 +2550,11 @@
     let rows = all.filter((e) => SETS[S.igSet](e) && (!q || e.g.toLowerCase().includes(q) || (e.ex || "").toLowerCase().includes(q)
       || e.st.some(([s]) => s.toLowerCase().startsWith(q) || ((I.names[s] || [])[0] || "").toLowerCase().includes(q))));
     rvBuild(live);
-    const dk = down ? "d" : "u", rv = rvAll(), rvOf = (e) => rv[rvKey(dk, e)] || (e.hk ? { m: 1 } : {});
-    const nNo = rows.filter((e) => rvOf(e).m === -1).length;
-    rows = rows.filter((e) => S.igShowNo ? rvOf(e).m === -1 : rvOf(e).m !== -1);
-    const nTodo = rows.filter((e) => !rvOf(e).m).length;
-    if (S.igTodo && !S.igShowNo) rows = rows.filter((e) => !rvOf(e).m);
-    rows = rows.slice().sort(SORTS[S.igSort]);
+    const dk = down ? "d" : "u", rv = rvAll(), ts = tsAll(), rvOf = (e) => rv[rvKey(dk, e)] || (e.hk ? { m: 1 } : {});
+    const secOf = (e) => { const m = rvOf(e).m; return m === 1 ? "ok" : m === -1 ? "no" : "todo"; };
+    const nSec = { todo: 0, ok: 0, no: 0 }; rows.forEach((e) => nSec[secOf(e)]++);
+    rows = rows.filter((e) => secOf(e) === S.igSec).sort(SORTS[S.igSort]);
+    const tsCol = !down && S.igSec !== "todo", nc = tsCol ? 5 : 4;
     const byStock = new Map(live.stocks.map((x) => [x.s, x]));
     const word = down ? "Worst" : "Best";
     const objs = [];
@@ -2458,8 +2565,8 @@
     const byDate = S.igSort === "new" || S.igSort === "old";
     let body = "", mon = null;
     rows.forEach((e, ri) => {
-      if (byDate && e.d.slice(0, 7) !== mon) { mon = e.d.slice(0, 7); body += `<tr class="boy"><td colspan="4">${monHead(e.d)}</td></tr>`; }
-      const r = rvOf(e), k = rvKey(dk, e);
+      if (byDate && e.d.slice(0, 7) !== mon) { mon = e.d.slice(0, 7); body += `<tr class="boy"><td colspan="${nc}">${monHead(e.d)}</td></tr>`; }
+      const r = rvOf(e), k = rvKey(dk, e), t = ts[k] || {};
       const chips = e.st.map(([s, v, c]) => {
         const nm = I.names[s] || [s, ""];
         objs.push(Object.assign({}, byStock.get(s) || { s, n: nm[0], x: nm[1] },
@@ -2467,12 +2574,17 @@
         return `<button type="button" class="igc" data-i="${objs.length - 1}" title="${esc(nm[0])}">${esc(s)} <b class="${cls(v)}">${p(v)}</b></button>`;
       }).join("");
       const star = e.ex ? `<span class="igex" title="Your example: ${esc(e.ex)}">★</span>` : "";
-      const note = r.c && r.m !== 1 ? `<div class="igcm" title="${esc(r.c)}">${esc(r.c.length > 90 ? r.c.slice(0, 88) + "…" : r.c)}</div>` : "";   // kept events don't show the note
-      body += `<tr data-r="${ri}" data-k="${esc(k)}" data-hk="${e.hk ? 1 : ""}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td class="igrv"><span class="rvi"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="Keep: worth having on the platform">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="${r.m === -1 ? "Bring back" : "Discard: not a good example"}">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></span></td><td class="igd">${esc(dayMon(e.d))}</td>
+      const note = r.c && r.m !== 1 ? `<div class="igcm" title="${esc(r.c)}">${esc(r.c.length > 90 ? r.c.slice(0, 88) + "…" : r.c)}</div>` : "";   // approved events don't show the note
+      const tsc = !tsCol ? "" : `<td class="igtsc">${t.m === 1
+        ? (S.igSec === "ok" ? `<span class="igts on" title="Every approved ignition is in the approved Theme Study">✓ In Theme Study</span>`
+          : `<button type="button" class="igts on" data-ts="0" title="Take it out of the approved Theme Study">✓ In Theme Study</button>`)
+        : S.igSec === "ok" ? `<span class="igts" title="You marked it not approved on the Theme Study page">✕ Not in Theme Study</span>`
+        : `<button type="button" class="igts add" data-ts="1" title="Put it in the approved Theme Study; it stays not approved as an ignition">+ Add to Theme Study</button>`}</td>`;
+      body += `<tr data-r="${ri}" data-k="${esc(k)}" data-hk="${e.hk ? 1 : ""}" class="${r.m === 1 ? "rv-ok" : r.m === -1 ? "rv-no" : ""}"><td class="igrv"><span class="rvi"><button type="button" class="rvb ok${r.m === 1 ? " on" : ""}" data-m="1" title="${r.m === 1 ? "Back to review" : "Approve: goes into the Theme Study too"}">✓</button><button type="button" class="rvb no${r.m === -1 ? " on" : ""}" data-m="-1" title="${r.m === -1 ? "Back to review" : "Not approved"}">✕</button><button type="button" class="rvb nt${r.c ? " on" : ""}" data-m="n" title="${r.c ? esc("Note: " + r.c) : "Add a note for Claude"}">${RV_ICON}</button></span></td><td class="igd">${esc(dayMon(e.d))}</td>
         <td class="iggc"><div class="iggrp">${esc(gname(e))}${star}</div>${note}</td>
-        <td class="igst">${chips}</td>
+        <td class="igst">${chips}</td>${tsc}
 </tr>`;
-      if (S.igNote === k) body += `<tr class="rvnote" data-k="${esc(k)}"><td colspan="4"><textarea id="rvTa" placeholder="What's good or wrong about this one? Claude reads these notes to improve the method.">${esc(r.c || "")}</textarea>
+      if (S.igNote === k) body += `<tr class="rvnote" data-k="${esc(k)}"><td colspan="${nc}"><textarea id="rvTa" placeholder="What's good or wrong about this one? Claude reads these notes to improve the method.">${esc(r.c || "")}</textarea>
         <div class="rvact"><button type="button" class="ghost" data-a="save">Save note</button><button type="button" class="ghost" data-a="cancel">Cancel</button>${r.c ? `<button type="button" class="ghost" data-a="del">Delete note</button>` : ""}<span class="note">Ctrl+Enter saves</span></div></td></tr>`;
     });
     const nSet = { recent: all.filter((e) => e.r).length, all: all.length, strong: all.filter((e) => e.s).length, ex: all.filter((e) => e.ex).length };
@@ -2480,34 +2592,34 @@
     const arr = (ks) => ks.includes(S.igSort) ? (S.igSort === ks[0] ? " ↓" : " ↑") : "";
     const info = down
       ? `Days when one theme's stocks, as a group, fell far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Losers day. <b>Strong</b>: the stocks' median worst close within ${I.days} trading days was 15+ points under the typical stock's, and half of them fell 30%+.`
-      : `Days when one theme's stocks, as a group, rose far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Gainers day. <b>Strong</b>: the stocks' median best close within ${I.days} trading days beat the typical stock's by ${I.edge}+ points, and half of them made +${I.gain}%.`;
+      : `Days when one theme's stocks, as a group, rose far more than usual against the market (3.5+ standard deviations, 1 or 3 days), with 2+ of them on a Big Gainers day. <b>Strong</b>: the stocks' median best close within ${I.days} trading days beat the typical stock's by ${I.edge}+ points, and half of them made +${I.gain}%.<br><br>✓ approves an ignition and puts it in the approved Theme Study. ✕ marks it not approved; from Not approved you can still add it to the Theme Study.`;
+    const secs = [["todo", "To review"], ["ok", "Approved"], ["no", "Not approved"]];
+    const empty = { todo: "Nothing left to review here.", ok: "No approved events here yet.", no: "No events marked not approved here." };
     $("view").innerHTML = `
-      <div class="toolbar igbar" data-sum="${esc(`Theme Ignitions · ${rows.length}`)}">
+      <div class="toolbar igbar" data-sum="${esc(`Theme Ignitions · ${secs.find(([k]) => k === S.igSec)[1]} · ${rows.length}`)}">
         <div class="seg" id="igDir">${[["up", "Ignitions"], ["down", "Big Losers"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igDir === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <label class="igshow"><span class="lbl">Show</span><select id="igSet">${setOpts.map(([k, l]) => `<option value="${k}" ${S.igSet === k ? "selected" : ""}>${l} · ${nSet[k]}</option>`).join("")}</select></label>
+        <div class="seg" id="igSec">${secs.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.igSec === k ? "on" : ""}">${l} · ${nSec[k]}</button>`).join("")}</div>
         <input type="search" id="igQ" class="stq" placeholder="Search theme or stock" value="${esc(S.igQ)}">
-        ${S.igShowNo ? `<button type="button" class="ghost on" id="igNoOff" title="Back to the kept and unreviewed events">✕ Discarded · ${nNo} — back</button>` : `<label class="igtodo"><input type="checkbox" id="igTodo" ${S.igTodo ? "checked" : ""}> Only to review · ${nTodo}</label>`}
         <span class="grow"></span>
         <span class="note">${rows.length.toLocaleString()} event${rows.length === 1 ? "" : "s"}</span>
         <button type="button" class="scic" id="igInfo" title="What this page shows">ⓘ</button>
         <button type="button" class="scic" id="igMore" title="More">⋯</button>
       </div>
-      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr><th class="igrv" title="✓ keep · ✕ discard · note for Claude">✓ ✕</th><th data-k="date" class="igd${byDate ? " sorted" : ""}" title="The day the group's move crossed the bar">Date${arr(["new", "old"])}</th><th data-k="name" class="iggc${byDate ? "" : " sorted"}">Theme / industry${arr(["az", "za"])}</th><th class="igsth">Stocks that fired · ${word.toLowerCase()} close in ${I.days} days</th></tr></thead><tbody>${body}</tbody></table></div></div>`
-        : `<div class="card empty">${all.length ? (S.igShowNo ? "No discarded events here." : "No event matches.") : "No events found yet."}</div>`}`;
+      ${rows.length ? `<div class="card lcard"><div class="scroll"><table class="lt botab igtab"><thead><tr><th class="igrv" title="✓ approve · ✕ not approved · note for Claude">✓ ✕</th><th data-k="date" class="igd${byDate ? " sorted" : ""}" title="The day the group's move crossed the bar">Date${arr(["new", "old"])}</th><th data-k="name" class="iggc${byDate ? "" : " sorted"}">Theme / industry${arr(["az", "za"])}</th><th class="igsth">Stocks that fired · ${word.toLowerCase()} close in ${I.days} days</th>${tsCol ? `<th class="igtsc">Theme Study</th>` : ""}</tr></thead><tbody>${body}</tbody></table></div></div>`
+        : `<div class="card empty">${all.length ? (q ? "No event matches." : empty[S.igSec]) : "No events found yet."}</div>`}`;
     const qi = $("igQ");
     qi.addEventListener("input", () => { S.igQ = qi.value; const at = qi.selectionStart; renderIgnitions(d); const n = $("igQ"); n.focus(); n.setSelectionRange(at, at); });
     qi.addEventListener("keydown", (e) => e.stopPropagation());
     $("igDir").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.igDir = b.dataset.k; store.set("mp.igDir", S.igDir); renderIgnitions(d); });
+    $("igSec").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.igSec = b.dataset.k; S.igNote = null; store.set("mp.igSec", S.igSec); renderIgnitions(d); });
     $("igSet").addEventListener("change", (e) => { S.igSet = e.target.value; store.set("mp.igSet", S.igSet); renderIgnitions(d); });
-    if ($("igTodo")) $("igTodo").addEventListener("change", (e) => { S.igTodo = e.target.checked; store.set("mp.igTodo", S.igTodo ? "1" : "0"); renderIgnitions(d); });
-    if ($("igNoOff")) $("igNoOff").addEventListener("click", () => { S.igShowNo = false; renderIgnitions(d); });
     $("igInfo").addEventListener("click", (e) => { e.stopPropagation(); lPop(e.currentTarget, `<div class="iginfo">${info}<br><br>Tap a stock for its chart; previous / next steps through every stock in the list.</div>`); });
     $("igMore").addEventListener("click", (e) => {
       e.stopPropagation();
-      const pp = lPop(e.currentTarget, `<div class="lchk copyl"><button type="button" class="ghost" data-a="copy">Copy reviews for Claude</button><button type="button" class="ghost" data-a="no">${S.igShowNo ? "Hide discarded" : `Show discarded · ${nNo}`}</button></div>`);
+      const pp = lPop(e.currentTarget, `<div class="lchk copyl"><button type="button" class="ghost" data-a="copy">Copy reviews for Claude</button></div>`);
       pp.addEventListener("click", async (ev) => {
         const a = ev.target.closest("button[data-a]")?.dataset.a; if (!a) return; pp.remove();
-        if (a === "no") { S.igShowNo = !S.igShowNo; renderIgnitions(d); return; }
         const txt = rvText(live);
         if (!txt) { pageToast("Nothing reviewed yet"); return; }
         let ok = false;
@@ -2528,23 +2640,24 @@
       tb.querySelector("thead").addEventListener("click", (e) => { const t = e.target.closest("th[data-k]"); if (!t) return;
         S.igSort = t.dataset.k === "date" ? (S.igSort === "new" ? "old" : "new") : (S.igSort === "az" ? "za" : "az"); store.set("mp.igSort", S.igSort); renderIgnitions(d); });
       tb.querySelector("tbody").addEventListener("click", (e) => {
-        const rb = e.target.closest(".rvb"), nb = e.target.closest(".rvnote");
+        const rb = e.target.closest(".rvb"), nb = e.target.closest(".rvnote"), tsb = e.target.closest("button.igts");
         if (nb) {
           const a = e.target.closest("button[data-a]")?.dataset.a; if (!a) return;
           if (a === "save") rvSet(nb.dataset.k, { c: $("rvTa").value.trim() });
           if (a === "del") rvSet(nb.dataset.k, { c: "" });
           S.igNote = null; renderIgnitions(d); return;
         }
-        if (rb) {
-          const tr = rb.closest("tr[data-k]"), k = tr.dataset.k, m = rb.dataset.m;
-          if (m === "n") S.igNote = S.igNote === k ? null : k;
+        if (rb || tsb) {
+          const tr = (rb || tsb).closest("tr[data-k]"), k = tr.dataset.k, ev = rows[Number(tr.dataset.r)];
+          const name = tr.querySelector(".iggrp").textContent, prv = rvAll()[k], pts = tsAll()[k], undo = () => { igRestore(k, prv, pts); renderIgnitions(d); };
+          if (tsb) {
+            if (tsb.dataset.ts === "1") { tsSet(k, { m: 1, auto: 0, snap: (pts && pts.snap) || igSnap(live, ev) }); pageToast(`Added ${name} to the Theme Study`, undo); }
+            else { tsSet(k, { m: 0, auto: 0 }); pageToast(`Took ${name} out of the Theme Study`, undo); }
+          } else if (rb.dataset.m === "n") S.igNote = S.igNote === k ? null : k;
           else {
-            const hk = tr.dataset.hk === "1", prev = rvAll()[k], cur = (prev || (hk ? { m: 1 } : {})).m || 0, nm = cur === Number(m) ? 0 : Number(m);
-            rvSet(k, { m: nm });
-            if (nm === -1) {   // a discarded event leaves the page; Undo puts its old mark back
-              const name = tr.querySelector(".iggrp").textContent;
-              pageToast(`Discarded ${name}`, () => { rvSet(k, { m: (prev && prev.m) || 0 }); renderIgnitions(d); });
-            }
+            const cur = (prv || (tr.dataset.hk === "1" ? { m: 1 } : {})).m || 0, nm = cur === Number(rb.dataset.m) ? 0 : Number(rb.dataset.m);
+            igMark(live, k, ev, nm);
+            pageToast(nm === 1 ? (down ? `Approved ${name}` : `Approved ${name} · in the Theme Study`) : nm === -1 ? `Not approved: ${name}` : `${name} is back to review`, undo);
           }
           const y = scrollY; renderIgnitions(d); scrollTo(0, y); return;
         }
@@ -2990,6 +3103,12 @@
     for (const k of new Set([...Object.keys(a.rv || {}), ...Object.keys(b.rv || {})])) {
       const ra = (a.rv || {})[k], rb = (b.rv || {})[k];
       out.rv[k] = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb;
+    }
+    out.ts = {};   // Theme Study approvals (his ask, 10 Dec 2026), one by one by time; each keeps its own copy of the theme
+    for (const k of new Set([...Object.keys(a.ts || {}), ...Object.keys(b.ts || {})])) {
+      const ra = (a.ts || {})[k], rb = (b.ts || {})[k];
+      const w = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb, o = w === ra ? rb : ra;
+      out.ts[k] = w && !w.snap && o && o.snap ? { ...w, snap: o.snap } : w;   // never lose a saved copy
     }
     return out;
   }
@@ -3864,7 +3983,7 @@
         if (c || w) {   // Chart ✎: show / hide on the full chart and the cards
           if (c) S.cset[c] = e.target.checked ? 1 : 0;
           if (w) { const on = e.target.checked, nx = on ? WIN.map(([x]) => x).filter((x) => x === w || S.chartRs.includes(x)) : S.chartRs.filter((x) => x !== w);
-            if (!nx.length) { e.target.checked = true; return; } S.chartRs = nx; store.set("mp.chartRs", JSON.stringify(S.chartRs)); }
+            S.chartRs = nx; store.set("mp.chartRs", JSON.stringify(S.chartRs)); }
           store.set("mp.cset", JSON.stringify(S.cset));
           mm.querySelectorAll("[data-rw]").forEach((x) => { x.disabled = !S.cset.rs; });
           csApply(); return;
@@ -4014,8 +4133,7 @@
     if (!av) return;
     const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
     av.querySelector("b").textContent = v == null ? "·" : chartCur === "INR" ? `${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
-    const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
-    if (dl) dl.textContent = last ? "" : " · " + short;
+    // no hovered date under the figure (his ask, 10 Dec 2026): the legend above the chart already shows it
     av.classList.toggle("hov", !last);
     av.title = `20-day average traded value on ${d}`;
   }
@@ -4384,7 +4502,6 @@
         <div class="s3a"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
         <div class="s3b">${s.sec ? `<a href="#" class="s3sec" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}${s.sec && s.ind ? `<span class="dot">·</span><a href="#" class="s3ind" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}${th0 ? `<span class="dot">·</span><a href="#" class="s3th" data-gview="themes" data-gkey="${esc(th0.t.id)}" title="Open the ${esc(th0.t.name)} theme">${esc(th0.t.name)}</a>` : ""}</div>
       </div>
-      <div class="qbox">${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}</div>
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
@@ -4397,6 +4514,8 @@
         <span class="s3nav"><button type="button" id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button><span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span><button type="button" id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button></span>
       </div>
       <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
+    // Avg vol · ADR · RS sit inside the chart, top left, as one line of text like a chart legend (his pick "B", 10 Dec 2026)
+    $("cleg").innerHTML = `${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
     $("mbar").innerHTML = `<span class="mleg" id="chartLegend"></span><span class="mth" id="mth"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     descClose(); S.chartDesc = null; S.chartDescW = "";
@@ -4612,7 +4731,7 @@
     if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) stepChart(dx < 0 ? 1 : -1);
   }, { passive: true });
   // RS shown above the chart: its own choice, separate from the table columns
-  const chartWin = () => { const v = WIN.filter(([k]) => S.chartRs.includes(k)); return v.length ? v : [WIN[2]]; };
+  const chartWin = () => WIN.filter(([k]) => S.chartRs.includes(k));   // none ticked = no RS
   // ---- Peers side panel (his ask, 6 Dec 2026): same industry and same theme stocks, two RS of his choice
   // (more as the panel widens), Avg Vol; a symbol opens its chart, a theme tag opens that theme's list.
   S.peersOn = store.get("mp.peers") === "1";
@@ -4804,7 +4923,7 @@
     if (b) {
       e.stopPropagation();
       const k = b.dataset.k, on = S.chartRs.includes(k);
-      if (on && S.chartRs.length === 1) return;
+      // all windows unticked = no RS on the chart; the ▾ stays so a window can be ticked back (his ask, 10 Dec 2026)
       S.chartRs = on ? S.chartRs.filter((x) => x !== k) : WIN.map(([x]) => x).filter((x) => x === k || S.chartRs.includes(x));
       store.set("mp.chartRs", JSON.stringify(S.chartRs));
       b.classList.toggle("on", !on);
