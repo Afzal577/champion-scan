@@ -589,6 +589,10 @@
   .pin .pnm { color: var(--mute); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .pin .prow.pbase { border-bottom: 1px solid var(--line); }
   .pin .phd a { margin-left: 4px; font-size: 11.5px; font-weight: 600; color: var(--blue-d); }
+  /* one line, fixed height (his report, 10 Dec 2026): "Peers of …" appearing must not wrap the header and push the list down */
+  .pin .phd { align-items: center; flex-wrap: nowrap; height: 30px; box-sizing: border-box; white-space: nowrap; min-width: 0; }
+  .pin .phd .k { flex: none; } .pin .phd .paddall { flex: none; white-space: nowrap; }
+  .pin .phd a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pin .pcols .phs { cursor: pointer; user-select: none; white-space: nowrap; } .pin .pcols .phs:hover { color: var(--blue-d); }
   .pin .pcols .phs.on { color: #A8530A; }
   .pin .pcols { font-size: 10.5px; color: var(--mute); font-weight: 700; text-align: right; padding-top: 6px; }
