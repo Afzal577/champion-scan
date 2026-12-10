@@ -4170,6 +4170,8 @@
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="% of stocks within 15% of their all-time high">Breadth ${k.br[i] == null ? "·" : `${k.br[i].toFixed(1)}% (${num(k.brN[i], 0)} of ${num(k.brOf[i], 0)})`}</span>` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
+    const bq = document.querySelector("#modal .mbr");   // breadth on the hovered day (his ask, 10 Dec 2026)
+    if (bq) { bq.hidden = !k.br; if (k.br) bq.querySelector("b").textContent = k.br[i] == null ? "·" : `${k.br[i].toFixed(1)}% (${num(k.brN[i], 0)} of ${num(k.brOf[i], 0)})`; }
     const av = document.querySelector("#modal .mav");
     const ad = document.querySelector("#modal .madr b"), a = adrAt(k, i);
     if (ad) ad.textContent = a == null ? "·" : a.toFixed(1) + "%";
@@ -4578,7 +4580,7 @@
       </div>
       <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
     // Avg vol · ADR · RS sit inside the chart, top left, as one line of text like a chart legend (his pick "B", 10 Dec 2026)
-    $("cleg").innerHTML = `${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
+    $("cleg").innerHTML = `${s.isIndex && d && d.breadth ? `<div class="q mbr" title="% of the market's stocks within 15% of their all-time high on this day" hidden><span class="l">Breadth</span><b>·</b></div>` : ""}${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
     $("mbar").innerHTML = `<span class="mleg" id="chartLegend"></span><span class="mth" id="mth"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     descClose(); S.chartDesc = null; S.chartDescW = "";
