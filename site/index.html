@@ -137,6 +137,10 @@
   tbody tr { cursor: pointer; }
   tbody tr:hover { background: var(--tint); }
   .gname { font-weight: 600; color: var(--ink); }
+  #gt.gtv1 th, #gt.gtv1 td { padding: 4px 10px; } #gt.gtv1 td.gnm { width: auto; max-width: none; } #gt.gtv1 tbody tr { cursor: pointer; }
+  #gt.gtv1 th { font-size: 12.5px; text-transform: none; letter-spacing: 0; padding-top: 8px; padding-bottom: 8px; }
+  #gt.gtv1 td.c-v, #gt.gtv1 th.c-v { text-align: right; } #gt.gtv1 td.bcol { width: 200px; } #gt.gtv1 .split { margin-left: 8px; }
+  .gtbar .gtt { white-space: nowrap; color: var(--ink); } .gtbar .gtt b { font-size: 15px; }
   .gsec { display: block; font-size: 11px; color: var(--mute); margin-bottom: 1px; }
   .cnt { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--blue-d); background: var(--tint); border: 1px solid var(--blue-l); border-radius: 8px; padding: 0 7px; font-weight: 600; }
   .sym { font-weight: 700; color: var(--ink); font-size: 13px; }
@@ -446,6 +450,7 @@
   .cvgrid.n3 { grid-template-columns: repeat(3, 1fr); } .cvgrid.n4 { grid-template-columns: repeat(4, 1fr); }
   body.cvwide .wrap { max-width: none; }
   body.cvwide .card.narrow, body.cvwide #view > .toolbar { max-width: none; }
+  body.cvwide #view > .card.lcard { max-width: none; } #gt.gtv1 { width: 100%; }
   .scanrule { max-width: 920px; margin: 10px auto 0; font-size: 13px; color: var(--body); line-height: 1.5; }
   body.cvwide .scanrule { max-width: none; }
   .mabtn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -1629,30 +1634,37 @@
     const noun = isTh ? "themes" : S.view;
     const bLabel = WIN.find(([k]) => k === S.bw)[1];
 
+    // V1 (his pick, 10 Dec 2026): the same frame as the stock lists, full width: a box on top, then a compact table
+    // with sortable headers and coloured RS cells. No AVOL or Day % here (his call): name, sector, stocks, RS 21D / 3M / 6M, breadth
+    const title = isTh ? "Themes" : isInd ? "Industries" : "Sectors";
     const toolbar = `
-      <div class="toolbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
+      <div class="toolbar gtbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
+        <span class="gtt"><b>${title}</b><span class="note"> · ${rows.length} shown${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span></span>
         <input type="search" id="q" placeholder="Filter ${noun}…" value="${esc(S.q)}">
         <span class="lbl">Breadth window</span>
         <div class="seg" id="bwSeg">${visWin().map(([k, l]) => `<button data-b="${k}" class="${S.bw === k ? "on" : ""}">${l}</button>`).join("")}</div>
-
         ${S.view !== "sectors" ? `<span class="lbl">Min stocks</span><select id="minN">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === S.minN ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
         <span class="grow"></span>
-        <span class="note">${rows.length} ${noun}${hiddenSmall ? ` · ${hiddenSmall} smaller hidden` : ""}${unlabelled ? ` · ${unlabelled} stocks ${isTh ? "without a theme" : `without ${isInd ? "an industry" : "a sector"} label`}` : ""}</span>
       </div>`;
-
+    const GW = [["r21", "21D"], ["r3", "3M"], ["r6", "6M"]];
+    const nm = isTh ? "Theme" : isInd ? "Industry" : "Sector";
     const head = `<tr>
-      ${th(isTh ? "Group / Theme" : isInd ? "Sector / Industry" : "Sector", "name", S.gSort)}
-      ${visWin().map(([k, l]) => th(rsHead(l), k, S.gSort)).join("")}
+      ${th(nm, "name", S.gSort, "c-s gnm")}${isInd && !isTh ? th("Sector", "sec", S.gSort, "c-s") : isTh ? th("Group", "sec", S.gSort, "c-s") : ""}
+      ${th("Stocks", "n", S.gSort, "c-v")}
+      ${GW.map(([k, l]) => th(l, k, S.gSort, "c-rs")).join("")}
       ${th(`Breadth ${bLabel}`, "b", S.gSort, "bcol")}</tr>`;
-
+    const ncol = 3 + (isInd ? 1 : 0) + GW.length;
     const body = rows.length ? rows.map((g) => `
       <tr data-g="${esc(g.key)}">
-        <td>${isInd ? `<span class="gsec">${esc(g.sec)}</span>` : ""}<span class="gname">${esc(g.name)}</span><span class="cnt">${g.n}</span><span class="gbr">Breadth ${bLabel}: ${g[bKey] == null ? "·" : Math.round(g[bKey]) + "%"}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
-        ${visWin().map(([k]) => rsTd(g[k])).join("")}
+        <td class="c-s gnm"><span class="gname">${esc(g.name)}</span>${g.split ? `<span class="split" title="Split group: the biggest stocks average RS 3M ${Math.round(g.r3)}, the typical stock ${Math.round(g.eq3)}">${g.r3 < g.eq3 ? "Big names lag" : "Big names lead"}</span>` : ""}</td>
+        ${isInd ? `<td class="c-s">${esc(g.sec || "")}</td>` : ""}
+        <td class="c-v">${g.n}</td>
+        ${GW.map(([k]) => rsTd(g[k])).join("")}
         <td class="bcol">${breadthCell(g[bKey])}</td>
-      </tr>`).join("") : `<tr><td colspan="${2 + visWin().length}" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
+      </tr>`).join("") : `<tr><td colspan="${ncol}" class="empty">${groups.length ? (hiddenSmall && !q ? "Every group is below the minimum size. Lower Min stocks." : "No match.") : isTh ? "No themes for this market yet." : "Sector labels are still being loaded. They fill in over the first few nightly runs."}</td></tr>`;
 
-    $("view").innerHTML = toolbar + `<div class="card narrow"><div class="scroll"><table id="gt" class="w${visWin().length}"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+    document.body.classList.add("cvwide");
+    $("view").innerHTML = toolbar + `<div class="card lcard"><div class="scroll"><table id="gt" class="lt gtv1"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 
     $("q").addEventListener("input", (e) => {
       S.q = e.target.value;
