@@ -1216,6 +1216,67 @@
   .lbc { background: var(--c1-band) !important; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; margin: 10px 0 8px; }
   .lbc .bar { display: none; }
   table.lt tr.boy td, .botab tr.boy td { background: var(--c1-band); box-shadow: none; }
+
+  /* ===== Full chart S3 (his pick, 10 Dec 2026) ===== */
+  #modal #mhead.s3h { display: flex !important; flex-wrap: nowrap; align-items: center !important; justify-content: flex-start !important; gap: 10px 14px !important;
+    padding: 10px 14px !important; min-height: 0 !important; border-bottom: 1px solid var(--line); }
+  #mhead.s3h .s3id { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; max-width: 34%; line-height: 1.25; }
+  #mhead.s3h .s3a { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  #mhead.s3h .s3a .t { font-size: 21px; font-weight: 800; color: var(--c1-ink, var(--ink)); letter-spacing: .2px; cursor: pointer; white-space: nowrap; flex: none; }
+  #mhead.s3h .s3a .n { font-size: 13.5px; color: var(--body); border-bottom: 1px dotted var(--c1-line, var(--line)); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #mhead.s3h .s3b { display: flex; align-items: baseline; gap: 5px; font-size: 12.5px; font-weight: 600; min-width: 0; white-space: nowrap; }
+  #mhead.s3h .s3b a { color: var(--body); text-decoration: none; } #mhead.s3h .s3b a:hover { color: var(--blue-d); text-decoration: underline; }
+  #mhead.s3h .s3b .s3sec { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }   /* the sector shortens first */
+  #mhead.s3h .s3b .s3ind, #mhead.s3h .s3b .s3th, #mhead.s3h .s3b .dot { flex: none; }
+  #mhead.s3h .s3b .s3th { color: var(--c1-ink, var(--ink)); font-weight: 800; } #mhead.s3h .s3b .dot { color: var(--mute); }
+  #mhead.s3h .qbox { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: visible; flex: none; background: var(--card); }
+  #mhead.s3h .qbox:empty { display: none; }
+  #mhead.s3h .q { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 12px; border-left: 1px solid var(--line); min-width: 52px; }
+  #mhead.s3h .qbox > .q:first-child { border-left: 0; }
+  #mhead.s3h .q .l { font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); font-weight: 700; white-space: nowrap; }
+  #mhead.s3h .q b { font-size: 15px; font-weight: 800; color: var(--c1-ink, var(--ink)); white-space: nowrap; }
+  #mhead.s3h .q .mavd { font-size: 10px; color: var(--mute); }
+  #mhead.s3h .qrs { display: flex; border-left: 1px solid var(--line); }
+  #mhead.s3h .qbox > .qrs:first-child { border-left: 0; }
+  #mhead.s3h .q.qr { min-width: 54px; } #mhead.s3h .q.qr.hm { background: rgba(var(--hp), var(--a)); } #mhead.s3h .q.qr.hm.n { background: rgba(var(--hn), var(--a)); }
+  #mhead.s3h .crsw { position: relative; display: flex; } #mhead.s3h .crsbtn { border: 0; border-left: 1px solid var(--line); background: none; color: var(--c1-head, var(--mute)); padding: 0 8px; font-size: 11px; cursor: pointer; }
+  #mhead.s3h .crsmenu { top: calc(100% + 4px); }
+  #mhead.s3h .s3grow { flex: 1 1 0; min-width: 0; }
+  #mhead.s3h .s3tb { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--c1-pan, var(--tint)); flex: none; }
+  #mhead.s3h .s3b1, #mhead.s3h .s3nav button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 5px 10px; border-radius: 6px; font: 600 12.5px Montserrat, system-ui, sans-serif; color: var(--c1-head, var(--body)); cursor: pointer; white-space: nowrap; }
+  #mhead.s3h .s3b1:hover, #mhead.s3h .s3nav button:hover:not(:disabled) { background: var(--card); color: var(--c1-ink, var(--ink)); }
+  #mhead.s3h .s3b1.on { background: var(--card); color: var(--c1-ink, var(--ink)); box-shadow: 0 1px 2px rgba(18,43,69,.12); }
+  #mhead.s3h .mic { width: 15px; height: 15px; }
+  #mhead.s3h .s3sep { width: 1px; height: 20px; background: var(--line); margin: 0 3px; }
+  #mhead.s3h .s3nav { display: inline-flex; align-items: center; } #mhead.s3h .s3nav .pos { font-size: 12px; color: var(--mute); padding: 0 2px; white-space: nowrap; }
+  #mhead.s3h .s3nav button:disabled { opacity: .35; cursor: default; }
+  #mhead.s3h .s3x { border: 0; background: none; width: 32px; height: 32px; border-radius: 6px; color: var(--mute); font-size: 16px; cursor: pointer; flex: none; position: static !important; }
+  #mhead.s3h .s3x:hover { background: var(--c1-pan, var(--tint)); color: var(--c1-ink, var(--ink)); }
+  #mhead.s3h .tfw { position: relative; }
+  #mhead.s3h .tfmenu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 24px rgba(18,43,69,.16); padding: 4px; min-width: 120px; }
+  #mhead.s3h .tfmenu button { border: 0; background: none; text-align: left; padding: 6px 10px; border-radius: 5px; font: 600 12.5px Montserrat, system-ui, sans-serif; color: var(--body); cursor: pointer; }
+  #mhead.s3h .tfmenu button.on, #mhead.s3h .tfmenu button:hover { background: var(--c1-pan, var(--tint)); color: var(--c1-ink, var(--ink)); }
+  #mhead.s3h .mwl .wlsplit { display: inline-flex; }
+  #mhead.s3h .mwl .wlbtn { border: 0; background: none; color: #9A5B00; font: 700 12.5px Montserrat, system-ui, sans-serif; padding: 5px 4px 5px 10px; border-radius: 6px 0 0 6px; cursor: pointer; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  #mhead.s3h .mwl .wlbtn .wlv { display: none; } #mhead.s3h .mwl .wlbtn.on { color: #B26B00; }
+  #mhead.s3h .mwl .wlpick { border: 0; background: none; color: #9A5B00; padding: 5px 8px 5px 2px; border-radius: 0 6px 6px 0; cursor: pointer; font-size: 10px; }
+  html.dark #mhead.s3h .mwl .wlbtn, html.dark #mhead.s3h .mwl .wlpick { color: #F0C75E; }
+  #modal #mth { display: none !important; }   /* the theme RS row is gone (his call) */
+  #modal .mfoot .mabtn, #modal .mfoot .hk, #modal #tvlink, #modal .mfnav { display: none !important; }   /* bottom SMA bar and TradingView link gone */
+  #modal .mfoot:not(:has(#nextBtn:not([hidden]))) { display: none !important; }
+  #modal .mbar:not(:has(.mleg:not(:empty))) { display: none !important; }
+  .csgrid { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; margin-top: 4px; }
+  .csgrid .csw { display: flex; gap: 8px; flex-wrap: wrap; } .csgrid .cswin, .csgrid .csrow { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .csgrid .csrow:not(:first-child) { grid-column: 1 / -1; }
+  @media (max-width: 699px) {
+    #modal #mhead.s3h { flex-wrap: wrap !important; padding: 8px 10px !important; gap: 6px 8px !important; }
+    #mhead.s3h .qbox { max-width: 100%; overflow-x: auto; } #mhead.s3h .q { padding: 2px 8px; min-width: 44px; } #mhead.s3h .q b { font-size: 13.5px; }
+    #mhead.s3h .s3id { max-width: calc(100% - 44px); flex: 1 1 auto; order: 1; }
+    #mhead.s3h .s3x { order: 2; margin-left: auto; }
+    #mhead.s3h .qbox { order: 3; } #mhead.s3h .s3grow { display: none; }
+    #mhead.s3h .s3tb { order: 4; flex: 1 1 100%; overflow-x: auto; }
+    #mhead.s3h .s3b1 { padding: 5px 7px; }
+  }
 </style>
 </head>
 <body>
@@ -3073,7 +3134,7 @@
   function lBar(m) {
     const z = S.cv ? `<span class="cvopt"><span class="lbl">Zoom</span><div class="seg cvseg" id="cvZoom" title="Candles on screen (the same on daily, weekly and monthly)">${CVZ.map(([k, l]) => `<button type="button" data-z="${k}" class="${S.cvz === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
       <span class="cvopt cvcols"><span class="lbl">Per row</span><div class="seg cvseg" id="cvCols" title="Charts side by side">${[["0", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]].map(([k, l]) => `<button type="button" data-c="${k}" class="${S.cvc === k ? "on" : ""}">${l}</button>`).join("")}</div></span>
-      <span class="cvopt"><span class="lbl">MA</span><button type="button" class="ghost mabtn" id="cvMa" title="Moving averages: ${esc(maLegend().replace(/<[^>]+>/g, "").replace(/━/g, "").trim() || "none")} — click to change length, colour, on / off">Customize ✎</button></span>` : "";
+      <span class="cvopt"><button type="button" class="ghost mabtn" id="cvMa" title="Chart: moving averages (${esc(maLegend().replace(/<[^>]+>/g, "").replace(/━/g, "").trim() || "none")}) and what each chart shows">Chart ✎</button></span>` : "";
     const chips = m.filters.length ? `<div class="lchips">${m.filters.map((f, i) => `<span class="lchip"><button type="button" class="lchipe" data-ce="${i}" title="Change">${esc(lFiltTxt(f))}</button><button type="button" class="lchipx" data-cx="${i}" title="Remove" aria-label="Remove">×</button></span>`).join("")}
       <button type="button" class="ghost lclear" id="lClear">Clear filters</button><button type="button" class="ghost" id="lSaveScan" title="Save these filters as a scan in the Scans tab">Save as scan</button></div>` : "";
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
@@ -3240,7 +3301,6 @@
       S.cv = b.dataset.cv === "1"; store.set("mp.cv", S.cv ? "1" : "0"); rerender(); });
     if ($("cvZoom")) $("cvZoom").addEventListener("click", (e) => { const b = e.target.closest("button[data-z]"); if (!b || b.dataset.z === S.cvz) return; S.cvz = b.dataset.z; store.set("mp.cvz", S.cvz); rerender(); });
     if ($("cvCols")) $("cvCols").addEventListener("click", (e) => { const b = e.target.closest("button[data-c]"); if (!b || b.dataset.c === S.cvc) return; S.cvc = b.dataset.c; store.set("mp.cvc", S.cvc); rerender(); });
-    if ($("cvMa")) $("cvMa").addEventListener("click", (e) => { e.stopPropagation(); maMenu(e.currentTarget); });
     if ($("lColsBtn")) $("lColsBtn").addEventListener("click", (e) => { e.stopPropagation(); lColsPop(e.currentTarget, rerender); });
     if ($("lClear")) $("lClear").addEventListener("click", () => { lSet("filt", m.key, []); lPgSet(m.pk, 0); rerender(); });
     if ($("lSaveScan")) $("lSaveScan").addEventListener("click", () => scanFromChips(m));
@@ -3394,7 +3454,8 @@
   function setTf(tf) {
     if (tf === S.tf) return;
     S.tf = tf; store.set("mp.tf", tf); S.shown = 200;
-    document.querySelectorAll("#ctfSeg button").forEach((b) => b.classList.toggle("on", b.dataset.tf === tf));
+    document.querySelectorAll("#ctfSeg button, #tfMenu button").forEach((b) => b.classList.toggle("on", b.dataset.tf === tf));
+    if ($("tfBtn")) $("tfBtn").textContent = TFN[tf] + " ▾";
     render();
     if ($("modal").classList.contains("open") && S.chartStock) drawChart(S.market, S.chartStock);
   }
@@ -3681,6 +3742,10 @@
     } catch (e) {}
     return MA_DEF.map((x) => ({ ...x }));
   })();
+  // Chart ✎ (his ask, 10 Dec 2026): what the chart header and the chart cards show, besides the moving averages.
+  // RS windows are S.chartRs (none ticked = RS hidden); the rest are on / off. Same on the full chart and the cards.
+  S.cset = (() => { const def = { name: 1, vol: 1, adr: 1, theme: 1, rs: 1 };
+    try { const v = JSON.parse(store.get("mp.cset") || "null"); if (v && typeof v === "object") return { ...def, ...v }; } catch (e) {} return def; })();
   const maLegend = () => S.mas.filter((m) => m.on).map((m) => `<span style="color:${m.c};font-weight:700">━</span> SMA ${m.n}`).join(" ") || "No moving averages";
   function maMenu(anchor) {
     let mm = $("maMenu");
@@ -3690,6 +3755,15 @@
       mm.addEventListener("click", (e) => e.stopPropagation());
       mm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") mm.hidden = true; });
       mm.addEventListener("change", (e) => {
+        const c = e.target.dataset.cs, w = e.target.dataset.rw;
+        if (c || w) {   // Chart ✎: show / hide on the full chart and the cards
+          if (c) S.cset[c] = e.target.checked ? 1 : 0;
+          if (w) { const on = e.target.checked, nx = on ? WIN.map(([x]) => x).filter((x) => x === w || S.chartRs.includes(x)) : S.chartRs.filter((x) => x !== w);
+            if (!nx.length) { e.target.checked = true; return; } S.chartRs = nx; store.set("mp.chartRs", JSON.stringify(S.chartRs)); }
+          store.set("mp.cset", JSON.stringify(S.cset));
+          mm.querySelectorAll("[data-rw]").forEach((x) => { x.disabled = !S.cset.rs; });
+          csApply(); return;
+        }
         const row = e.target.closest("[data-i]"); if (!row) return;
         const m = S.mas[+row.dataset.i];
         if (e.target.type === "checkbox") m.on = e.target.checked;
@@ -3700,16 +3774,28 @@
       mm.addEventListener("input", (e) => { if (e.target.type === "color") { S.mas[+e.target.closest("[data-i]").dataset.i].c = e.target.value; maApply(); } });
       document.addEventListener("click", () => { mm.hidden = true; });
     }
+    const cs = S.cset, ck = (k, l) => `<label class="csrow"><input type="checkbox" data-cs="${k}" ${cs[k] ? "checked" : ""}> ${l}</label>`;
     mm.innerHTML = `<div class="malb">Moving averages (SMA)</div>` + S.mas.map((m, i) => `<label class="marow" data-i="${i}">
       <input type="checkbox" ${m.on ? "checked" : ""} aria-label="Show SMA ${i + 1}">
       <span class="mal">Length</span><input type="number" min="2" max="400" step="1" value="${m.n}" aria-label="Length of SMA ${i + 1}">
       <input type="color" value="${m.c}" aria-label="Colour of SMA ${i + 1}"></label>`).join("") +
-      `<div class="manote">Each line is worked out on the chart's own candles: daily, weekly or monthly.</div>`;
+      `<div class="manote">Each line is worked out on the chart's own candles: daily, weekly or monthly.</div>
+      <div class="malb">Show on the charts</div>
+      <div class="csgrid">${ck("rs", "RS")}<span class="csw">${WIN.map(([k, l]) => `<label class="cswin"><input type="checkbox" data-rw="${k}" ${S.chartRs.includes(k) ? "checked" : ""} ${cs.rs ? "" : "disabled"}> ${l}</label>`).join("")}</span>
+      ${ck("vol", "Avg vol")}${ck("adr", "ADR")}${ck("theme", "Theme")}${ck("name", "Company name")}</div>`;
     const r = anchor.getBoundingClientRect();
     mm.hidden = false;
     const w = mm.offsetWidth, h = mm.offsetHeight;
     mm.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px";
     mm.style.top = (r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(innerHeight - h - 8, r.bottom + 6)) + "px";
+  }
+  let csTimer = 0;
+  function csApply() {
+    clearTimeout(csTimer);
+    csTimer = setTimeout(() => {
+      if ($("modal").classList.contains("open") && S.chartStock) openChart(curData(), S.chartStock, null, { keepPos: true });
+      if ($("cvGrid")) render();
+    }, 150);
   }
   let maTimer = 0;
   function maApply() {
@@ -3817,11 +3903,12 @@
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     $("chartLegend").innerHTML = `${d} &nbsp; <span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`;
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
-    const av = document.querySelector("#mbar .mav"); if (!av) return;
+    const av = document.querySelector("#modal .mav");
+    const ad = document.querySelector("#modal .madr b"), a = adrAt(k, i);
+    if (ad) ad.textContent = a == null ? "·" : a.toFixed(1) + "%";
+    if (!av) return;
     const v = k.tov[i], last = i === (k.asIdx ?? k.c.length - 1);
     av.querySelector("b").textContent = v == null ? "·" : chartCur === "INR" ? `${num(v / 1e7, 0)} Cr` : `$${num(v / 1e6, 0)}M`;
-    const ad = document.querySelector("#mbar .madr b"), a = adrAt(k, i);
-    if (ad) ad.textContent = a == null ? "·" : a.toFixed(1) + "%";
     const dl = av.querySelector(".mavd"), short = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
     if (dl) dl.textContent = last ? "" : " · " + short;
     av.classList.toggle("hov", !last);
@@ -3972,7 +4059,7 @@
   function rpPaint() {
     const on = rpOn();
     $("rpBar").hidden = !(on || (S.rp.pick));
-    $("mbar").querySelector("#rpBtn")?.classList.toggle("on", on || S.rp.pick);
+    $("rpBtn")?.classList.toggle("on", on || S.rp.pick);
     document.querySelector("#modal .mcharts").classList.toggle("rppick", S.rp.pick);
     const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
     const ends = raw ? rpEnds(raw, S.tf) : [];
@@ -4003,7 +4090,7 @@
   };
   function paintRs() {
     const src = rsSrc(); if (!src.s || !$("mrs")) return;
-    $("mrs").innerHTML = src.s.none ? chartWin().map(([, l]) => `<span class="ml">${l}</span>${rsCell(null)}`).join("") : chartRsHtml(src.s);
+    $("mrs").innerHTML = src.s.none ? chartRsHtml({}) : chartRsHtml(src.s);
     $("mrs").title = rpOn() && S.rpRs && S.rpRs.d ? `RS as of ${fmtDate(S.rpRs.d.asOf)}${src.s.thin ? "; it traded under the lists' value floor that day" : ""}` : "";
     if (src.s.none) { const el = $("mth"); if (el) { el.innerHTML = `<span class="ml">${esc(src.s.none)}</span>`; el.hidden = false; } }
     else themeRsLine(src.d, src.s);
@@ -4181,29 +4268,39 @@
     seenAdd(s.s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
+    // S3 (his pick, 10 Dec 2026): one header row. Symbol and name, sector · industry · theme under them; the quote
+    // box (Avg vol | ADR | RS); one toolbar (timeframe, Replay, Chart ▾ | watchlist, Peers | ‹ n / N ›), × outside.
+    // What the header shows follows Chart ✎ (S.cset). Long names: the sector shortens first, then the company name.
+    const cs = S.cset, th0 = cs.theme ? stockThemes(d, s)[0] : null;
+    const cur0 = (S.data[S.market] || {}).currency;
+    $("mhead").classList.add("s3h");
     $("mhead").innerHTML = `
-      <div class="cls"><span class="phn mname" title="What does the company do?">${esc(s.n)}</span>${s.sec ? `<span class="dot phn"> · </span>` : ""}${s.sec ? `<a href="#" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}<span class="dot"> · </span>${s.sec && s.ind ? `<a href="#" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}</div>
-      <div class="mnav">
-        <button id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button>
-        <span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span>
-        <button id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button>
-        <button class="x" id="mclose" aria-label="Close">×</button>
-      </div>`;
-    $("mbar").innerHTML = `
-      <div class="mid"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span><span class="n mname" title="What does the company do?">${esc(s.n)}</span>${s.v != null ? `<span class="mav" title="20-day average traded value">Avg Vol <b>${(S.data[S.market] || {}).currency === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></span>` : ""}<span class="madr" title="Average daily range, last 30 days">ADR <b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></span>${sgLive(d) ? vsBadge(s) : ""}<button class="rstog" id="rsTog" type="button" title="Show or hide RS, theme, date and volume">Details ${S.phRs ? "▴" : "▾"}</button><span class="seg ctf" id="ctfSeg">${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}" title="${TFN[t]} candles">${t.toUpperCase()}</button>`).join("")}</span></div>
-      <div class="mrs" id="mrs">${chartRsHtml(s)}</div>
-      <span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">RS ▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>
-      <span class="mact"><span class="mwl" id="mwl">${wlButton(s)}</span><button type="button" class="rpbtn mbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 2 8l5.5 4.5zM14 3.5 8.5 8l5.5 4.5z" fill="currentColor"/></svg><span class="rpl">Replay</span></button><button type="button" class="pbtn mbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Closest peers, closest first (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg><span class="rpl">Peers</span></button></span>
-      <span class="mth" id="mth"></span>
-      <span class="mleg" id="chartLegend"></span>`;
+      <div class="s3id">
+        <div class="s3a"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
+        <div class="s3b">${s.sec ? `<a href="#" class="s3sec" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}${s.sec && s.ind ? `<span class="dot">·</span><a href="#" class="s3ind" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}${th0 ? `<span class="dot">·</span><a href="#" class="s3th" data-gview="themes" data-gkey="${esc(th0.t.id)}" title="Open the ${esc(th0.t.name)} theme">${esc(th0.t.name)}</a>` : ""}</div>
+      </div>
+      <div class="qbox">${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b><span class="mavd"></span></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}</div>
+      <span class="s3grow"></span>
+      <div class="s3tb">
+        <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
+        <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>
+        <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
+        <i class="s3sep"></i>
+        <span class="mwl" id="mwl">${wlButton(s)}</span>
+        <button type="button" class="s3b1 pbtn${S.peersOn ? " on" : ""}" id="peerBtn" title="Closest peers, closest first (P)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.4"/></svg>Peers</button>
+        <i class="s3sep"></i>
+        <span class="s3nav"><button type="button" id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button><span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span><button type="button" id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button></span>
+      </div>
+      <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
+    $("mbar").innerHTML = `<span class="mleg" id="chartLegend"></span><span class="mth" id="mth"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     descClose(); S.chartDesc = null; S.chartDescW = "";
     for (const el of document.querySelectorAll("#mhead .mname, #mbar .mname")) el.addEventListener("click", (e) => { e.stopPropagation(); descOpen(el, s); });
     // Review Setups: the chart is shown blind (no name, theme, date or rating) until he taps ▾ (his ask, 4 Dec 2026)
-    $("ctfSeg").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
+    $("tfBtn").addEventListener("click", (e) => { e.stopPropagation(); $("tfMenu").hidden = !$("tfMenu").hidden; });
+    $("tfMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) { $("tfMenu").hidden = true; setTf(b.dataset.tf); } });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
     { const sy = $("mSym"); sy.addEventListener("click", (e) => { e.stopPropagation(); chartSearch(); }); sy.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); chartSearch(); } }); }
-    $("rsTog").addEventListener("click", (e) => { e.stopPropagation(); S.phRs = !S.phRs; store.set("mp.phRs", S.phRs ? "1" : ""); $("mbar").classList.toggle("rson", S.phRs); $("rsTog").textContent = "Details " + (S.phRs ? "▴" : "▾"); });
     S.chartTheme = null;
     themeRsLine(d, s);
     $("peerBtn").addEventListener("click", (e) => { e.stopPropagation(); togglePeers(); });
@@ -4519,7 +4616,7 @@
     const end = () => { if (!drag) return; drag = null; $("pGrip").classList.remove("on"); store.set("mp.pw", String(S.pw)); };
     $("pGrip").addEventListener("pointerup", end); $("pGrip").addEventListener("pointercancel", end);
   }
-  const chartRsHtml = (s) => chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(s[k])}`).join("");
+  const chartRsHtml = (s) => chartWin().map(([k, l]) => { const v = s[k]; return `<span class="q qr ${v == null ? "" : heat(v)[0]}"${heatAttr(v)}><span class="l">RS ${l}</span><b>${v == null ? "·" : Math.round(v)}</b></span>`; }).join("");
   // RS of the stock's themes (click a theme to switch); falls back to the industry when it has no theme
   const groupCache = new WeakMap();
   function groupIndex(d) {
@@ -4554,7 +4651,7 @@
       opts.map((o) => `<button type="button" data-th="${esc(o.id)}" class="${o === cur ? "on" : ""}" title="${o === cur ? `Open the ${esc(o.name)} ${o.ind ? "industry" : "theme"} page` : "Show this theme's RS"}">${esc(o.name)}</button>`).join("") +
       `<span class="mthrs">${chartWin().map(([k, l]) => `<span class="ml">${l}</span>${rsCell(cur.g[k] == null ? null : Math.round(cur.g[k]))}`).join("")}</span>`;
   }
-  $("mbar").addEventListener("click", (e) => {
+  document.querySelector("#modal .mbox").addEventListener("click", (e) => {
     const btn = e.target.closest("#crsBtn"), m = $("crsMenu");
     if (btn) {
       e.stopPropagation();
@@ -4587,7 +4684,12 @@
       if (S.chartStock) paintRs();
     }
   });
-  document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; });
+  document.addEventListener("click", (e) => { const m = $("crsMenu"); if (m && !e.target.closest(".crsw")) m.hidden = true; const t = $("tfMenu"); if (t && !e.target.closest(".tfw")) t.hidden = true; });
+  // Shift + Tab steps the chart's timeframe: daily → weekly → monthly → daily (his ask, 10 Dec 2026)
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || !e.shiftKey || !$("modal").classList.contains("open") || e.target.closest("input, textarea, select")) return;
+    e.preventDefault(); setTf({ d: "w", w: "m", m: "d" }[S.tf] || "d");
+  }, true);
   function closeChart(silent, keepReplay) {
     descClose();
     if (!$("modal").classList.contains("open")) return;
