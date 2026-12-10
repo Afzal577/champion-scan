@@ -4720,7 +4720,9 @@
     let res = [], sel = 0;
     const paint = () => {
       if (!inp.value.trim()) { box.hidden = true; return; }
-      box.innerHTML = res.length ? res.map((x, i) => x.theme
+      box.innerHTML = res.length ? res.map((x, i) => x.index
+        ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.index.n)}</span><span class="note">${esc(x.index.etf)} ETF</span></button>`
+        : x.theme
         ? `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(x.theme.name)}</span></button>`
         : `<button data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="sym">${esc(x.s)}</span><span class="nm2">${esc(x.n)}</span>${rsCell(x.r3)}</button>`).join("")
         : `<button disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>`;
@@ -4730,6 +4732,7 @@
     const pick = (i) => {
       const x = res[i]; if (!x) return;
       if (x.theme) { goFromChart({ view: "themes", group: x.theme.id, q: "" }); return; }
+      if (x.index) { const all = idxList().map(idxStock); openChart(curData(), all.find((y) => y.s === x.index.s), all); return; }
       const dd = curData();
       openChart(dd, x, [x, ...related(dd, x).map((r) => r.o)]);   // previous / next walks the related stocks
     };
@@ -5061,12 +5064,19 @@
     scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const stocks = scored.slice(0, 8).map((x) => x[2]);
     const themes = Q.length < 3 ? [] : (d.themes || []).filter((t) => t.name.toUpperCase().includes(Q)).slice(0, 3).map((t) => ({ theme: t }));
-    return themes.concat(stocks);
+    // index charts (his ask, 10 Dec 2026): "index" lists them all; a name or the ETF symbol finds one
+    const ixs = idxList().filter((x) => /^IND/.test(Q) && "INDEX".startsWith(Q.slice(0, 5)) || /^INDICES/.test(Q) || x.n.toUpperCase().includes(Q) || x.s.toUpperCase().startsWith(Q))
+      .map((x) => ({ index: x }));
+    return ixs.concat(themes, stocks);
   }
+  const idxList = () => ((S.data[S.market] || {}).indices || curData()?.indices || []);
+  function idxStock(x) { return { s: x.s, n: `${x.n} (${x.etf} ETF)`, x: "ETF", isIndex: true }; }
   function showResults() {
     const box = $("gres");
     if (!gResults.length) { box.innerHTML = $("gsearch").value.trim() ? `<button disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>` : ""; box.hidden = !$("gsearch").value.trim(); return; }
-    box.innerHTML = gResults.map((s, i) => s.theme
+    box.innerHTML = gResults.map((s, i) => s.index
+      ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.index.n)}</span><span class="note">${esc(s.index.etf)} ETF</span></button>`
+      : s.theme
       ? `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="tag core">Theme</span><span class="nm2" style="color:var(--ink);font-weight:600">${esc(s.theme.name)}</span><span class="note">${esc(s.theme.group)}</span></button>`
       : `<button data-i="${i}" class="${i === gSel ? "sel" : ""}"><span class="sym">${esc(s.s)}</span><span class="nm2">${esc(s.n)}</span>${rsCell(s.r3)}</button>`).join("");
     box.hidden = false;
@@ -5074,6 +5084,11 @@
   function pickResult(i) {
     const s = gResults[i]; if (!s) return;
     if (s.theme) { hideResults(); $("gsearch").value = ""; $("gsearch").blur(); go({ view: "themes", group: s.theme.id, q: "" }); return; }
+    if (s.index) {   // previous / next walks the other indices
+      hideResults(); $("gsearch").value = ""; $("gsearch").blur();
+      const all = idxList().map(idxStock), me = all.find((x) => x.s === s.index.s);
+      openChart(curData(), me, all); return;
+    }
     hideResults(); $("gsearch").value = ""; $("gsearch").blur();
     const dd = curData();
     openChart(dd, s, [s, ...related(dd, s).map((r) => r.o)]);   // previous / next walks the related stocks

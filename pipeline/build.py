@@ -1336,6 +1336,40 @@ def encrypt(payload_bytes, password):
     return {"v": 1, "iter": ITERATIONS, "salt": b64(salt), "iv": b64(iv), "data": b64(ct)}
 
 
+# Index charts (his ask, 10 Dec 2026). Twelve Data lists the NSE indices but gives no prices for them on this plan
+# (probe, 10 Dec 2026), and no US index at all, so each index is charted from the ETF that tracks it.
+INDEX_CHARTS = {
+    "us": [("SPY", "ARCX", "S&P 500"), ("QQQ", "XNMS", "Nasdaq 100"), ("IWM", "ARCX", "Russell 2000"), ("DIA", "ARCX", "Dow Jones")],
+    "in": [("MONIFTY500", "XNSE", "Nifty 500"), ("NIFTYBEES", "XNSE", "Nifty 50"), ("HDFCSML250", "XNSE", "Nifty Smallcap 250"),
+           ("MID150BEES", "XNSE", "Nifty Midcap 150"), ("JUNIORBEES", "XNSE", "Nifty Next 50"), ("BANKBEES", "XNSE", "Nifty Bank")],
+}
+
+
+def fetch_index_charts(market):
+    """Daily candles of each index ETF, as far back as Twelve Data goes (one request each).
+    Returns (rows for write_charts, prices, list for the page)."""
+    rows, prices, listing = [], {}, []
+    for sym, mic, name in INDEX_CHARTS.get(market, []):
+        try:
+            data = td_get("/time_series", {"symbol": sym, "mic_code": mic, "interval": "1day", "outputsize": 5000, "order": "asc"}) or {}
+            v = [x for x in (data.get("values") or []) if float(x.get("close") or 0) > 0]
+            if len(v) < 20:
+                log(f"Index chart {name} ({sym}): no prices")
+                continue
+            c = np.array([float(x["close"]) for x in v])
+            prices[sym] = {"dates": [x["datetime"][:10] for x in v], "close": c,
+                           "open": np.array([float(x.get("open") or x["close"]) for x in v]),
+                           "high": np.array([float(x.get("high") or x["close"]) for x in v]),
+                           "low": np.array([float(x.get("low") or x["close"]) for x in v]),
+                           "volume": np.array([float(x.get("volume") or 0) for x in v])}
+            rows.append({"s": sym, "n": f"{name} ({sym} ETF)", "x": "ETF"})
+            listing.append({"s": sym, "n": name, "etf": sym})
+        except Exception as e:   # never stop the update for an index chart
+            log(f"Index chart {name} ({sym}) skipped: {type(e).__name__}")
+    log(f"Index charts: {', '.join(x['n'] for x in listing) or 'none'}")
+    return rows, prices, listing
+
+
 def chart_file_name(sym):
     """Safe file name for a ticker (M&M -> M~26M). The page uses the same rule."""
     return "".join(c if (c.isascii() and (c.isalnum() or c in "_-")) else "~%02x" % ord(c) for c in sym) + ".json"
@@ -1884,6 +1918,13 @@ def main():
         payload["breakouts"] = bo_out   # Past breakouts tab (pipeline/bases.py)
     if ign_out:
         payload["ignitions"] = ign_out   # Theme Ignitions tab (pipeline/ignition.py)
+    ix_rows, ix_prices, ix_list = [], {}, []
+    try:
+        ix_rows, ix_prices, ix_list = fetch_index_charts(args.market)
+    except Exception as e:  # never stop the update for this
+        log(f"Index charts skipped: {type(e).__name__}")
+    if ix_list:
+        payload["indices"] = ix_list   # index charts: searchable on the page, opened like a stock chart
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
     os.makedirs(STATE_DIR, exist_ok=True)
@@ -1901,7 +1942,7 @@ def main():
         write_history(args.market, days, hsyms, snaps, info, password, encrypted=not args.no_encrypt)
     wdesc = load_written_desc(args.market)
     log(f"Company lines: {sum(1 for r in rows + extra if r['s'] in wdesc)} of {len(rows + extra)} stocks have a written line")
-    write_charts(args.market, rows + extra, prices, password, encrypted=not args.no_encrypt, longd=longd, wdesc=wdesc,
+    write_charts(args.market, rows + extra + [r for r in ix_rows if r["s"] not in prices], {**ix_prices, **prices}, password, encrypted=not args.no_encrypt, longd=longd, wdesc=wdesc,
                  descs={k: v.get("d") for k, v in profiles.items() if isinstance(v, dict) and v.get("d")}, themes=themes, peer_map=peer_map)
 
     labelled = sum(1 for r in rows if r["sec"])
