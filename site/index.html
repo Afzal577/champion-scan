@@ -1336,10 +1336,10 @@
   body.cvwide #view .gsplit > .card.lcard { flex: none; margin: 0; }
   .gpane { flex: 1; min-width: 0; padding: 0; border-radius: 6px; position: sticky; top: 10px; display: flex; flex-direction: column; max-height: calc(100vh - 20px); }
   .gpane .gph { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .gpane .gph h3 { margin: 0; font-size: 17px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gpane .gph h3 { margin: 0; font-size: 17px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 60px; flex: 0 1 auto; }
   .gpane .gph .note { color: var(--mute); font-size: 12.5px; white-space: nowrap; }
   .gpane .gph .rstiles { margin: 0 0 0 auto; display: flex; gap: 6px; }
-  .gpane .gph .rst { padding: 2px 10px; border-radius: 6px; text-align: center; min-width: 0; }
+  .gpane .gph .rst { padding: 2px 10px; border-radius: 6px; text-align: center; min-width: 0; flex-direction: row; align-items: baseline; gap: 5px; white-space: nowrap; flex: none; }
   .gpane .gph .rst .v { font-weight: 800; font-size: 15px; } .gpane .gph .rst .l { font-size: 10px; }
   .gpane .gpopen { white-space: nowrap; font-size: 12.5px; }
   .gpane .gpc { padding: 8px 14px 6px; border-bottom: 1px solid var(--line); }
@@ -1890,7 +1890,7 @@
     const sub = S.view === "sectors" ? "" : esc(g.sec || "");
     el.innerHTML = `
       <div class="gph"><h3>${esc(g.name)}</h3><span class="note">${sub ? sub + " · " : ""}${rows.length} stock${rows.length === 1 ? "" : "s"}</span>
-        <div class="rstiles">${visWin().map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}</div>
+        <div class="rstiles">${[["r21", "21D"], ["r3", "3M"], ["r6", "6M"]].map(([k, l]) => `<div class="rst ${heat(g[k])[0]}"${heatAttr(g[k])}><span class="v">${g[k] == null ? "·" : Math.round(g[k])}</span><span class="l">RS ${l}</span></div>`).join("")}</div>
         <button type="button" class="ghost gpopen" title="Open this group's full page (or double-click it in the table)">Full page →</button></div>
       <div class="gpc"><div class="gpct"></div><div class="gpcc"></div></div>
       <div class="scroll gps"><table class="lt gpt"><thead><tr><th class="lsym">Stock</th><th class="c-s">Name</th><th class="c-v">AVOL <span class="u">${esc(d.valueUnit)}</span></th><th class="c-rs">21D</th><th class="c-rs sorted">3M<span class="arr">↓</span></th><th class="c-rs">6M</th></tr></thead>
