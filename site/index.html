@@ -1337,8 +1337,8 @@
     #view:has(table.lt):not(:has(.lgrid)) { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; }
     #view:has(table.lt):not(:has(.lgrid)) > * { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; min-width: 0; }
     body.cvwide #view > .card.lcard:has(> .scroll > #gt) { width: auto; }
-    #view:not(:has(.lgrid)) .lwrap .card.lcard { width: max-content; max-width: 100%; }
-    #view:not(:has(.lgrid)) .lwrap table.lt { width: auto; }
+    #view:not(:has(.lgrid)) .lwrap table.lt { width: 100%; }   /* the column is as wide as the widest box; the table fills it */
+    #view:has(table.lt) .crumb .splitnote { max-width: 80ch; }
   }
   table.lt th.dragh { cursor: grab; } table.lt th.drag { opacity: .45; }
   table.lt th.dropL { box-shadow: inset 3px 0 0 var(--blue); } table.lt th.dropR { box-shadow: inset -3px 0 0 var(--blue); }
