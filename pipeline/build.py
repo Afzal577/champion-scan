@@ -913,7 +913,7 @@ def write_history(market, days, syms, snaps, info, password, encrypted=True):
                   "c": x["c"].tolist(), "w": x["w"].tolist(), "m": x["m"].tolist(), "v": x["v"].tolist(),
                   "dp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["dp"]],
                   "wp": [None if not np.isfinite(z) else round(float(z), 1) for z in x["wp"]]}
-        for hk in ("k", "kd", "kb", "kw"):   # Big Gainers / Big Losers / Base Watch daily, weekly that day (stock indices; [] = scanned, none)
+        for hk in ("k", "kd", "kb", "kw", "kgw"):   # Big Gainers / Big Losers / Base Watch daily, weekly / Big Gainers Weekly that day (stock indices; [] = scanned, none)
             if hk in x:
                 m[day][hk] = remap[np.asarray(x[hk], int)].tolist()
         for hk in ("kbx", "kwx"):   # Base Watch: [base length in weeks, % under the high] alongside kb / kw
@@ -1713,7 +1713,7 @@ def main():
     try:   # Scans tab: Breakout (pipeline/scans.py), today and every history day
         import scans
         res = scans.apply(prices, rows, days, hsyms, snaps, latest)
-        for f, name in (("bo", "Big Gainers"), ("bd", "Big Losers")):
+        for f, name in (("bo", "Big Gainers"), ("bd", "Big Losers"), ("bgw", "Big Gainers Weekly (week so far)")):
             log(f"{name} scan {args.market} on {latest}: {res[f][0]} stocks; {res[f][1]} of {len(days)} history days have at least one")
     except Exception as e:  # never stop the update for this
         log(f"Scans skipped: {type(e).__name__}")
