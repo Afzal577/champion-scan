@@ -3243,7 +3243,7 @@
 
   // The list's model: filtered, sorted, grouped (chart view), paged. LV = the list on screen.
   let LV = null;
-  S.lsq = {}; S.lsqOpen = null;   // Symbol header search per list: text and which list has the box open (this visit only)
+  S.lsq = {}; S.lsqOpen = null; S.lsqFocus = null; S.lsqW = {};   // Symbol header search per list: text and which list has the box open (this visit only)
   function lModel(d, rows, o) {
     const key = o.key, pk = o.pageKey || key;
     const sort = lGet("sort", key, o.sortDef || { k: "r3", d: -1 });
@@ -3585,16 +3585,25 @@
     if (tb && lMode() === "d") lDrag(tb, rerender);
     if (tb) {
       const sqFocus = () => { const i = $("lsqIn"); if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } };
-      const sqSet = (v, open) => { S.lsq[m.pk] = v; S.lsqOpen = open ? m.pk : null; lPgSet(m.pk, 0); rerender(); if (open) sqFocus(); };
+      // his report (11 Dec 2026): typing lost the box after each letter and the table changed width. The box keeps
+      // focus through every redraw (also a delayed one), and the table keeps the width it had when the box opened.
+      const sqSet = (v, open) => {
+        if (!open) delete S.lsqW[m.pk];
+        S.lsq[m.pk] = v; S.lsqOpen = open ? m.pk : null; S.lsqFocus = open ? m.pk : null; lPgSet(m.pk, 0); rerender(); if (open) sqFocus(); };
       const sqIn = $("lsqIn");
+      if (sqIn) { S.lsqW[m.pk] = Math.max(S.lsqW[m.pk] || 0, wrap.getBoundingClientRect().width); wrap.style.minWidth = S.lsqW[m.pk] + "px"; }   // never narrower while searching
+      if (sqIn && S.lsqFocus === m.pk && document.activeElement !== sqIn) sqFocus();
       if (sqIn) {
+        sqIn.addEventListener("mousedown", () => { S.lsqFocus = m.pk; });
         sqIn.addEventListener("input", () => sqSet(sqIn.value, true));
         sqIn.addEventListener("keydown", (e) => {
           e.stopPropagation();   // typing must not page the list or fire other keys
           if (e.key === "Escape") { e.preventDefault(); sqSet("", false); }
           else if (e.key === "Enter") { e.preventDefault(); if (m.all.length) open(m.all[0].s); }   // Enter opens the first match
         });
-        sqIn.addEventListener("blur", () => setTimeout(() => { if (S.lsqOpen === m.pk && !(S.lsq[m.pk] || "").trim() && document.activeElement !== $("lsqIn")) { S.lsqOpen = null; rerender(); } }, 150));
+        sqIn.addEventListener("blur", () => setTimeout(() => {
+          if (!document.body.contains(sqIn) && $("lsqIn")) return;   // a redraw replaced the box: the new one has focus
+          if (document.activeElement !== $("lsqIn")) S.lsqFocus = null; if (S.lsqOpen === m.pk && !(S.lsq[m.pk] || "").trim() && document.activeElement !== $("lsqIn")) { S.lsqOpen = null; delete S.lsqW[m.pk]; rerender(); } }, 150));
       }
       tb.querySelector("thead").addEventListener("click", (e) => {
         if (e.target.closest(".lsqb")) { e.stopPropagation(); sqSet(S.lsq[m.pk] || "", true); return; }
