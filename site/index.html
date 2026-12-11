@@ -1611,7 +1611,7 @@
       return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j],
         d1: x.dp ? x.dp[j] : null, w1: x.wp ? x.wp[j] : null };
     });
-    for (const [hk, f] of [["k", "bo"], ["kd", "bd"], ["kb", "bwd"], ["kw", "bww"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers / Base Watch that day
+    for (const [hk, f] of [["k", "bo"], ["kd", "bd"], ["kb", "bwd"], ["kw", "bww"], ["kgw", "bgw"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers / Base Watch that day
       const pos = new Map(x.i.map((ix, j) => [ix, j]));
       const det = x[hk + "x"], [fl, fo] = f === "bwd" ? ["bdl", "bdo"] : ["bwl", "bwo"];   // Base Watch: [weeks, % under the high]
       x[hk].forEach((ix, q) => { const j = pos.get(ix); if (j == null) return; stocks[j][f] = 1;
@@ -1628,7 +1628,7 @@
     }
     // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
     const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
-    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), hasKb: Array.isArray(x.kb), hasKw: Array.isArray(x.kw), rsx });
+    const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), hasKb: Array.isArray(x.kb), hasKw: Array.isArray(x.kw), hasKgw: Array.isArray(x.kgw), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
     return d;
@@ -2261,9 +2261,12 @@
 
   // ---- Scans tab (his ask, 5 Dec 2026): stock scans run on daily candles at the close, today and on past dates
   // (pipeline/scans.py). Big Gainers is his MarketInOut breakout scan (SMA 150 rule removed 9 Dec 2026); Big Losers the same volume and range rules with price down.
+  // Big Gainers · Weekly (his ask, 11 Dec 2026): the same rules on weekly candles; each date uses its week so far
+  // (Monday to that date), so today shows the current, unfinished week and a past Friday that full week.
   // Base Watch (his ask, 7 Dec 2026; pipeline/bases.py): stocks resting in a base under a 3-year (daily) or 5-year (weekly)
   // high after a big run, found weeks before the breakout. Daily and weekly are separate lists and may overlap (D+W).
-  const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK", hk: "k" }, { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd", hk: "kd" },
+  const SCANS = [{ id: "breakout", name: "Big Gainers", key: "bo", hist: "hasK", hk: "k" }, { id: "breakoutw", name: "Big Gainers · Weekly", key: "bgw", hist: "hasKgw", hk: "kgw", tf: "w", wk_so_far: true },
+    { id: "breakdown", name: "Big Losers", key: "bd", hist: "hasKd", hk: "kd" },
     { id: "basesd", name: "Base Watch · Daily", key: "bwd", hist: "hasKb", hk: "kb", tf: "d", wk: "bdl", off: "bdo", other: "bww" },
     { id: "basesw", name: "Base Watch · Weekly", key: "bww", hist: "hasKw", hk: "kw", tf: "w", wk: "bwl", off: "bwo", other: "bwd" }];
   const isBuiltIn = (id) => SCANS.some((x) => x.id === id);
@@ -2962,7 +2965,7 @@
         <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
         <span class="lbl">Avg Vol ≥</span>
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
-        <span class="note">${live ? `· ${multi ? esc(span) : esc(fmtDate(d.asOf))}` : "These days aren't in the scan history yet"}</span>`;
+        <span class="note">${live ? `· ${multi ? esc(span) : esc(fmtDate(d.asOf))}${sc.wk_so_far && !multi ? ` · week so far (Mon to ${esc(shortDay(d.asOf))})` : ""}` : "These days aren't in the scan history yet"}</span>`;
     $("view").innerHTML = `
       ${scBox(sc.name, bline, `<button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length, true)}`, `${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}
       ${tbl}`;
