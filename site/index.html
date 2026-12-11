@@ -1542,6 +1542,11 @@
     if (j > 0 && SECN[v.slice(0, j)]) return SECN[v.slice(0, j)] + v.slice(j);
     return v;
   };
+  // sectors keep their old order (by the full name: Basic Materials first, Utilities last; his ask, 11 Dec 2026)
+  const SECFULL = { Materials: "Basic Materials", Communication: "Communication Services", Cyclical: "Consumer Cyclical",
+    Defensive: "Consumer Defensive", Financials: "Financial Services" };
+  const secKey = (v) => typeof v === "string" ? (SECFULL[v] || v) : v;
+  const secCmp = (a, b) => secKey(a).localeCompare(secKey(b));
   function secFix(o) {
     if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const x = o[i]; if (typeof x === "string") o[i] = secShort(x); else if (x && typeof x === "object") secFix(x); } }
     else if (o && typeof o === "object") for (const k of Object.keys(o)) { const x = o[k]; if (typeof x === "string") o[k] = secShort(x); else if (x && typeof x === "object") secFix(x); }
@@ -1717,7 +1722,7 @@
       if (x == null && y == null) return 0;
       if (x == null) return 1;
       if (y == null) return -1;
-      if (typeof x === "string") return d * x.localeCompare(y);
+      if (typeof x === "string") return d * secCmp(x, y);
       return d * (x - y);
     });
   }
@@ -2818,7 +2823,7 @@
     if (!ed.g.length) ed.g = [[{ k: "r3", op: "gt", a: 80 }]];
     const box = $("scEd");
     const vals = (k) => { if (k === "wl") return wlsLoad().lists.map((l) => [l.id, l.syms.length, l.name]);
-      const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])); };
+      const c = new Map(); for (const s of d.stocks) for (const v of (k === "th" ? stockThemes(d, s).map((x) => x.t.name) : [s[k] || NCL])) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((a, b) => secCmp(a[0], b[0])); };
     const fl = (k) => LCOL[k].t === "rs" ? "RS " + LCOL[k].l : LCOL[k].t === "v" ? `AVOL (${d.valueUnit})` : LCOL[k].l;
     const row = (c, gi, ci) => {
       const cat = LCOL[c.k].f === "cat", noVal = LCOL[c.k].f === "pos" || LCOL[c.k].f === "yes";
@@ -2985,7 +2990,7 @@
   const NCL = "Not classified";
   const bizTheme = (d, x) => { const t = stockThemes(d, x).find((y) => !ATTR_THEMES.has(y.t.name)); return t ? t.t.name : "~"; };
   function nestRows(d, rows) {
-    const az = (a, b) => (a === NCL) - (b === NCL) || a.localeCompare(b);
+    const az = (a, b) => (a === NCL) - (b === NCL) || secCmp(a, b);
     const out = [], heads = new Map();
     const bySec = new Map();
     for (const x of rows) { const k = x.sec || NCL; if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(x); }
@@ -3176,7 +3181,7 @@
     const { k, d: dir } = sort;
     const cmp = (x, y) => {
       if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
-      return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y);
+      return typeof x === "string" ? dir * secCmp(x, y) : dir * (x - y);
     };
     return rows.slice().sort((a, b) => {
       if (k === "sec") return cmp(a.sec, b.sec) || cmp(a.ind, b.ind) || a.s.localeCompare(b.s);   // sector, then industry
@@ -3348,7 +3353,7 @@
   };
   // the list bar: Overview | Charts, chart options, filter chips, columns, pages, copy / CSV
   function lPicks(m, cells) {   // "All sectors ▾" "All industries ▾": hidden where the list has only one
-    const az = (a, b) => (a[0] === NCL) - (b[0] === NCL) || a[0].localeCompare(b[0]);
+    const az = (a, b) => (a[0] === NCL) - (b[0] === NCL) || secCmp(a[0], b[0]);
     const sel = (id, all, map, cur) => `<select class="lpick${cur ? " on" : ""}" id="${id}"><option value="">${all}</option>${[...map].sort(az).map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(v)} (${n})</option>`).join("")}</select>`;
     const s = m.secs.size > 1 || m.pick.sec ? sel("lSec", "All sectors", m.secs, m.pick.sec) : "";
     const i = m.inds.size > 1 || m.pick.ind ? sel("lInd", "All industries", m.inds, m.pick.ind) : "";
