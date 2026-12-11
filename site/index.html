@@ -2778,11 +2778,17 @@
   S.scDays = Math.min(60, Math.max(1, Number(store.get("mp.scDays")) || 1));   // last N trading days (his ask, 5 Dec 2026)
   let scanTok = 0;
   // stocks that showed up in a scan on any of the last n trading days up to `end`: Map symbol -> latest day
-  async function scanHits(m, end, n, hk) {
+  async function scanHits(m, end, n, hk, weekly) {
     const h = await histBase(m);
     const days = h.u.days, e = days.indexOf(tradingDay(days, end));
     if (e < 0) return null;
-    const pick = days.slice(Math.max(0, e - n + 1), e + 1), hits = new Map();
+    let pick = days.slice(Math.max(0, e - n + 1), e + 1);
+    if (weekly) {   // Big Gainers · Weekly: the last N weeks, each as of its last trading day (the current week as of the page date)
+      const wkOf = (iso) => Math.floor((Date.parse(iso + "T00:00:00Z") / 86400000 + 3) / 7), last = [];
+      for (let i = e; i >= 0 && last.length < n; i--) if (!last.length || wkOf(days[i]) !== wkOf(last[0])) last.unshift(days[i]);
+      pick = last;
+    }
+    const hits = new Map();
     for (const day of pick) {
       const month = day.slice(0, 7);
       if (!h.months[month]) h.months[month] = histFile(h, m, month + ".json").catch((err) => { delete h.months[month]; throw err; });
@@ -2949,7 +2955,7 @@
     if (multi) {
       $("view").innerHTML = `<div class="card empty">Loading the last ${S.scDays} days…</div>`;
       let r = null;
-      try { r = await scanHits(S.market, d.asOf, S.scDays, hk); } catch (e) { r = null; }
+      try { r = await scanHits(S.market, d.asOf, S.scDays, hk, !!sc.wk_so_far); } catch (e) { r = null; }
       if (tok !== scanTok || S.view !== "scans") return;
       if (!r) live = false;
       else {
@@ -2966,13 +2972,14 @@
       { label: `<span title="How far the close is under the base high">Off high</span>`, key: sc.off, fmt: (s) => s[sc.off] != null ? `−${s[sc.off].toFixed(1)}%` : "" },
       { label: `<span title="Also in the ${sc.tf === "w" ? "daily" : "weekly"} Base Watch">D+W</span>`, key: sc.other, fmt: (s) => s[sc.other] ? `<span class="role">D+W</span>` : "" });
     const tbl = stockTable(d, rows, { key: "scan", pageKey: "scan:" + sc.id, extra, tf: true, picksOut: true, disp: true, empty: live ? "No stocks in this scan." : "These days aren't in the scan history yet." });
-    const bline = `<span class="lbl" title="Stocks that showed up in the scan on any of the last N trading days">Days</span>
-        <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="Stocks that showed up in the scan on any of the last N trading days">
+    const dTip = sc.wk_so_far ? "Stocks that showed up in the scan in any of the last N weeks (1 = this week only)" : "Stocks that showed up in the scan on any of the last N trading days";
+    const bline = `<span class="lbl" title="${dTip}">${sc.wk_so_far ? "Weeks" : "Days"}</span>
+        <input type="number" id="scDays" class="scdays" min="1" max="60" step="1" value="${S.scDays}" title="${dTip}">
         <span class="lbl">Avg Vol ≥</span>
         <select id="scVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.scVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <span class="note">${live ? `· ${multi ? esc(span) : esc(fmtDate(d.asOf))}${sc.wk_so_far && !multi ? ` · week so far (Mon to ${esc(shortDay(d.asOf))})` : ""}` : "These days aren't in the scan history yet"}</span>`;
     $("view").innerHTML = `
-      ${scBox(sc.name, bline, `<button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length, true)}`, `${sc.name} · ${S.scDays === 1 ? "1 day" : `${S.scDays} days`} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}
+      ${scBox(sc.name, bline, `<button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${addAllBtn(rows.length, true)}`, `${sc.name} · ${S.scDays} ${sc.wk_so_far ? "week" : "day"}${S.scDays === 1 ? "" : "s"} · Avg Vol ≥ ${S.scVal || "Any"} · ${rows.length} stock${rows.length === 1 ? "" : "s"}`)}
       ${tbl}`;
     $("scVal").addEventListener("change", (e) => { S.scVal = Number(e.target.value); store.set("mp.scVal", S.scVal); renderScans(d); });
     const dIn = $("scDays");
