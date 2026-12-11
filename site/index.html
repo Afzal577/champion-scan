@@ -468,6 +468,7 @@
   .manote { margin-top: 6px; font-size: 11.5px; color: var(--mute); max-width: 230px; }
   .cvopt { display: inline-flex; align-items: center; gap: 6px; }
   .cvopt .lbl { font-size: 12px; color: var(--mute); }
+  .lseenrst { padding: 3px 9px !important; font-size: 12px !important; }
   .cvcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); }
   .cvcard:hover { border-color: var(--blue-l); }
   .cvh { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; min-width: 0; }
@@ -2926,7 +2927,7 @@
       $("scNew").addEventListener("click", () => { S.scEditOn = true; S.scan = "new"; renderScans(d); });
     };
     if (custom) {
-      const SEEN = seenSet(), def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom;
+      const def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom, SEEN = seenSet("scan:" + def.id);
       const rows = d.stocks.filter((s) => scMatch(d, s, def) && (!S.hideSeen || !SEEN.has(s.s)));
       const saved = scSaved().some((x) => x.id === def.id);
       const words = S.scan === "new" ? "" : scWords(def), wtxt = words.replace(/<[^>]+>/g, "");
@@ -2963,7 +2964,7 @@
         for (const s of d.stocks) s.sd = base.has(s.s) ? base.get(s.s) : null;
       }
     } else live = !(d && d.past) || d[sc.hist];
-    const SEEN = seenSet();
+    const SEEN = seenSet("scan:" + sc.id);
     const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal && (!S.hideSeen || !SEEN.has(s.s));
     const rows = live ? d.stocks.filter(pass) : [];
     const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
@@ -3282,7 +3283,7 @@
   const pctCell = (v) => v == null ? `<td class="lp na">·</td>` : `<td class="lp ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
   function lTable(m) {
     const { d, o } = m, cols = lCols(), extra = o.extra || [];
-    const SEEN = seenSet();
+    const SEEN = seenSet(m.pk);
     const hd = (k, label, cls = "", filt = false) => {
       const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
       return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
@@ -3313,7 +3314,7 @@
     return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
   const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} Cr</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
-    const { d } = m, SEEN = seenSet();
+    const { d } = m, SEEN = seenSet(m.pk);
     // H3 (his pick, 10 Dec 2026): no header; a see-through label in the chart's top-left corner, the same width on
     // every card: symbol (name) · theme, then Avg vol, ADR and the RS windows (their own line past three); ☆ top-right.
     // What it shows follows Chart ✎; the name shortens first, the theme stays whole.
@@ -3376,7 +3377,7 @@
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
     // Timeframe sits here, on chart pages (and the Big movers scans, which use it)
     const tf = S.cv || m.o.tf ? `<span class="cvopt"><span class="lbl">Timeframe</span><div class="seg cvseg" id="lTf" title="Daily, weekly or monthly candles (keys 1, 2, 3)">${[["d", "D"], ["w", "W"], ["m", "M"]].map(([k, l]) => `<button type="button" data-tf="${k}" class="${S.tf === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "";
-    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides every stock whose chart you have opened since you started this scan (${seenSet().size} seen)"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div></span>` : "";
+    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen in this scan (${seenSet(m.pk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen in this scan (${seenSet(m.pk).size})">Reset</button></span>` : "";
     return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
       ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
@@ -3393,7 +3394,7 @@
     LV = lModel(d, rows, o);
     document.body.classList.add("cvwide");
     document.body.classList.toggle("dense", S.dens === "c");
-    const mk = LV.page.length ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen${LV.pg < LV.pages - 1 ? " and go to the next page" : ""}">✓ Mark page as seen${LV.pg < LV.pages - 1 ? " ›" : ""}</button><button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.length ? "" : "hidden"}>Undo</button></div>` : "";
+    const mk = LV.page.length && S.hideSeen && (o.disp || LV.pk === "all") ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen${LV.pg < LV.pages - 1 ? " and go to the next page" : ""}">✓ Mark page as seen${LV.pg < LV.pages - 1 ? " ›" : ""}</button><button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.syms.length ? "" : "hidden"}>Undo</button></div>` : "";
     return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}<div class="lfoot"><b class="lmatch">${LV.all.length.toLocaleString()} match${LV.all.length === 1 ? "" : "es"}</b>${mk}${LV.pages > 1 ? lPager(LV, "bot") : "<span></span>"}</div></div>`;
   }
   function lCsv(m) {
@@ -3532,16 +3533,18 @@
   // Mark page as seen (his ask, 7 Dec 2026), with a short Undo; "& next page" turns the page too
   function markPage(next) {
     const m = LV; if (!m || !m.page.length) return;
-    const x = scanGet(), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
+    if (!S.hideSeen) return;   // only in Not viewed (his rule, 11 Dec 2026)
+    const x = scanGet(m.pk), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
     if (!x.start) x.start = new Date().toISOString().slice(0, 10);
-    x.syms.push(...add); store.set(scanKey(), JSON.stringify(x));
-    S.lastMark = add;
+    x.syms.push(...add); store.set(scanKey(m.pk), JSON.stringify(x));
+    S.lastMark = { pk: m.pk, syms: add };
     if (next && !S.hideSeen && m.pg < m.pages - 1) lPgSet(m.pk, m.pg + 1);   // hidden ones drop out, so the next batch slides in on its own
     m.rerender(); lTop();
     const u = document.querySelector("#view .lmark .undo"); if (u) u.hidden = !add.length;
   }
   function markUndo() {
-    const x = scanGet(), drop = new Set(S.lastMark || []); x.syms = x.syms.filter((s) => !drop.has(s)); store.set(scanKey(), JSON.stringify(x));
+    if (!S.lastMark) return;
+    const x = scanGet(S.lastMark.pk), drop = new Set(S.lastMark.syms); x.syms = x.syms.filter((s) => !drop.has(s)); store.set(scanKey(S.lastMark.pk), JSON.stringify(x));
     S.lastMark = null; if (LV && LV.rerender) LV.rerender();
   }
   function wireStockTable(rerender) {
@@ -3551,6 +3554,7 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
+    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => { store.set(scanKey(m.pk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
     if ($("lDisp")) $("lDisp").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b || (b.dataset.h === "1") === S.hideSeen) return; S.hideSeen = b.dataset.h === "1"; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); rerender(); });
     if ($("lTf")) $("lTf").addEventListener("click", (e) => { const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
@@ -3730,15 +3734,12 @@
   });
   // Scan memory (his ask, 4 Dec 2026): every chart shown is "seen" until he presses Start new scan. Per market,
   // in this browser only. All stocks can hide seen stocks; every list marks them with a dot. Review Setups doesn't count.
-  const scanKey = () => `mp.scan.${S.market}`;
-  function scanGet() { try { const x = JSON.parse(store.get(scanKey()) || "null"); if (x && Array.isArray(x.syms)) return x; } catch (e) {} return { start: "", syms: [] }; }
-  const seenSet = () => new Set(scanGet().syms);
-  function seenAdd(sym) {
-    const x = scanGet(); if (x.syms.includes(sym)) return;
-    if (!x.start) x.start = new Date().toISOString().slice(0, 10);
-    x.syms.push(sym); store.set(scanKey(), JSON.stringify(x));
-    document.querySelectorAll(`tr[data-s="${CSS.escape(sym)}"]`).forEach((tr) => tr.classList.add("seen"));
-  }
+  // Per scan since 11 Dec 2026 (his ask): each scan / list has its own seen list (ctx = the list's page key, e.g.
+  // "scan:<id>", "all"); only "✓ Mark page as seen" adds to it (opening a chart doesn't), and only while the
+  // display is Not viewed.
+  const scanKey = (ctx) => `mp.seen.${S.market}.${ctx}`;
+  function scanGet(ctx) { try { const x = JSON.parse(store.get(scanKey(ctx)) || "null"); if (x && Array.isArray(x.syms)) return x; } catch (e) {} return { start: "", syms: [] }; }
+  const seenSet = (ctx) => new Set(scanGet(ctx).syms);
   S.hideSeen = store.get("mp.hideSeen") === "1";
   function renderStocks(d) {
     const { groups } = groupsFor(d, S.view);
@@ -3773,7 +3774,7 @@
   function valSteps(d) { return d.currency === "INR" ? [0, 10, 25, 50, 100, 250] : [0, 10, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
-    const SEEN = seenSet();
+    const SEEN = seenSet("all");
     let rows = d.stocks.filter((s) => (!S.hideSeen || !SEEN.has(s.s)) && (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
       (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
         stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
@@ -3790,8 +3791,8 @@
         <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
         <span class="lbl">Avg Vol ≥</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
-        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide every stock whose chart you have looked at since you started this scan. ${SEEN.size ? `${SEEN.size} chart${SEEN.size === 1 ? "" : "s"} seen since ${esc(fmtDate(scanGet().start))}` : "No charts seen yet in this scan"}; seen stocks have a dot in every list.">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
-        <button type="button" class="ghost scanbtn" id="newScan" title="Forget the charts seen so far and start a fresh scan">Start new scan</button>
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide the stocks you marked as seen on this list. ${SEEN.size ? `${SEEN.size} marked since ${esc(fmtDate(scanGet("all").start))}` : "None marked yet"}. Mark as seen works only while this is on.">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
+        <button type="button" class="ghost scanbtn" id="newScan" title="Reset: forget every stock marked as seen on this list">Reset</button>
         <span class="grow"></span>
         <span class="note">${total.toLocaleString()} stocks</span>
         ${total ? listIcons(total) : ""}
@@ -3809,9 +3810,8 @@
     wireSg(() => renderAll(d));
     $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); lPgSet("all", 0); renderAll(d); });
     $("newScan").addEventListener("click", () => {
-      const n = scanGet().syms.length;
-      if (n && !confirm(`Start a new scan? This forgets the ${n} chart${n === 1 ? "" : "s"} seen so far (${S.market === "in" ? "India" : "US"}).`)) return;
-      store.set(scanKey(), JSON.stringify({ start: "", syms: [] })); renderAll(d);
+      const n = scanGet("all").syms.length;
+      store.set(scanKey("all"), JSON.stringify({ start: "", syms: [] })); renderAll(d);
     });
     wireStockTable(() => renderAll(d));
   }
@@ -4551,7 +4551,6 @@
     else if (!opt.keepPos && S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);   // a peer keeps his place in the list
     S.chartStock = s;
     if (!opt.keepPos) { S.peerLists = []; S.peerKeep = false; }   // a new stock from his list: its own closest peers
-    seenAdd(s.s);
     const c = cur(d);
     const n = S.navList.length, inList = S.navList[S.navIdx] === s;
     // S3 (his pick, 10 Dec 2026): one header row. Symbol and name, sector · industry · theme under them; the quote
