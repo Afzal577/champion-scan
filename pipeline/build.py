@@ -861,6 +861,39 @@ def hist_flags(prices, days, syms, snaps, feats, longd):
         f"clear {sum(1 for r in last if (r[1] >> 3) == 1)}")
 
 
+NICE_SPLITS = [1.25, 4 / 3, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 20, 25, 50, 100]
+
+
+def fix_splits(market, prices):
+    """India only: NSE circuit limits cap a day's move at 20%, so a gap of 30%+ from one close to the next open is a
+    split / bonus the data didn't adjust (his MOTILALOFS weekly chart, 11 Dec 2026: 1,241 then 315). Earlier
+    prices are divided by the ratio (the nearest common split ratio when within 8%), volumes multiplied."""
+    if market != "in":
+        return
+    fixed = []
+    for sym, p in prices.items():
+        c, o = np.asarray(p["close"], float), np.asarray(p["open"], float)
+        if len(c) < 3:
+            continue
+        ds = np.array(p["dates"], dtype="datetime64[D]")
+        for i in range(1, len(c)):
+            if not (c[i - 1] > 0 and o[i] > 0 and c[i] > 0) or (ds[i] - ds[i - 1]).astype(int) > 30:
+                continue
+            r1, r2 = c[i - 1] / o[i], c[i - 1] / c[i]
+            if not ((r1 > 1.45 and r2 > 1.45) or (r1 < 1 / 1.45 and r2 < 1 / 1.45)):
+                continue
+            r = r1 if r1 > 1 else 1 / r1
+            nice = min(NICE_SPLITS, key=lambda x: abs(x / r - 1))
+            f = nice if abs(nice / r - 1) < 0.08 else r
+            f = f if r1 > 1 else 1 / f
+            for k in ("open", "high", "low", "close"):
+                a = np.asarray(p[k], float).copy(); a[:i] /= f; p[k] = a
+            v = np.asarray(p["volume"], float).copy(); v[:i] *= f; p["volume"] = v
+            c, o = np.asarray(p["close"], float), np.asarray(p["open"], float)
+            fixed.append(f"{sym} {p['dates'][i]} 1:{round(f, 2) if f >= 1 else round(1 / f, 2)}")
+    log(f"Unadjusted splits fixed {market}: {len(fixed)}" + (f" ({'; '.join(fixed[:40])})" if fixed else ""))
+
+
 def split_check(market, prices):
     """Check line for known splits: are older prices adjusted, and does traded value run on smoothly?
     Prints yes / no only (no prices or values in the public log)."""
@@ -1661,6 +1694,10 @@ def main():
         log(f"Using bars up to {end} only")
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
+    try:
+        fix_splits(args.market, prices)
+    except Exception as e:  # never stop the update for this
+        log(f"Split fix skipped: {type(e).__name__}: {e}")
     for sym, nm in NAME_FIX.get(args.market, {}).items():
         if sym in stocks:
             stocks[sym]["name"] = nm
