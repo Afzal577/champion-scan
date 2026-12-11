@@ -34,7 +34,9 @@ jobs:
         env:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           TD_CREDITS_PER_MIN: "580"
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="${{ inputs.markets }}"
           else m=$(python3 -c "import json;print(json.load(open('.github/probe-request.json')).get('markets','jp'))"); fi
+          if python3 -c "import json,sys;sys.exit(0 if json.load(open('.github/probe-request.json')).get('hist') else 1)"; then python tools/hist_why.py; exit 0; fi
           if python3 -c "import json,sys;sys.exit(0 if json.load(open('.github/probe-request.json')).get('why') else 1)"; then python tools/why_stock.py; elif python3 -c "import json,sys;sys.exit(0 if json.load(open('.github/probe-request.json')).get('raw') else 1)"; then python tools/td_replies.py; else PROBE_MARKETS="$m" python tools/probe_asia.py; fi
