@@ -3253,9 +3253,11 @@
     const pick = lGet("pick", pk, { sec: "", ind: "" });
     const secs = new Map(), inds = new Map();
     for (const s of base) secs.set(s.sec || NCL, (secs.get(s.sec || NCL) || 0) + 1);
-    if (pick.sec && !secs.has(pick.sec)) pick.sec = "";
+    // a picked sector / industry stays picked when its last stocks are marked seen: zero results, never another
+    // industry (his rule, 11 Dec 2026)
+    if (pick.sec && !secs.has(pick.sec)) secs.set(pick.sec, 0);
     for (const s of base) if (!pick.sec || (s.sec || NCL) === pick.sec) inds.set(s.ind || NCL, (inds.get(s.ind || NCL) || 0) + 1);
-    if (pick.ind && !inds.has(pick.ind)) pick.ind = "";
+    if (pick.ind && !inds.has(pick.ind)) inds.set(pick.ind, 0);
     let all = base.filter((s) => (!pick.sec || (s.sec || NCL) === pick.sec) && (!pick.ind || (s.ind || NCL) === pick.ind));
     all = lSort(d, all, sort);
     // Charts follow the list's own sort, the same as Overview (his call, 10 Dec 2026: the Group switch is gone);
