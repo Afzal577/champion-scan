@@ -2270,6 +2270,7 @@
         <button class="ghost wlact" id="wlNew" type="button" title="Make a new watchlist">+ New</button>
         <button class="ghost wlact" id="wlRen" type="button" title="Rename this watchlist">Rename</button>
         <button class="ghost wlact" id="wlDel" type="button" title="Delete this watchlist" ${W.lists.length > 1 ? "" : "disabled"}>Delete</button>
+        <button class="ghost wlact" id="wlPaste" type="button" title="Paste a list of symbols (e.g. copied from MarketInOut or TradingView) to add the missing ones to this list">+ Paste</button>
         <button class="ghost wlact" id="wlUndo" type="button" title="Stocks removed from this list, newest first: put one back">↺ Removed</button>
         <button class="ghost wlact wlsync ${wsTok() && WS.err ? "bad" : ""}" id="wlSync" type="button" title="Keep these watchlists the same on every device">${wsLabel()}</button>
         <span class="grow"></span>
@@ -2286,6 +2287,23 @@
     });
     $("wlSync").addEventListener("click", wsDialog);
     $("wlUndo").addEventListener("click", () => wlRemovedDialog(d, VL.id));
+    $("wlPaste").addEventListener("click", () => {   // his ask, 12 Dec 2026: rebuild a list from a copy he saved in MarketInOut
+      const txt = prompt(`Paste symbols to add to "${VL.name}" (commas, spaces or new lines; MarketInOut .NS and TradingView NSE: names work). Stocks already in the list stay; only missing ones are added.`);
+      if (!txt) return;
+      const by = new Map();
+      for (const x of d.stocks) { by.set(x.s.toUpperCase(), x.s); try { by.set(mioSymbol(x).toUpperCase(), x.s); by.set(tvSymbol(x).toUpperCase(), x.s); } catch (e) {} }
+      const want = [];
+      for (let t of txt.split(/[\s,;]+/)) {
+        t = t.trim().toUpperCase(); if (!t) continue;
+        const sym = by.get(t) || by.get(t.replace(/^[A-Z]+:/, "")) || t.replace(/^[A-Z]+:/, "").replace(/\.(NS|BO)$/, "");
+        if (!want.includes(sym)) want.push(sym);
+      }
+      const w = wlsLoad(), l = wlList(w, VL.id), add = want.filter((x) => !l.syms.includes(x));
+      if (add.length) { l.syms.push(...add); wlsSave(w); }
+      renderWatch(curData() || d); updateWlTab();
+      const unk = add.filter((x) => !d.stocks.some((y) => y.s === x));
+      alert(add.length ? `Added ${add.length} stock${add.length === 1 ? "" : "s"} to "${VL.name}": ${add.join(", ")}${unk.length ? `\n\nNot rated today (kept in the list anyway): ${unk.join(", ")}` : ""}` : `All ${want.length} stocks were already in "${VL.name}".`);
+    });
     $("wlRen").addEventListener("click", () => {
       const w = wlsLoad(), l = wlList(w, w.view);
       const name = (prompt("New name", l.name) || "").trim().slice(0, 40); if (!name) return;
