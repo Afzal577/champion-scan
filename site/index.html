@@ -3136,7 +3136,7 @@
         if (!k) { box.innerHTML = `<div class="cvmsg">No candles on or before this date</div>`; return; }
         box.innerHTML = "";
         chartCur = d.currency || "USD";
-        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true, small: true, top: 0.03 }));
+        cvCharts.set(el, makeChart(box, k, cvBars(k), { legend: false, fixed: true, small: true, top: 0.08 }));
       } catch (e) {
         if (box && el.isConnected) box.innerHTML = `<div class="cvmsg">${e.message === "nochart" || e.message === "nocharts" ? "Chart arrives with the next update" : "Couldn't load the chart"}</div>`;
       } finally { delete el.dataset.busy; }
