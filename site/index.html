@@ -878,6 +878,9 @@
   .wsbox h3 { margin: 0 0 8px; font-size: 17px; }
   .wsbox ol { padding-left: 20px; margin: 8px 0 12px; }
   .wsbox li { margin: 4px 0; }
+  .wlrm { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .wlrm td { padding: 5px 4px; border-top: 1px solid rgba(0,0,0,.08); vertical-align: middle; }
+  .wlrm td:last-child { text-align: right; }
   .wsx { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; cursor: pointer; color: inherit; }
   .wsform { display: flex; gap: 8px; }
   .wsform input { flex: 1; min-width: 0; padding: 7px 9px; font-size: 14px; }
@@ -2224,6 +2227,35 @@
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wsSoon(300); });
   setInterval(() => { if (!document.hidden) wsSoon(0); }, 120000);
+  // stocks removed from a watchlist, with the time (his ask, 12 Dec 2026, after one was deleted by mistake): read from the
+  // change record mp.wlm.<market>, which keeps every removal (also removals synced from his other devices); "Put back" re-adds it
+  function wlRemovedDialog(d, id) {
+    const r = (wmLoad(S.market).L || {})[id] || { s: {} }, lname = wlList(wlsLoad(), id).name;
+    const cur = new Set(wlList(wlsLoad(), id).syms);
+    const gone = Object.entries(r.s).filter(([sym, v]) => !v[1] && !cur.has(sym) && v[0] > 1).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40);
+    const when = (t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const nm = new Map(d.stocks.map((x) => [x.s, x.n || ""]));
+    let dlg = $("wlRmDlg"); if (dlg) dlg.remove();
+    dlg = document.createElement("div"); dlg.id = "wlRmDlg"; dlg.className = "wsdlg";
+    dlg.innerHTML = `<div class="wsbox" role="dialog" aria-label="Removed stocks">
+        <button class="wsx" type="button" aria-label="Close">×</button>
+        <h3>Removed from ${esc(lname)}</h3>
+        ${gone.length ? `<p>Newest first. Click Put back to add a stock to the list again.</p>
+        <table class="wlrm">${gone.map(([sym, v]) => `<tr><td><b>${esc(sym)}</b> <span class="note">${esc(nm.get(sym) || "")}</span></td><td class="note">${when(v[0])}</td>
+          <td><button class="ghost wlact" type="button" data-back="${esc(sym)}">Put back</button></td></tr>`).join("")}</table>`
+        : `<p>No stocks have been removed from this list on this device's record.</p>`}
+      </div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg || e.target.closest(".wsx")) { dlg.remove(); return; }
+      const bt = e.target.closest("[data-back]"); if (!bt) return;
+      const w = wlsLoad(), l = wlList(w, id);
+      if (!l.syms.includes(bt.dataset.back)) { l.syms.push(bt.dataset.back); wlsSave(w); }
+      bt.disabled = true; bt.textContent = "Back in list";
+      renderWatch(curData() || d); updateWlTab(); document.body.appendChild(dlg);
+    });
+    dlg.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") dlg.remove(); });
+  }
   function renderWatch(d) {
     const W = wlsLoad(), VL = wlList(W, W.view);
     const list = VL.syms.slice();
@@ -2238,6 +2270,7 @@
         <button class="ghost wlact" id="wlNew" type="button" title="Make a new watchlist">+ New</button>
         <button class="ghost wlact" id="wlRen" type="button" title="Rename this watchlist">Rename</button>
         <button class="ghost wlact" id="wlDel" type="button" title="Delete this watchlist" ${W.lists.length > 1 ? "" : "disabled"}>Delete</button>
+        <button class="ghost wlact" id="wlUndo" type="button" title="Stocks removed from this list, newest first: put one back">↺ Removed</button>
         <button class="ghost wlact wlsync ${wsTok() && WS.err ? "bad" : ""}" id="wlSync" type="button" title="Keep these watchlists the same on every device">${wsLabel()}</button>
         <span class="grow"></span>
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
@@ -2252,6 +2285,7 @@
       w.lists.push({ id, name, syms: [] }); w.view = id; w.add = id; wlsSave(w); S.wShow = ""; renderWatch(d); updateWlTab();
     });
     $("wlSync").addEventListener("click", wsDialog);
+    $("wlUndo").addEventListener("click", () => wlRemovedDialog(d, VL.id));
     $("wlRen").addEventListener("click", () => {
       const w = wlsLoad(), l = wlList(w, w.view);
       const name = (prompt("New name", l.name) || "").trim().slice(0, 40); if (!name) return;
