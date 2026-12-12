@@ -1242,9 +1242,12 @@
   table.lt tr.boy td, .botab tr.boy td { background: var(--c1-band); box-shadow: none; }
 
   /* ===== Full chart S3 (his pick, 10 Dec 2026) ===== */
-  #modal #mhead.s3h { display: flex !important; flex-wrap: nowrap; align-items: center !important; justify-content: flex-start !important; gap: 10px 14px !important;
+  #modal #mhead.s3h { display: flex !important; flex-wrap: wrap; align-items: center !important; justify-content: flex-start !important; gap: 10px 14px !important;
     padding: 10px 14px !important; min-height: 0 !important; border-bottom: 1px solid var(--line); }
   #mhead.s3h .s3id { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; max-width: 34%; line-height: 1.25; }
+  /* narrow screens and folding phones (his report, 12 Dec 2026): the toolbar covered the name, so the toolbar drops to its own
+     line when the name and toolbar don't fit side by side */
+  @media (max-width: 1299px) { #mhead.s3h .s3id { max-width: calc(100% - 60px); } }
   #mhead.s3h .s3a { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   #mhead.s3h .s3a .t { font-size: 21px; font-weight: 800; color: var(--c1-ink, var(--ink)); letter-spacing: .2px; cursor: pointer; white-space: nowrap; flex: none; }
   #mhead.s3h .s3a .n { font-size: 13.5px; color: var(--body); border-bottom: 1px dotted var(--c1-line, var(--line)); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
