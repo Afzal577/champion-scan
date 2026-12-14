@@ -1338,7 +1338,8 @@
     #mhead.s3h .qbox { max-width: 100%; overflow-x: auto; } #mhead.s3h .q { padding: 2px 8px; min-width: 44px; } #mhead.s3h .q b { font-size: 13.5px; }
     #mhead.s3h .q.mav { min-width: 86px; } #mhead.s3h .q.madr { min-width: 58px; }
     #mhead.s3h .s3id { max-width: calc(100% - 44px); flex: 1 1 auto; order: 1; }
-    #mhead.s3h .s3x { order: 2; margin-left: auto; }
+    #mhead.s3h .s3x { order: 2; margin-left: auto; width: 44px; height: 44px; margin: -6px -6px -6px auto; font-size: 18px; touch-action: manipulation; position: relative !important; z-index: 5; }
+    #modal, #modal .mbox { overscroll-behavior: contain; }
     #mhead.s3h .qbox { order: 3; } #mhead.s3h .s3grow { display: none; }
     #mhead.s3h .s3tb { order: 4; flex: 1 1 100%; overflow-x: auto; }
     #mhead.s3h .s3b1 { padding: 5px 7px; }
@@ -4834,9 +4835,9 @@
     $("tvlink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(s))}`;
     if (!$("modal").classList.contains("open")) {
       $("modal").classList.add("open");
-      document.body.style.overflow = "hidden";
+      bodyLock(true);
     }
-    $("mclose").addEventListener("click", () => closeChart());
+    xTap($("mclose"), () => closeChart());
     if ($("mSeen")) { paintSeenTick(); $("mSeen").addEventListener("click", (e) => { e.stopPropagation(); toggleSeenTick(); }); }
     {   // click: add to the last-used list (waits a moment so a double click isn't taken as a click); double click: pick the list
       const wb = $("mwl").querySelector(".wlbtn"); let tm = null;
@@ -5261,13 +5262,33 @@
     if (e.key !== "Tab" || !e.shiftKey || !$("modal").classList.contains("open") || e.target.closest("input, textarea, select")) return;
     e.preventDefault(); setTf({ d: "w", w: "m", m: "d" }[S.tf] || "d");
   }, true);
+  // Phone fix (his report, 14 Dec 2026: after touching outside the chart the ✕ stopped working). iPhone Safari ignores
+  // overflow: hidden on the page, so a touch on the header or axes scrolled the page behind the chart and the browser bars
+  // moved, after which taps on the ✕ at the top were taken by the browser. The page behind is now pinned while the chart
+  // is open, and the ✕ closes on the touch itself, so a lost click can't block it.
+  let lockY = 0;
+  function bodyLock(on) {
+    const b = document.body.style;
+    if (on) { lockY = scrollY; Object.assign(b, { overflow: "hidden", position: "fixed", top: -lockY + "px", left: "0", right: "0", width: "100%" }); }
+    else if (b.position === "fixed") { Object.assign(b, { overflow: "", position: "", top: "", left: "", right: "", width: "" }); scrollTo(0, lockY); }
+    else b.overflow = "";
+  }
+  function xTap(el, fn) {
+    let t0 = null;
+    el.addEventListener("touchstart", (e) => { const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY }; e.stopPropagation(); }, { passive: true });
+    el.addEventListener("touchend", (e) => {
+      if (!t0) return; const t = e.changedTouches[0], far = Math.abs(t.clientX - t0.x) > 20 || Math.abs(t.clientY - t0.y) > 20; t0 = null;
+      e.stopPropagation(); if (far) return; e.preventDefault(); fn();   // preventDefault: no second (ghost) click afterwards
+    });
+    el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+  }
   function closeChart(silent, keepReplay) {
     descClose();
     if (!$("modal").classList.contains("open")) return;
     const lastSym = S.chartStock && S.chartStock.s;
     if (history.state && history.state.chart) history.replaceState({ mp: 1 }, "", location.href);   // closed by hand: Back won't reopen it
     $("modal").classList.remove("open");
-    document.body.style.overflow = "";
+    bodyLock(false);
     S.chartStock = null;
     destroyCharts();
     $("chartIn").innerHTML = "";
