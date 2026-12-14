@@ -77,6 +77,7 @@
   .appseen { flex: none; white-space: nowrap; font-size: 12px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--mute); cursor: pointer; }
   .appseen[hidden] { display: none; } .smbtn.on { color: var(--up); border-color: var(--up); font-weight: 600; } .appseen.on { color: #fff; background: var(--up); border-color: var(--up); font-weight: 600; } .appseen.on b { font-size: 9px; vertical-align: 1px; } .appseen .asn { opacity: .85; font-weight: 500; }
   @media (max-width: 1700px) { body.scanmode label.asof > span { display: none; } }   /* room for the Scan mode indicator */
+  #mhead.s3h .s3b1.mseen { color: var(--mute); font-weight: 600; } #mhead.s3h .s3b1.mseen.on { color: #fff; background: var(--up); border-color: var(--up); }
   .livebadge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mute); white-space: nowrap; padding: 0 2px; cursor: default; flex: none; }
   .livebadge[hidden] { display: none; }
   @media (min-width: 700px) and (max-width: 1650px) { .livebadge .lt { display: none; } }   /* the time is in the tooltip */
@@ -4386,6 +4387,21 @@
   topLayout(); TOPMQ.addEventListener("change", topLayout);
   // Scan mode (his name, 14 Dec 2026): turned on from the "Scan mode" button beside Reset on any list; while on, a
   // green indicator sits in the top bar (click it to turn off); while off, nothing in the top bar
+  // Scan mode in the full chart (his ask, 14 Dec 2026): a small tick top right (and Enter) marks / unmarks the stock
+  // on the Scan mode list; only while Scan mode is on. Opening a chart never marks anything by itself.
+  function paintSeenTick() {
+    const b = $("mSeen"), s = S.chartStock; if (!b || !s) return;
+    const on = scanGet("x").syms.includes(s.s);
+    b.classList.toggle("on", on); b.textContent = on ? "✓ Seen" : "✓";
+    b.title = on ? `${s.s} is marked as seen (Scan mode). Click or press Enter to unmark` : `Mark ${s.s} as seen (Scan mode) · Enter`;
+  }
+  function toggleSeenTick() {
+    const s = S.chartStock; if (!S.appSeen || !s || !$("mSeen")) return;
+    const x = scanGet("x"), i = x.syms.indexOf(s.s);
+    if (i >= 0) x.syms.splice(i, 1); else { x.syms.push(s.s); if (!x.start) x.start = new Date().toISOString().slice(0, 10); }
+    store.set(scanKey("x"), JSON.stringify(x)); S.lastMark = null; S.tickDirty = true;
+    paintSeenTick(); paintAppSeen();
+  }
   function paintAppSeen() {
     const b = $("appSeenBtn"); if (!b) return;
     const n = S.appSeen ? scanGet("x").syms.length : 0;
@@ -4770,6 +4786,7 @@
         <i class="s3sep"></i>
         <span class="s3nav"><button type="button" id="mprev" aria-label="Previous stock" ${n > 1 ? "" : "disabled"}>‹</button><span class="pos" ${n > 1 && !inList ? 'title="A peer or related stock: ← → carry on through the list from here" style="opacity:.6"' : ""}>${n > 1 ? `${S.navIdx + 1} / ${n}` : ""}</span><button type="button" id="mnext" aria-label="Next stock" ${n > 1 ? "" : "disabled"}>›</button></span>
       </div>
+      ${S.appSeen ? `<button type="button" class="s3b1 mseen" id="mSeen"></button>` : ""}
       <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
     // Avg vol · ADR · RS sit inside the chart, top left, as one line of text like a chart legend (his pick "B", 10 Dec 2026)
     $("cleg").innerHTML = `${s.isIndex && d && d.breadth ? `<div class="q mbr" title="% of the market's stocks within 15% of their all-time high on this day" hidden><span class="l">Breadth</span><b>·</b></div>` : ""}${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
@@ -4803,6 +4820,7 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
+    if ($("mSeen")) { paintSeenTick(); $("mSeen").addEventListener("click", (e) => { e.stopPropagation(); toggleSeenTick(); }); }
     {   // click: add to the last-used list (waits a moment so a double click isn't taken as a click); double click: pick the list
       const wb = $("mwl").querySelector(".wlbtn"); let tm = null;
       wb.addEventListener("click", (e) => {
@@ -5244,8 +5262,9 @@
     }
     if (!keepReplay && !silent && lastSym && LV && LV.rerender && document.querySelector("#view .lwrap")) {
       const i = LV.all.findIndex((x) => x.s === lastSym), pg = i >= 0 ? Math.floor(i / S.psz) : LV.pg;
-      if (pg !== LV.pg) { lPgSet(LV.pk, pg); LV.rerender(); }
+      if (pg !== LV.pg) { lPgSet(LV.pk, pg); LV.rerender(); S.tickDirty = false; }
     }
+    if (S.tickDirty && !silent) { S.tickDirty = false; if (LV && LV.rerender && document.querySelector("#view .lwrap")) LV.rerender(); else render(); }   // ticks made in the chart show in the list
   }
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
@@ -5254,6 +5273,7 @@
       else if (S.group && ["sectors", "industries", "themes"].includes(S.view) && !e.target.closest("input, textarea, select") && $("back")) $("back").click();   // ESC: back from a group page to its list (his ask, 14 Dec 2026)
       return; }
     const typing = e.target.closest("input, textarea, select");
+    if (open && e.key === "Enter" && S.appSeen && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && $("mSeen")) { e.preventDefault(); toggleSeenTick(); return; }
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
     if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
