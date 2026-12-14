@@ -6,6 +6,10 @@ Market Pulse: a personal page showing relative strength (RS) and breadth for sec
 - **Runs on:** GitHub Actions, every weekday. India updates at 17:00 Dubai time, US at 02:30 Dubai time.
 - **Hosted on:** GitHub Pages. The data files are encrypted, so the page only opens with your password.
 
+## Live prices in market hours
+
+`.github/workflows/live.yml` runs `pipeline/live.py` during each US and India session. Every 15 minutes it gets a Twelve Data quote for every rated stock (one credit each), adds today's unfinished candle to the candles the nightly update saved, and works out price, Day %, Week %, RS, the SMA / ADR columns and the Big Gainers / Big Losers / Big Gainers Weekly scans again. The result is encrypted and pushed to the branch `live-us` or `live-in`; the page lays it over the nightly data and shows a green "Live" badge with the time. Avg Vol, sectors, themes, Base Watch and history stay as the nightly update left them. The job starts itself about 35 minutes before each open (with hourly back-ups) and stops after the close.
+
 ## What the numbers mean
 
 | Column | Meaning |

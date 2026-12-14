@@ -1,0 +1,62 @@
+name: Live prices
+
+# Live refresh in market hours (his ask, 14 Dec 2026). One job per session refreshes prices, RS and the Big Gainers /
+# Losers scans every 15 minutes (pipeline/live.py) and pushes the encrypted result to the branch live-in / live-us,
+# which the page reads. It never deploys the site and never saves the cache, so it can't clash with data or page runs.
+# GitHub's schedule can start late or skip, so there is a start ~35 min before each open plus hourly back-ups in the
+# session: a back-up that finds a live job already running waits in line and then exits at once.
+on:
+  schedule:
+    - cron: "10 3 * * 1-5"      # India: NSE opens 09:15 IST = 03:45 UTC
+    - cron: "5 4-9 * * 1-5"     # India back-ups
+    - cron: "55 12,13 * * 1-5"  # US: opens 13:30 UTC in summer, 14:30 UTC in winter
+    - cron: "5 14-20 * * 1-5"   # US back-ups
+  workflow_dispatch:
+    inputs:
+      market:
+        description: Which market (auto = whichever is open now)
+        type: choice
+        options: [auto, in, us]
+        default: auto
+      once:
+        description: One refresh now, whatever the time (testing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # push the live-in / live-us branch
+  actions: read
+
+concurrency:
+  group: champion-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Restore the nightly data (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: state-live-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Refresh every 15 minutes until the close
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          TD_CREDITS_PER_MIN: "560"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python pipeline/live.py --market "${{ inputs.market || 'auto' }}" ${{ inputs.once && '--once' || '' }}
