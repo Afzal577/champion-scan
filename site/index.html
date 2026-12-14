@@ -2127,17 +2127,20 @@
     }
     return out;
   }
-  function wsSoon(ms = 2000) { if (!wsTok()) return; clearTimeout(wsTimer); wsTimer = setTimeout(wsSync, ms); }
+  function wsSoon(ms = 2000) { clearTimeout(wsTimer); wsTimer = setTimeout(wsSync, ms); }
   async function wsSync() {
-    if (!wsTok() || !S.password) return;
+    if (!S.password) return;
+    // no token on this device (a new laptop, 14 Dec 2026): still read the synced lists from the public repo file, so every
+    // device shows them; saving changes back for the other devices needs the token
+    const ro = !wsTok();
     if (wsBusy) { wsAgain = true; return; }
     wsBusy = true;
     try {
       for (let attempt = 0; ; attempt++) {
-        const g = await wsApi("GET");
+        const g = ro ? await fetch(`https://raw.githubusercontent.com/${WS_REPO}/main/${WS_PATH}?t=${Date.now()}`, { cache: "no-store" }) : await wsApi("GET");
         let sha = null, salt = null, remote = {};
         if (g.status === 200) {
-          const j = await g.json();
+          const j = ro ? { sha: "ro", content: btoa((await g.text()).trim()) } : await g.json();
           sha = j.sha;
           const enc = JSON.parse(atob(String(j.content).replace(/\s/g, "")));
           salt = enc.salt;
@@ -2158,13 +2161,13 @@
         {   // columns and saved scans: merged item by item, so one device can't wipe another's scans
           let lx = xsGet();
           const rx = remote.x && typeof remote.x === "object" ? remote.x : { t: 0 };
-          if (!store.get("mp.wsrec1") && sha) { try { lx = xsMerge(lx, await wsHistScans(salt)); } catch (e) {} }   // one-time: scans lost to the old sync
+          if (!ro && !store.get("mp.wsrec1") && sha) { try { lx = xsMerge(lx, await wsHistScans(salt)); } catch (e) {} }   // one-time: scans lost to the old sync
           const mg = xsMerge(lx, rx);
           if (canon(mg) !== canon(xsGet())) { store.set("mp.xs", JSON.stringify(mg)); local = true; }
           doc.x = mg; if (canon(mg) !== canon(rx)) push = true;
         }
         if (local) wsRefresh();
-        if (!push) break;
+        if (ro || !push) break;
         if (!salt) salt = wsB64(crypto.getRandomValues(new Uint8Array(16)));
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await wsKey(salt), new TextEncoder().encode(JSON.stringify(doc))));
@@ -2175,7 +2178,7 @@
         if (p.status === 401 || p.status === 403 || p.status === 404) throw new Error("GitHub didn't let this token save (it needs Contents: Read and write on champion-scan).");
         throw new Error(`GitHub answered ${p.status} when saving.`);
       }
-      WS.t = Date.now(); WS.err = ""; store.set("mp.wsrec1", "1");
+      WS.t = Date.now(); WS.err = ""; if (!ro) store.set("mp.wsrec1", "1");
     } catch (e) {
       WS.err = e.message || "Sync failed.";
     } finally {
@@ -2190,12 +2193,12 @@
     if (S.view === "watch" && d && !$("modal").classList.contains("open")) renderWatch(d);
     document.querySelectorAll(".star[data-star]").forEach((b) => wlPaint(b.dataset.star));
   }
-  const wsLabel = () => !wsTok() ? "⇄ Sync devices" : WS.err ? "⇄ Sync: problem" : WS.t ? "⇄ Synced" : "⇄ Syncing…";
+  const wsLabel = () => !wsTok() ? (WS.t && !WS.err ? "⇄ Synced (view only)" : "⇄ Sync devices") : WS.err ? "⇄ Sync: problem" : WS.t ? "⇄ Synced" : "⇄ Syncing…";
   function wsPaint() {
     const b = $("wlSync");
     for (const x of [b, $("wsBtn2")]) if (x) { x.textContent = wsLabel(); x.classList.toggle("bad", !!(wsTok() && WS.err)); }
     const st = $("wsStat");
-    if (st) st.textContent = !wsTok() ? "Sync is off on this device." : WS.err ? WS.err
+    if (st) st.textContent = !wsTok() ? (WS.err ? WS.err : WS.t ? "Your lists from your other devices are shown here. Changes made on this device stay on it until you paste a token below." : "Sync is off on this device.") : WS.err ? WS.err
       : WS.t ? `Synced at ${new Date(WS.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "Syncing…";
   }
   function wsDialog() {
