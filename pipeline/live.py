@@ -205,11 +205,37 @@ def next_slot(now, close):
     return min(nxt, last) if now < last else None
 
 
+def probe(market):
+    """Which Twelve Data endpoints carry today's prices for this market (dates and times only in the log)."""
+    base = load_base(market)
+    busy = sorted(base["prices"], key=lambda k: -float(np.mean(base["prices"][k]["close"][-20:] * base["prices"][k]["volume"][-20:])))[:3]
+    log(f"Probe {market} at {dt.datetime.now(dt.timezone.utc):%H:%M} UTC")
+    for sym in busy:
+        mic = base["stocks"][sym]["mic"]
+        for path, extra in (("/time_series", {"interval": "1min", "outputsize": 1}), ("/time_series", {"interval": "5min", "outputsize": 1}),
+                            ("/time_series", {"interval": "15min", "outputsize": 1}), ("/time_series", {"interval": "1h", "outputsize": 1}),
+                            ("/time_series", {"interval": "1day", "outputsize": 1}), ("/quote", {"interval": "1min"}), ("/quote", {}),
+                            ("/price", {}), ("/eod", {})):
+            d = build.td_get(path, {"symbol": sym, "mic_code": mic, **extra})
+            if not isinstance(d, dict):
+                got = "no answer"
+            elif d.get("_forbidden"):
+                got = "not on this plan: " + str(d.get("message", ""))[:120]
+            elif d.get("values"):
+                got = f"newest bar {d['values'][0].get('datetime')}"
+            else:
+                got = f"datetime={d.get('datetime')} ts={d.get('timestamp') or d.get('last_quote_at')} open={d.get('is_market_open')} keys={sorted(d)[:12]}"
+            log(f"  #{busy.index(sym) + 1} {path} {extra.get('interval', '')}: {got}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--market", default="auto", choices=["auto", *SESSIONS])
     ap.add_argument("--once", action="store_true", help="one refresh now, whatever the time (testing)")
+    ap.add_argument("--probe", action="store_true", help="log which endpoints have today's prices (testing)")
     args = ap.parse_args()
+    if args.probe:
+        return probe("in" if args.market == "auto" else args.market)
     password = os.environ.get("SITE_PASSWORD", "")
     if not build.API_KEY or not password:
         raise SystemExit("TWELVEDATA_API_KEY and SITE_PASSWORD are needed")

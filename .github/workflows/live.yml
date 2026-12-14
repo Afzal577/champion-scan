@@ -22,6 +22,10 @@ on:
         description: One refresh now, whatever the time (testing)
         type: boolean
         default: false
+      probe:
+        description: Only check which Twelve Data endpoints have today's prices (testing)
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # push the live-in / live-us branch
@@ -59,4 +63,4 @@ jobs:
           TD_CREDITS_PER_MIN: "560"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python pipeline/live.py --market "${{ inputs.market || 'auto' }}" ${{ inputs.once && '--once' || '' }}
+          python pipeline/live.py --market "${{ inputs.market || 'auto' }}" ${{ inputs.once && '--once' || '' }} ${{ inputs.probe && '--probe' || '' }}
