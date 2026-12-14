@@ -1999,10 +1999,10 @@
   const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} ${esc(wlList(wlsLoad(), wlActiveId(wlsLoad())).name)}" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
   const inAdd = (sym) => { const w = wlsLoad(); return wlList(w, w.add).syms.includes(sym); };
   // the chart's watchlist button (his call, 10 Dec 2026): it names a list only when the stock is in it, so a list's name
-  // never reads as a label of the stock; a click always asks which list
+  // never reads as a label of the stock. A click adds to the last-used list, a double click picks the list (his ask, 14 Dec 2026)
   const wlIn = (sym) => wlsLoad().lists.filter((l) => l.syms.includes(sym)).map((l) => l.name);
   const wlLabel = (sym) => { const n = wlIn(sym); return n.length ? `★<span class="wlt"> In: ${esc(n.join(", "))}</span>` : `☆<span class="wlt"> Watchlist</span>`; };
-  const wlTitle = (sym) => { const n = wlIn(sym); return (n.length ? `In ${n.join(", ")}. ` : "") + "Click to choose the watchlists (A adds to the last one used)"; };
+  const wlTitle = (sym) => { const n = wlIn(sym); return (n.length ? `In ${n.join(", ")}. ` : "") + `Click to add to ${wlAddName()} (last used) · double click to choose the watchlist`; };
   const wlButton = (s) => `<span class="wlsplit"><button class="wlbtn ${wlIn(s.s).length ? "on" : ""}" data-wl="${esc(s.s)}" title="${esc(wlTitle(s.s))}">${wlLabel(s.s)}</button><button class="wlpick" type="button" data-wlpick="${esc(s.s)}" title="Choose the watchlists">▾</button></span>`;
   // add / remove sym in a list (default: the last-used list); the list becomes the last-used one
   function toggleStar(sym, id) {
@@ -4756,7 +4756,19 @@
       document.body.style.overflow = "hidden";
     }
     $("mclose").addEventListener("click", () => closeChart());
-    $("mwl").querySelector(".wlbtn").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wl); });
+    {   // click: add to the last-used list (waits a moment so a double click isn't taken as a click); double click: pick the list
+      const wb = $("mwl").querySelector(".wlbtn"); let tm = null;
+      wb.addEventListener("click", (e) => {
+        e.stopPropagation(); clearTimeout(tm);
+        if (e.detail > 1) { tm = null; return; }
+        tm = setTimeout(() => {
+          tm = null; const sym = wb.dataset.wl, w = wlsLoad(), l = wlList(w, w.add);
+          if (l.syms.includes(sym)) { wlToast(`Already in ${l.name} · double click to choose another`); return; }
+          toggleStar(sym, l.id); wlToast(`★ Added to ${l.name}`);
+        }, 280);
+      });
+      wb.addEventListener("dblclick", (e) => { e.stopPropagation(); e.preventDefault(); clearTimeout(tm); tm = null; wlMenu(wb, wb.dataset.wl); });
+    }
     $("mwl").querySelector(".wlpick").addEventListener("click", (e) => { e.stopPropagation(); wlMenu(e.currentTarget, e.currentTarget.dataset.wlpick); });
     $("mhead").querySelectorAll("a[data-gview]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault(); goFromChart({ view: a.dataset.gview, group: a.dataset.gkey, q: "" });
