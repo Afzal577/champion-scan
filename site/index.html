@@ -75,8 +75,8 @@
   #gt tr.gfull td { opacity: .42; } #gt tr.gfull:hover td { opacity: .75; }
   #gt td.gsn { color: var(--mute); white-space: nowrap; } #gt tr.gfull td.gsn b { color: var(--up); font-weight: 600; }
   .appseen { flex: none; white-space: nowrap; font-size: 12px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--mute); cursor: pointer; }
-  .appseen.on { color: #fff; background: var(--up); border-color: var(--up); font-weight: 600; } .appseen.on b { font-size: 9px; vertical-align: 1px; } .appseen .asn { opacity: .85; font-weight: 500; }
-  @media (max-width: 1700px) { label.asof > span { display: none; } }   /* room for the App seen switch */
+  .appseen[hidden] { display: none; } .smbtn.on { color: var(--up); border-color: var(--up); font-weight: 600; } .appseen.on { color: #fff; background: var(--up); border-color: var(--up); font-weight: 600; } .appseen.on b { font-size: 9px; vertical-align: 1px; } .appseen .asn { opacity: .85; font-weight: 500; }
+  @media (max-width: 1700px) { body.scanmode label.asof > span { display: none; } }   /* room for the Scan mode indicator */
   .livebadge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mute); white-space: nowrap; padding: 0 2px; cursor: default; flex: none; }
   .livebadge[hidden] { display: none; }
   @media (min-width: 700px) and (max-width: 1650px) { .livebadge .lt { display: none; } }   /* the time is in the tooltip */
@@ -1422,7 +1422,7 @@
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
       </div>
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
-      <button type="button" class="appseen" id="appSeenBtn"></button>
+      <button type="button" class="appseen" id="appSeenBtn" hidden></button>
       <span class="livebadge" id="liveBadge" hidden></span>
       <label class="asof" title="See the page as it looked at the close of a past day"><span>As of</span><input type="date" id="asOfIn"></label>
       <div class="meta" id="meta"></div>
@@ -1435,6 +1435,7 @@
         <div class="srow"><span class="slab">Theme</span><div class="seg" id="thSeg"><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
         <div class="srow" hidden><span class="slab">RS</span><div class="rspick" id="rsPick2"></div></div>
         <div class="srow"><span class="slab">As of</span><input type="date" id="asOfIn2" class="asofin2"></div>
+        <div class="srow"><span class="slab">Seen</span><button class="ghost smbtn" data-scanmode type="button">Scan mode</button></div>
         <div class="srow"><span class="slab">Watchlists</span><button class="ghost wlact" id="wsBtn2" type="button">⇄ Sync devices</button></div>
         <div class="srow"><span class="slab">Data</span><span class="sdate" id="metaM"></span></div>
       </div>
@@ -3534,7 +3535,7 @@
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
     // Timeframe sits here, on chart pages (and the Big movers scans, which use it)
     const tf = S.cv || m.o.tf ? `<span class="cvopt"><span class="lbl">Timeframe</span><div class="seg cvseg" id="lTf" title="Daily, weekly or monthly candles (keys 1, 2, 3)">${[["d", "D"], ["w", "W"], ["m", "M"]].map(([k, l]) => `<button type="button" data-tf="${k}" class="${S.tf === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "";
-    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen ${S.appSeen ? "anywhere in the app (App-wide seen is on)" : m.o.seenKey === "groups" ? "on any industry, theme or sector page (one shared list)" : "in this scan"} (${seenSet(m.sk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen ${S.appSeen ? "app-wide" : m.o.seenKey === "groups" ? "on industry, theme and sector pages" : "in this scan"} (${seenSet(m.sk).size})">Reset</button></span>` : "";
+    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen ${S.appSeen ? "anywhere in the app (Scan mode is on)" : m.o.seenKey === "groups" ? "on any industry, theme or sector page (one shared list)" : "in this scan"} (${seenSet(m.sk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen ${S.appSeen ? "app-wide" : m.o.seenKey === "groups" ? "on industry, theme and sector pages" : "in this scan"} (${seenSet(m.sk).size})">Reset</button>${scanModeBtn()}</span>` : "";
     return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
       ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
@@ -3713,7 +3714,7 @@
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
     if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => {
-      const n = scanGet(m.sk).syms.length, what = S.appSeen ? "the APP-WIDE seen list (every scan, list and group page)" : m.o.seenKey === "groups" ? "the seen list shared by all industry, theme and sector pages" : "this scan's seen list";
+      const n = scanGet(m.sk).syms.length, what = S.appSeen ? "the SCAN MODE seen list (every scan, list and group page)" : m.o.seenKey === "groups" ? "the seen list shared by all industry, theme and sector pages" : "this scan's seen list";
       if (!n || !confirm(`Reset ${what}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
       store.set(scanKey(m.sk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
     if ($("lDisp")) $("lDisp").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b || (b.dataset.h === "1") === S.hideSeen) return; S.hideSeen = b.dataset.h === "1"; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); rerender(); });
@@ -3970,6 +3971,7 @@
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
         <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide the stocks you marked as seen on this list. ${SEEN.size ? `${SEEN.size} marked since ${esc(fmtDate(scanGet("all").start))}` : "None marked yet"}. Mark as seen works only while this is on.">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
         <button type="button" class="ghost scanbtn" id="newScan" title="Reset: forget every stock marked as seen on this list">Reset</button>
+        ${scanModeBtn()}
         <span class="grow"></span>
         <span class="note">${total.toLocaleString()} stocks</span>
         ${total ? listIcons(total) : ""}
@@ -3988,7 +3990,7 @@
     $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); lPgSet("all", 0); renderAll(d); });
     $("newScan").addEventListener("click", () => {
       const n = scanGet("all").syms.length;
-      if (!n || !confirm(`Reset ${S.appSeen ? "the APP-WIDE seen list (every scan, list and group page)" : "the All stocks seen list"}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
+      if (!n || !confirm(`Reset ${S.appSeen ? "the SCAN MODE seen list (every scan, list and group page)" : "the All stocks seen list"}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
       store.set(scanKey("all"), JSON.stringify({ start: "", syms: [] })); renderAll(d);
     });
     wireStockTable(() => renderAll(d));
@@ -4382,17 +4384,20 @@
     }
   }
   topLayout(); TOPMQ.addEventListener("change", topLayout);
+  // Scan mode (his name, 14 Dec 2026): turned on from the "Scan mode" button beside Reset on any list; while on, a
+  // green indicator sits in the top bar (click it to turn off); while off, nothing in the top bar
   function paintAppSeen() {
     const b = $("appSeenBtn"); if (!b) return;
     const n = S.appSeen ? scanGet("x").syms.length : 0;
-    b.classList.toggle("on", S.appSeen);
-    b.innerHTML = S.appSeen ? `<b>●</b> App seen <span class="asn">${n}</span>` : "○ App seen";
-    b.title = S.appSeen ? `On: Mark as seen and Not viewed use one list for every scan, list, industry, theme and sector page (${n} stocks). Each scan's own list is kept and comes back when you turn this off. Click to turn off.`
-      : "Off: each scan and list keeps its own seen list. Click to use one app-wide seen list on every tab.";
+    b.hidden = !S.appSeen; b.classList.toggle("on", S.appSeen); document.body.classList.toggle("scanmode", S.appSeen);
+    b.innerHTML = `<b>●</b> Scan mode <span class="asn">${n}</span>`;
+    b.title = `Scan mode is on: Mark as seen and Not viewed use one list for every scan, list, industry, theme and sector page (${n} stocks). Each scan's own list is kept and comes back when Scan mode is off. Click to turn Scan mode off.`;
+    document.querySelectorAll("[data-scanmode]").forEach((x) => { x.classList.toggle("on", S.appSeen); x.textContent = S.appSeen ? "Scan mode: on" : "Scan mode"; });
   }
-  $("appSeenBtn").addEventListener("click", () => {
-    S.appSeen = !S.appSeen; store.set("mp.appSeen", S.appSeen ? "1" : "0"); S.lastMark = null; render();
-  });
+  const scanModeBtn = () => `<button type="button" class="ghost smbtn ${S.appSeen ? "on" : ""}" data-scanmode title="Scan mode: one seen list for the whole app (every scan, list, industry, theme and sector page) instead of each list's own. Click to turn ${S.appSeen ? "off" : "on"}">${S.appSeen ? "Scan mode: on" : "Scan mode"}</button>`;
+  function setScanMode(on) { S.appSeen = on; store.set("mp.appSeen", on ? "1" : "0"); S.lastMark = null; render(); }
+  $("appSeenBtn").addEventListener("click", () => setScanMode(false));
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-scanmode]"); if (b) setScanMode(!S.appSeen); });
   function paintThemeBtn() { const b = $("themeBtn"); b.innerHTML = isDark() ? '☀<span class="tbt"> Light</span>' : '☾<span class="tbt"> Dark</span>'; b.title = isDark() ? "Switch to light mode" : "Switch to dark mode";
     document.querySelectorAll("#thSeg button").forEach((x) => x.classList.toggle("on", (x.dataset.th === "dark") === isDark())); }
   paintThemeBtn();
