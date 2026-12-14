@@ -3689,7 +3689,10 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
-    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => { store.set(scanKey(m.sk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
+    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => {
+      const n = scanGet(m.sk).syms.length, what = m.o.seenKey === "groups" ? "the seen list shared by all industry, theme and sector pages" : "this scan's seen list";
+      if (!n || !confirm(`Reset ${what}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
+      store.set(scanKey(m.sk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
     if ($("lDisp")) $("lDisp").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b || (b.dataset.h === "1") === S.hideSeen) return; S.hideSeen = b.dataset.h === "1"; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); rerender(); });
     if ($("lTf")) $("lTf").addEventListener("click", (e) => { const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
@@ -3958,6 +3961,7 @@
     $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); lPgSet("all", 0); renderAll(d); });
     $("newScan").addEventListener("click", () => {
       const n = scanGet("all").syms.length;
+      if (!n || !confirm(`Reset the All stocks seen list?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
       store.set(scanKey("all"), JSON.stringify({ start: "", syms: [] })); renderAll(d);
     });
     wireStockTable(() => renderAll(d));
