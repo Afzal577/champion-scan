@@ -72,6 +72,13 @@
   @media (max-width: 699px) { header.top #tfSeg { display: none; } }
   .meta { color: var(--mute); font-size: 13px; margin-left: auto; text-align: right; }
   .meta b { color: var(--ink); font-weight: 600; }
+  .livebadge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mute); white-space: nowrap; padding: 0 2px; cursor: default; flex: none; }
+  .livebadge[hidden] { display: none; }
+  @media (min-width: 700px) and (max-width: 1650px) { .livebadge .lt { display: none; } }   /* the time is in the tooltip */
+  .livebadge b { color: var(--up); font-weight: 600; }
+  .meta .livetag b { color: var(--up); }
+  .livebadge b::before, .meta .livetag b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--up); margin-right: 5px; vertical-align: 1px; animation: livep 2s ease-in-out infinite; }
+  @keyframes livep { 50% { opacity: .35; } }
   .sub { color: var(--mute); margin: 0 0 14px; font-size: 13px; max-width: 900px; }
 
   .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
@@ -1410,6 +1417,7 @@
         <button data-tf="d" title="Daily">D</button><button data-tf="w" title="Weekly">W</button><button data-tf="m" title="Monthly">M</button>
       </div>
       <div class="gs"><span class="ic">⌕</span><input id="gsearch" type="search" autocomplete="off" placeholder="Search a stock or theme"><span class="kbd">/</span><div class="gres" id="gres" hidden></div></div>
+      <span class="livebadge" id="liveBadge" hidden></span>
       <label class="asof" title="See the page as it looked at the close of a past day"><span>As of</span><input type="date" id="asOfIn"></label>
       <div class="meta" id="meta"></div>
       <button class="themebtn" id="themeBtn" type="button"></button>
@@ -1572,8 +1580,64 @@
       S.data[m] = await res.json();
     }
     secFix(S.data[m]);
+    try { applyLive(S.data[m], await fetchLive(m)); } catch (e) { /* no live prices: the nightly data stands */ }
     return S.data[m];
   }
+
+  // ---------------------------------------------------------------- live prices in market hours (his ask, 14 Dec 2026)
+  // pipeline/live.py refreshes price, Day %, Week %, RS, the SMA / ADR columns and the Big Gainers / Losers scans every
+  // 15 minutes and pushes them, encrypted, to the branch live-<market>. They are laid over the nightly data while they
+  // are for a newer day than it; Avg Vol, sectors, themes, Base Watch and history stay as the nightly update left them.
+  const LIVE_REPO = "Afzal577/champion-scan";
+  const LIVE_F = ["c", "d1", "w1", "r5", "r21", "r3", "r6", "r9", "r12", "adr", "bo", "bd", "bgw",
+    ...[10, 20, 50, 100, 150, 200].flatMap((n) => ["ma" + n, "mu" + n, "mk" + n])];
+  const LIVE_SCANS = { k: "bo", kd: "bd", kgw: "bgw" };   // history field -> today's row flag
+  async function fetchLive(m) {
+    const res = await fetch(`https://raw.githubusercontent.com/${LIVE_REPO}/live-${m}/${m}.enc.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    return await decrypt(await res.json(), S.password);
+  }
+  function applyLive(d, L) {
+    if (!d || !L || !Array.isArray(L.rows)) return false;
+    d.eodAsOf = d.eodAsOf || d.asOf;
+    if (L.asOf <= d.eodAsOf) return false;                 // the nightly update already has that day's close
+    if (d.live && d.live.at >= L.at) return false;          // nothing newer
+    const by = new Map(L.rows.map((x) => [x.s, x]));
+    const candles = new Map();
+    for (const s of d.stocks) {
+      const x = by.get(s.s);
+      if (!x) { delete s.bo; delete s.bd; delete s.bgw; continue; }   // no trade yet today: last close, not in today's scans
+      for (const k of LIVE_F) delete s[k];
+      for (const k of LIVE_F) if (x[k] != null) s[k] = x[k];
+      candles.set(s.s, [x.o, x.h, x.l, x.c, x.q]);
+    }
+    d.asOf = L.asOf;
+    d.live = { at: L.at, asOf: L.asOf, n: by.size, candles };
+    rawCache = null; cvCache.clear();                       // charts pick up the new candle
+    return true;
+  }
+  function liveCandle(m, sym, k) {   // today's unfinished candle on the stock's daily candles
+    const d = S.data[m], c = d && d.live && d.live.candles.get(sym);
+    if (!c || !k || !Array.isArray(k.t) || !k.t.length) return k;
+    const t = Math.round(Date.parse(d.live.asOf + "T00:00:00Z") / 86400000), n = k.t.length;
+    if (k.t[n - 1] > t) return k;
+    if (k.t[n - 1] === t) for (const f of ["t", "o", "h", "l", "c", "v"]) k[f].pop();
+    k.t.push(t); k.o.push(c[0]); k.h.push(c[1]); k.l.push(c[2]); k.c.push(c[3]); k.v.push(c[4]);
+    return k;
+  }
+  const liveTime = (d) => new Date(d.live.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  async function pollLive() {
+    if (document.hidden || !S.password) return;
+    let changed = false;
+    for (const m of Object.keys(S.data)) {
+      try { if (applyLive(S.data[m], await fetchLive(m)) && m === S.market) changed = true; } catch (e) { /* try again next time */ }
+    }
+    const busy = document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (changed && !S.asOf && !busy) render();
+    else if (changed) renderHeader(S.cur && !S.cur.past ? S.data[S.market] : S.cur);
+  }
+  setInterval(pollLive, 3 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollLive(); });
 
   // ---------------------------------------------------------------- "as of" history
   const HIST = {};   // market -> { key, u, months }
@@ -1798,13 +1862,21 @@
   function renderHeader(d) {
     document.querySelectorAll("#mktSeg button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
     document.querySelectorAll("#tabs > button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.view));
-    $("meta").innerHTML = d
+    $("meta").innerHTML = d && d.live && !d.past
+      ? `<span class="livetag" title="Live: prices, Day %, Week %, RS and the Big Gainers / Losers scans refresh every 15 minutes in market hours (last update ${esc(liveTime(d))}, your time). Avg Vol, groups' liquidity, themes and Base Watch are from the close of ${esc(fmtDate(d.eodAsOf))}."><b>Live</b> · ${esc(liveTime(d))} · ${d.stocks.length.toLocaleString()} stocks</span>`
+      : d
       ? `<span title="End of day ${esc(fmtDate(d.asOf))} · ${d.stocks.length.toLocaleString()} rated stocks"><b>${esc(new Date(d.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }))}</b> · ${d.stocks.length.toLocaleString()} stocks</span>`
       : "";
     $("mLabel").textContent = mkName(S.market);
     document.querySelectorAll("#mktSeg2 button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.market));
     document.querySelectorAll(".tfseg button").forEach((b) => b.classList.toggle("on", b.dataset.tf === S.tf));
-    $("metaM").textContent = d ? `End of day ${fmtDate(d.asOf)}` : "";
+    const lb = $("liveBadge"), isLive = !!(d && d.live && !d.past);
+    lb.hidden = !isLive;
+    if (isLive) {
+      lb.innerHTML = `<b>Live</b><span class="lt">${esc(liveTime(d))}</span>`;
+      lb.title = `Live prices, updated ${liveTime(d)} (your time). Price, Day %, Week %, RS, groups' RS and the Big Gainers / Losers scans refresh every 15 minutes in market hours. Avg Vol, themes and Base Watch are from the close of ${fmtDate(d.eodAsOf)}.`;
+    }
+    $("metaM").textContent = d && d.live && !d.past ? `Live, updated ${liveTime(d)} (every 15 min)` : d ? `End of day ${fmtDate(d.asOf)}` : "";
     const today = S.data[S.market], h = today && today.hist;
     for (const id of ["asOfIn", "asOfIn2"]) {
       const el = $(id);
@@ -2839,7 +2911,10 @@
   // stocks that showed up in a scan on any of the last n trading days up to `end`: Map symbol -> latest day
   async function scanHits(m, end, n, hk, weekly) {
     const h = await histBase(m);
-    const days = h.u.days, e = days.indexOf(tradingDay(days, end));
+    const L = S.data[m] && S.data[m].live, lk = LIVE_SCANS[hk];
+    let days = h.u.days;
+    if (L && lk && L.asOf > days[days.length - 1]) days = days.concat([L.asOf]);   // today, live
+    const e = days.indexOf(tradingDay(days, end));
     if (e < 0) return null;
     let pick = days.slice(Math.max(0, e - n + 1), e + 1);
     if (weekly) {   // Big Gainers · Weekly: the last N weeks, each as of its last trading day (the current week as of the page date)
@@ -2849,6 +2924,7 @@
     }
     const hits = new Map();
     for (const day of pick) {
+      if (L && lk && day === L.asOf) { for (const s of S.data[m].stocks) if (s[lk]) hits.set(s.s, day); continue; }
       const month = day.slice(0, 7);
       if (!h.months[month]) h.months[month] = histFile(h, m, month + ".json").catch((err) => { delete h.months[month]; throw err; });
       const x = (await h.months[month])[day];
@@ -4184,7 +4260,7 @@
     const res = await fetch(`data/charts/${m}/${encodeURIComponent(chartFile(sym))}?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-store" });
     if (!res.ok) throw new Error("nochart");
     const j = await res.json();
-    const fix = (k2) => { if (k2 && k2.sec) k2.sec = secShort(k2.sec); return k2; };
+    const fix = (k2) => { if (k2 && k2.sec) k2.sec = secShort(k2.sec); return liveCandle(m, sym, k2); };
     if (k.plain) return fix(j);
     const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(j.iv) }, k.key, b64(j.data));
     const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"));

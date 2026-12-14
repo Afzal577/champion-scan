@@ -1651,6 +1651,28 @@ def write_charts(market, rows, prices, password, encrypted=True, longd=None, des
     log(f"Wrote {len(rows)} chart files to {final_dir}; {CLIPPED[0]} one-bar spikes in highs / lows cut back")
 
 
+LIVE_BARS = 600   # enough daily candles for RS 12M, SMA 200 rising for 250 candles and the 100-week Big Gainers Weekly
+
+
+def save_live_base(market, stocks, prices, rows, latest, cfg):
+    """The rated stocks' last LIVE_BARS daily candles (split-fixed) and their names, kept in the private cache for
+    pipeline/live.py, which adds today's unfinished candle from Twelve Data quotes every 15 minutes."""
+    import pickle
+    base = {"asOf": latest, "made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "stocks": {}, "prices": {}}
+    for r in rows:
+        sym = r["s"]
+        p, st = prices.get(sym), stocks.get(sym)
+        if not p or not st:
+            continue
+        base["stocks"][sym] = {"name": st["name"], "mic": st["mic"], "x": st.get("x") or cfg["mics"].get(st["mic"], "")}
+        base["prices"][sym] = {k: (list(v[-LIVE_BARS:]) if k == "dates" else np.asarray(v[-LIVE_BARS:], np.float32))
+                               for k, v in p.items() if k in ("dates", "open", "high", "low", "close", "volume")}
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(os.path.join(STATE_DIR, f"live_base_{market}.pkl"), "wb") as f:
+        pickle.dump(base, f, protocol=pickle.HIGHEST_PROTOCOL)
+    log(f"Live base: {len(base['stocks'])} stocks as of {latest}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--market", choices=list(MARKETS), required=True)
@@ -2030,6 +2052,11 @@ def main():
         out_path = os.path.join(STATE_DIR, f"{args.market}.enc.json")
         with open(out_path, "w") as f:
             json.dump(encrypt(body, password), f)
+
+    try:   # starting point for the live refresh in market hours (pipeline/live.py; his ask, 14 Dec 2026)
+        save_live_base(args.market, stocks, prices, rows, latest, cfg)
+    except Exception as e:  # never stop the update for this
+        log(f"Live base skipped: {type(e).__name__}: {e}")
 
     info = {r["s"]: {k: r.get(k) for k in ("s", "n", "x", "sec", "ind", "th")} for r in rows + extra}
     if days:
