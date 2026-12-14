@@ -40,6 +40,7 @@ EARLY = 40          # a run started up to this many minutes before the open wait
 EVERY = 15          # minutes between refreshes (on the quarter hour)
 MAX_RUN = 335       # minutes; GitHub stops a job at 6 hours, so stop cleanly and let the next start take over
 BATCH = 100         # symbols per quote request
+MODE = ["quote"]    # "quote" (/quote) or "series" (/time_series, last 2 daily candles) if quotes lag a day
 FIELDS = ["c", "d1", "w1", "r5", "r21", "r3", "r6", "r9", "r12", "adr"] + \
     [f"{p}{n}" for n in build.SMA_SCAN for p in ("ma", "mu", "mk")] + ["bo", "bd", "bgw"]
 
@@ -81,13 +82,21 @@ def get_quotes(base, syms=None):
     for mic, syms in by_mic.items():
         for i in range(0, len(syms), BATCH):
             chunk = syms[i:i + BATCH]
-            data = build.td_get("/quote", {"symbol": ",".join(chunk), "mic_code": mic}, credits=len(chunk))
+            if MODE[0] == "series":
+                data = build.td_get("/time_series", {"symbol": ",".join(chunk), "mic_code": mic, "interval": "1day",
+                                                     "outputsize": 2}, credits=len(chunk))
+            else:
+                data = build.td_get("/quote", {"symbol": ",".join(chunk), "mic_code": mic}, credits=len(chunk))
             if not isinstance(data, dict) or data.get("_forbidden"):
                 continue
-            if len(chunk) == 1 and "close" in data:
+            if len(chunk) == 1 and ("close" in data or "values" in data):
                 data = {chunk[0]: data}
             for sym in chunk:
                 q = data.get(sym)
+                if MODE[0] == "series" and isinstance(q, dict) and q.get("values"):
+                    v = q["values"][0]   # newest first
+                    q = {"datetime": v.get("datetime"), "open": v.get("open"), "high": v.get("high"), "low": v.get("low"),
+                         "close": v.get("close"), "volume": v.get("volume")}
                 if isinstance(q, dict) and q.get("status") != "error" and q.get("close") not in (None, ""):
                     out[sym] = q
                 elif q is None:
@@ -234,7 +243,20 @@ def main():
         # a few of the busiest stocks first, so a holiday costs 50 credits a try, not a full refresh
         busy = sorted(base["prices"], key=lambda k: -float(np.mean(base["prices"][k]["close"][-20:] * base["prices"][k]["volume"][-20:])))[:50]
         probe = get_quotes(base, busy)
-        if any(str(q.get("datetime", ""))[:10] == day.isoformat() for q in probe.values()):
+        today_ok = lambda pr: any(str(q.get("datetime", ""))[:10] == day.isoformat() for q in pr.values())
+        if not today_ok(probe):
+            seen = {}
+            for q in probe.values():
+                k = f"{str(q.get('datetime', ''))[:16]} open={q.get('is_market_open')}"
+                seen[k] = seen.get(k, 0) + 1
+            log(f"  {MODE[0]} dates in the answers: {seen}")
+            if MODE[0] == "quote":   # quotes a day behind: try the daily candles instead
+                MODE[0] = "series"
+                probe = get_quotes(base, busy)
+                log(f"  series probe: {sum(1 for q in probe.values() if str(q.get('datetime', ''))[:10] == day.isoformat())} of {len(probe)} dated today")
+                if not today_ok(probe):
+                    MODE[0] = "quote"
+        if today_ok(probe):
             payload, n_quotes, n_today = refresh(market, base, day)
         else:
             payload, n_quotes, n_today = None, len(probe), 0
