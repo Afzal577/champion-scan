@@ -1909,7 +1909,7 @@
     const minN = S.view === "sectors" ? 1 : S.minN;
     // Seen status (his ask, 14 Dec 2026): how many of the group's stocks (as its page lists them, Avg Vol filter included)
     // are on the shared group seen list; fully seen rows are dimmed with a tick, and can be hidden
-    anyInit(S.market); const GSEEN = seenSet("any");   // Seen counts: the shared list (his ask, 14 Dec 2026)
+    const GSEEN = seenSet("groups");
     if (!valSteps(d).includes(S.gVal)) S.gVal = 0;
     for (const g of groups) {
       const vis = g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal);
@@ -3078,7 +3078,7 @@
       $("scNew").addEventListener("click", () => { S.scEditOn = true; S.scan = "new"; renderScans(d); });
     };
     if (custom) {
-      const def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom, SEEN = hideSet("scan:" + def.id);
+      const def = custom.id === "tmp" && S.scan === "new" ? { id: "tmp", name: "New scan", g: [] } : custom, SEEN = seenSet("scan:" + def.id);
       const rows = d.stocks.filter((s) => scMatch(d, s, def) && (!S.hideSeen || !SEEN.has(s.s)));
       const saved = scSaved().some((x) => x.id === def.id);
       const words = S.scan === "new" ? "" : scWords(def), wtxt = words.replace(/<[^>]+>/g, "");
@@ -3115,7 +3115,7 @@
         for (const s of d.stocks) s.sd = base.has(s.s) ? base.get(s.s) : null;
       }
     } else live = !(d && d.past) || d[sc.hist];
-    const SEEN = hideSet("scan:" + sc.id);
+    const SEEN = seenSet("scan:" + sc.id);
     const pass = (s) => (multi ? base && base.has(s.s) : s[sc.key]) && (s.v ?? 0) >= S.scVal && (!S.hideSeen || !SEEN.has(s.s));
     const rows = live ? d.stocks.filter(pass) : [];
     const extra = multi ? [{ label: "Last seen", key: "sd", str: true, fmt: (s) => s.sd ? esc(shortDay(s.sd)) : "" }] : [];
@@ -3436,7 +3436,7 @@
   const pctCell = (v) => v == null ? `<td class="lp na">·</td>` : `<td class="lp ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
   function lTable(m) {
     const { d, o } = m, cols = lCols(), extra = o.extra || [];
-    const SEEN = S.hideSeen && S.seenAny ? hideSet(m.sk) : seenSet(m.sk);
+    const SEEN = seenSet(m.sk);
     const hd = (k, label, cls = "", filt = false) => {
       const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
       return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
@@ -3467,7 +3467,7 @@
     return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
   const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} Cr</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
-    const { d } = m, SEEN = S.hideSeen && S.seenAny ? hideSet(m.sk) : seenSet(m.sk);
+    const { d } = m, SEEN = seenSet(m.sk);
     // H3 (his pick, 10 Dec 2026): no header; a see-through label in the chart's top-left corner, the same width on
     // every card: symbol (name) · theme, then Avg vol, ADR and the RS windows (their own line past three); ☆ top-right.
     // What it shows follows Chart ✎; the name shortens first, the theme stays whole.
@@ -3529,7 +3529,7 @@
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
     // Timeframe sits here, on chart pages (and the Big movers scans, which use it)
     const tf = S.cv || m.o.tf ? `<span class="cvopt"><span class="lbl">Timeframe</span><div class="seg cvseg" id="lTf" title="Daily, weekly or monthly candles (keys 1, 2, 3)">${[["d", "D"], ["w", "W"], ["m", "M"]].map(([k, l]) => `<button type="button" data-tf="${k}" class="${S.tf === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "";
-    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span>${dispSeg("lDisp")}<button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: clear this list's seen stocks, or the shared list everywhere (asks first)">Reset</button></span>` : "";
+    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen ${m.o.seenKey === "groups" ? "on any industry, theme or sector page (one shared list)" : "in this scan"} (${seenSet(m.sk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen ${m.o.seenKey === "groups" ? "on industry, theme and sector pages" : "in this scan"} (${seenSet(m.sk).size})">Reset</button></span>` : "";
     return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
       ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
@@ -3546,7 +3546,7 @@
     LV = lModel(d, rows, o);
     document.body.classList.add("cvwide");
     document.body.classList.toggle("dense", S.dens === "c");
-    const mk = LV.page.length && S.hideSeen && (o.disp || LV.pk === "all") ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen${LV.pg < LV.pages - 1 ? " and go to the next page" : ""}">✓ Mark page as seen${LV.pg < LV.pages - 1 ? " ›" : ""}</button><button type="button" class="ghost undo" id="lUndo" ${S.lastMark && (S.lastMark.syms.length || (S.lastMark.any || []).length) ? "" : "hidden"}>Undo</button></div>` : "";
+    const mk = LV.page.length && S.hideSeen && (o.disp || LV.pk === "all") ? `<div class="lmark"><button type="button" class="ghost" id="lMark" title="Mark every stock on this page as seen${LV.pg < LV.pages - 1 ? " and go to the next page" : ""}">✓ Mark page as seen${LV.pg < LV.pages - 1 ? " ›" : ""}</button><button type="button" class="ghost undo" id="lUndo" ${S.lastMark && S.lastMark.syms.length ? "" : "hidden"}>Undo</button></div>` : "";
     return `<div class="lwrap">${lBar(LV)}${S.cv ? lCharts(LV) : lTable(LV)}<div class="lfoot"><b class="lmatch">${LV.all.length.toLocaleString()} match${LV.all.length === 1 ? "" : "es"}</b>${mk}${LV.pages > 1 ? lPager(LV, "bot") : "<span></span>"}</div></div>`;
   }
   function lCsv(m) {
@@ -3687,22 +3687,16 @@
     const m = LV; if (!m || !m.page.length) return;
     if (!S.hideSeen) return;   // only in Not viewed (his rule, 11 Dec 2026)
     const x = scanGet(m.sk), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
-    const today = new Date().toISOString().slice(0, 10);
-    if (!x.start) x.start = today;
+    if (!x.start) x.start = new Date().toISOString().slice(0, 10);
     x.syms.push(...add); store.set(scanKey(m.sk), JSON.stringify(x));
-    anyInit(S.market);   // and on the shared list
-    const y = scanGet("any"), hadY = new Set(y.syms), addY = m.page.map((s) => s.s).filter((s) => !hadY.has(s));
-    if (!y.start) y.start = today;
-    y.syms.push(...addY); store.set(scanKey("any"), JSON.stringify(y));
-    S.lastMark = { pk: m.sk, syms: add, any: addY };
+    S.lastMark = { pk: m.sk, syms: add };
     if (next && !S.hideSeen && m.pg < m.pages - 1) lPgSet(m.pk, m.pg + 1);   // hidden ones drop out, so the next batch slides in on its own
     m.rerender(); lTop();
-    const u = document.querySelector("#view .lmark .undo"); if (u) u.hidden = !add.length && !addY.length;
+    const u = document.querySelector("#view .lmark .undo"); if (u) u.hidden = !add.length;
   }
   function markUndo() {
     if (!S.lastMark) return;
     const x = scanGet(S.lastMark.pk), drop = new Set(S.lastMark.syms); x.syms = x.syms.filter((s) => !drop.has(s)); store.set(scanKey(S.lastMark.pk), JSON.stringify(x));
-    if (S.lastMark.any && S.lastMark.any.length) { const y = scanGet("any"), dy = new Set(S.lastMark.any); y.syms = y.syms.filter((s) => !dy.has(s)); store.set(scanKey("any"), JSON.stringify(y)); }
     S.lastMark = null; if (LV && LV.rerender) LV.rerender();
   }
   function wireStockTable(rerender) {
@@ -3712,8 +3706,11 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
-    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", (e) => { e.stopPropagation(); seenResetPop($("lSeenClr"), m.sk, m.o.seenKey === "groups" ? "industry, theme and sector pages" : m.sk === "all" ? "All stocks" : "this scan", () => { lPgSet(m.pk, 0); rerender(); }); });
-    dispWire("lDisp", () => { lPgSet(m.pk, 0); rerender(); });
+    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => {
+      const n = scanGet(m.sk).syms.length, what = m.o.seenKey === "groups" ? "the seen list shared by all industry, theme and sector pages" : "this scan's seen list";
+      if (!n || !confirm(`Reset ${what}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
+      store.set(scanKey(m.sk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
+    if ($("lDisp")) $("lDisp").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b || (b.dataset.h === "1") === S.hideSeen) return; S.hideSeen = b.dataset.h === "1"; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); rerender(); });
     if ($("lTf")) $("lTf").addEventListener("click", (e) => { const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
       const p = { ...LV.pick }; if (id === "lSec") { p.sec = e.target.value; p.ind = ""; } else p.ind = e.target.value;
@@ -3908,42 +3905,6 @@
   function scanGet(ctx) { try { const x = JSON.parse(store.get(scanKey(ctx)) || "null"); if (x && Array.isArray(x.syms)) return x; } catch (e) {} return { start: "", syms: [] }; }
   const seenSet = (ctx) => new Set(scanGet(ctx).syms);
   S.hideSeen = store.get("mp.hideSeen") === "1";
-  // One weekend list (his ask, 14 Dec 2026): every Mark as seen also goes on a shared list per market ("any") that covers
-  // scans, All stocks and group pages. Display "Not viewed anywhere" hides by it; "Not viewed here" by the list's own.
-  // The shared list starts as the union of his existing lists (they are only read, never changed).
-  S.seenAny = store.get("mp.seenAny") === "1";
-  function anyInit(m) {
-    const key = `mp.seen.${m}.any`;
-    if (store.get(key) != null) return;
-    const all = new Set(); let start = "";
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
-      if (!k || !k.startsWith(`mp.seen.${m}.`) || k === key) continue;
-      const x = JSON.parse(localStorage.getItem(k) || "null"); if (x && Array.isArray(x.syms)) { x.syms.forEach((y) => all.add(y)); if (x.start && (!start || x.start < start)) start = x.start; } } } catch (e) {}
-    store.set(key, JSON.stringify({ start, syms: [...all] }));
-  }
-  const hideSet = (ctx) => { if (S.seenAny) { anyInit(S.market); return seenSet("any"); } return seenSet(ctx); };
-  const dispSeg = (id) => `<div class="seg cvseg" id="${id}" title="Not viewed here hides the stocks marked as seen on this list; Not viewed anywhere hides every stock you marked on any scan, list, industry, theme or sector page (${(anyInit(S.market), seenSet("any").size)} so far). Mark as seen works only in a Not viewed mode"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen && !S.seenAny ? "on" : ""}">Not viewed here</button><button type="button" data-h="2" class="${S.hideSeen && S.seenAny ? "on" : ""}">Not viewed anywhere</button></div>`;
-  function dispWire(id, after) {
-    if (!$(id)) return;
-    $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b) return; const h = Number(b.dataset.h);
-      S.hideSeen = h > 0; if (h) S.seenAny = h === 2; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); store.set("mp.seenAny", S.seenAny ? "1" : "0"); after(); });
-  }
-  // Reset (warned, his ask 14 Dec 2026): clear this list's own seen list, or the shared list everywhere
-  function seenResetPop(anchor, ctx, label, after) {
-    anyInit(S.market);
-    const n1 = scanGet(ctx).syms.length, n2 = scanGet("any").syms.length;
-    const p = lPop(anchor, `<div class="lph">Reset Mark as seen</div>
-      <div class="lpb" style="flex-direction:column;align-items:stretch;gap:6px">
-      <button type="button" class="ghost" data-r="1" ${n1 ? "" : "disabled"}>Clear this list: ${esc(label)} (${n1})</button>
-      <button type="button" class="ghost" data-r="2" ${n2 ? "" : "disabled"}>Clear everywhere: the shared list (${n2})</button>
-      <button type="button" class="ghost" data-r="0">Cancel</button></div>`);
-    p.addEventListener("click", (e) => { const b = e.target.closest("button[data-r]"); if (!b) return; const r = b.dataset.r; p.remove(); if (r === "0") return;
-      const n = r === "1" ? n1 : n2;
-      const msg = r === "1" ? `Reset ${label}?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen on this list will show again here. The shared "anywhere" list is kept. This can't be undone.`
-        : `Reset the shared "anywhere" seen list?\n\n${n} stock${n === 1 ? "" : "s"} will show again in Not viewed anywhere, on every scan, list and group page. Each list's own seen list is kept. This can't be undone.`;
-      if (!confirm(msg)) return;
-      store.set(scanKey(r === "1" ? ctx : "any"), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; after(); });
-  }
   function renderStocks(d) {
     const { groups } = groupsFor(d, S.view);
     const g = groups.find((x) => x.key === S.group);
@@ -3952,7 +3913,7 @@
     if (!valSteps(d).includes(S.gVal)) S.gVal = 0;
     // Mark as seen on group pages (his ask, 14 Dec 2026): one seen list shared by every industry, theme and sector page,
     // so a stock checked under its industry is hidden when it turns up again under a theme (Display = Not viewed)
-    const GSEEN = hideSet("groups");
+    const GSEEN = seenSet("groups");
     const rows = g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal && (!S.hideSeen || !GSEEN.has(s.s)));
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
@@ -3980,8 +3941,8 @@
   function valSteps(d) { return d.currency === "INR" ? [0, 10, 25, 50, 100, 250] : [0, 10, 50, 100, 250, 500]; }
   function renderAll(d) {
     const q = S.q.trim().toUpperCase();
-    const SEEN = seenSet("all"), HIDE = hideSet("all");
-    let rows = d.stocks.filter((s) => (!S.hideSeen || !HIDE.has(s.s)) && (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
+    const SEEN = seenSet("all");
+    let rows = d.stocks.filter((s) => (!S.hideSeen || !SEEN.has(s.s)) && (s[S.fWin] ?? 0) >= S.fRs && (s.v ?? 0) >= S.fVal && sgOk(d, s) &&
       (!q || s.s.toUpperCase().includes(q) || (s.n || "").toUpperCase().includes(q) ||
         stockThemes(d, s).some((x) => x.t.name.toUpperCase().includes(q)) || (s.ind || "").toUpperCase().includes(q)));
     const total = rows.length;
@@ -3997,8 +3958,8 @@
         <select id="fRs">${[0, 70, 80, 90].map((n) => `<option value="${n}" ${n === S.fRs ? "selected" : ""}>${n ? n : "Any"}</option>`).join("")}</select>
         <span class="lbl">Avg Vol ≥</span>
         <select id="fVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.fVal ? "selected" : ""}>${n ? `${n} (${vu})` : "Any"}</option>`).join("")}</select>
-        <span class="lbl">Display</span>${dispSeg("hideSeen")}
-        <button type="button" class="ghost scanbtn" id="newScan" title="Reset: clear this list's seen stocks, or the shared list everywhere (asks first)">Reset</button>
+        <button type="button" class="ghost scanbtn ${S.hideSeen ? "on" : ""}" id="hideSeen" title="Hide the stocks you marked as seen on this list. ${SEEN.size ? `${SEEN.size} marked since ${esc(fmtDate(scanGet("all").start))}` : "None marked yet"}. Mark as seen works only while this is on.">${S.hideSeen ? "✓ " : ""}Hide seen (${SEEN.size})</button>
+        <button type="button" class="ghost scanbtn" id="newScan" title="Reset: forget every stock marked as seen on this list">Reset</button>
         <span class="grow"></span>
         <span class="note">${total.toLocaleString()} stocks</span>
         ${total ? listIcons(total) : ""}
@@ -4014,8 +3975,12 @@
     $("fRs").addEventListener("change", (e) => { S.fRs = Number(e.target.value); store.set("mp.fRs", S.fRs); lPgSet("all", 0); renderAll(d); });
     $("fVal").addEventListener("change", (e) => { S.fVal = Number(e.target.value); store.set("mp.fVal", S.fVal); lPgSet("all", 0); renderAll(d); });
     wireSg(() => renderAll(d));
-    dispWire("hideSeen", () => { lPgSet("all", 0); renderAll(d); });
-    $("newScan").addEventListener("click", (e) => { e.stopPropagation(); seenResetPop($("newScan"), "all", "All stocks", () => { lPgSet("all", 0); renderAll(d); }); });
+    $("hideSeen").addEventListener("click", () => { S.hideSeen = !S.hideSeen; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); lPgSet("all", 0); renderAll(d); });
+    $("newScan").addEventListener("click", () => {
+      const n = scanGet("all").syms.length;
+      if (!n || !confirm(`Reset the All stocks seen list?\n\n${n} stock${n === 1 ? "" : "s"} marked as seen will show again. This can't be undone.`)) return;   // his ask, 14 Dec 2026: warn first
+      store.set(scanKey("all"), JSON.stringify({ start: "", syms: [] })); renderAll(d);
+    });
     wireStockTable(() => renderAll(d));
   }
 
