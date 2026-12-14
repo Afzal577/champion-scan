@@ -5191,7 +5191,9 @@
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
     const open = $("modal").classList.contains("open");
-    if (e.key === "Escape") { if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else hideResults(); return; }
+    if (e.key === "Escape") { if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else if (!$("gres").hidden) hideResults();
+      else if (S.group && ["sectors", "industries", "themes"].includes(S.view) && !e.target.closest("input, textarea, select") && $("back")) $("back").click();   // ESC: back from a group page to its list (his ask, 14 Dec 2026)
+      return; }
     const typing = e.target.closest("input, textarea, select");
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
