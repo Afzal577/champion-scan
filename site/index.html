@@ -3401,7 +3401,7 @@
     let pg = Math.min(pages - 1, Math.max(0, S.lpg[pk] || 0));
     if (o.focus) { const i = all.findIndex((s) => s.s === o.focus); if (i >= 0) pg = Math.floor(i / S.psz); }
     const page = all.slice(pg * S.psz, (pg + 1) * S.psz);
-    return { key, pk, sort, filters, all, page, pg, pages, grouped, rows, o, d, pick, secs, inds };
+    return { key, pk, sk: o.seenKey || pk, sort, filters, all, page, pg, pages, grouped, rows, o, d, pick, secs, inds };
   }
   const lPager = (m, where) => {
     if (!m.all.length) return "";
@@ -3419,7 +3419,7 @@
   const pctCell = (v) => v == null ? `<td class="lp na">·</td>` : `<td class="lp ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
   function lTable(m) {
     const { d, o } = m, cols = lCols(), extra = o.extra || [];
-    const SEEN = seenSet(m.pk);
+    const SEEN = seenSet(m.sk);
     const hd = (k, label, cls = "", filt = false) => {
       const on = m.sort.k === k, fl = m.filters.some((f) => f.k === k);
       return `<th data-k="${k}" class="${cls}${on ? " sorted" : ""}">${label}<span class="arr">${on ? (m.sort.d < 0 ? "↓" : "↑") : ""}</span>${filt ? `<button type="button" class="lfil${fl ? " on" : ""}" data-f="${k}" title="Filter on this column" aria-label="Filter">⏷</button>` : ""}</th>`;
@@ -3450,7 +3450,7 @@
     return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
   const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} Cr</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
-    const { d } = m, SEEN = seenSet(m.pk);
+    const { d } = m, SEEN = seenSet(m.sk);
     // H3 (his pick, 10 Dec 2026): no header; a see-through label in the chart's top-left corner, the same width on
     // every card: symbol (name) · theme, then Avg vol, ADR and the RS windows (their own line past three); ☆ top-right.
     // What it shows follows Chart ✎; the name shortens first, the theme stays whole.
@@ -3512,7 +3512,7 @@
     // two rows (his ask, 7 Dec 2026): the view options on the right, the sector / industry picks and the pages under them;
     // Timeframe sits here, on chart pages (and the Big movers scans, which use it)
     const tf = S.cv || m.o.tf ? `<span class="cvopt"><span class="lbl">Timeframe</span><div class="seg cvseg" id="lTf" title="Daily, weekly or monthly candles (keys 1, 2, 3)">${[["d", "D"], ["w", "W"], ["m", "M"]].map(([k, l]) => `<button type="button" data-tf="${k}" class="${S.tf === k ? "on" : ""}">${l}</button>`).join("")}</div></span>` : "";
-    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen in this scan (${seenSet(m.pk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen in this scan (${seenSet(m.pk).size})">Reset</button></span>` : "";
+    const disp = m.o.disp ? `<span class="cvopt"><span class="lbl">Display</span><div class="seg cvseg" id="lDisp" title="Not viewed hides the stocks you marked as seen ${m.o.seenKey === "groups" ? "on any industry, theme or sector page (one shared list)" : "in this scan"} (${seenSet(m.sk).size} seen). Mark as seen works only in Not viewed"><button type="button" data-h="0" class="${S.hideSeen ? "" : "on"}">All</button><button type="button" data-h="1" class="${S.hideSeen ? "on" : ""}">Not viewed</button></div><button type="button" class="ghost lseenrst" id="lSeenClr" title="Reset: forget every stock marked as seen ${m.o.seenKey === "groups" ? "on industry, theme and sector pages" : "in this scan"} (${seenSet(m.sk).size})">Reset</button></span>` : "";
     return `<div class="lbar"><div class="lbr1"><span class="cvopt"><span class="lbl lvl">View</span><div class="seg cvseg" id="cvSeg" title="Show this list as rows or as charts"><button type="button" data-cv="0" class="${S.cv ? "" : "on"}">Overview</button><button type="button" data-cv="1" class="${S.cv ? "on" : ""}">Charts</button></div></span>
       ${tf}
       ${S.cv ? z : `<button type="button" class="ghost" id="lColsBtn" title="Choose the columns (${esc(LMODE_NAME[lMode()])})">Columns ✎</button>`}
@@ -3669,10 +3669,10 @@
   function markPage(next) {
     const m = LV; if (!m || !m.page.length) return;
     if (!S.hideSeen) return;   // only in Not viewed (his rule, 11 Dec 2026)
-    const x = scanGet(m.pk), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
+    const x = scanGet(m.sk), had = new Set(x.syms), add = m.page.map((s) => s.s).filter((s) => !had.has(s));
     if (!x.start) x.start = new Date().toISOString().slice(0, 10);
-    x.syms.push(...add); store.set(scanKey(m.pk), JSON.stringify(x));
-    S.lastMark = { pk: m.pk, syms: add };
+    x.syms.push(...add); store.set(scanKey(m.sk), JSON.stringify(x));
+    S.lastMark = { pk: m.sk, syms: add };
     if (next && !S.hideSeen && m.pg < m.pages - 1) lPgSet(m.pk, m.pg + 1);   // hidden ones drop out, so the next batch slides in on its own
     m.rerender(); lTop();
     const u = document.querySelector("#view .lmark .undo"); if (u) u.hidden = !add.length;
@@ -3689,7 +3689,7 @@
     const go2 = (n) => { lPgSet(m.pk, Math.max(0, Math.min(m.pages - 1, n))); rerender(); lTop(); };
     wrap.querySelectorAll(".lpager").forEach((el) => el.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b && !b.disabled) go2(Number(b.dataset.pg)); }));
     if ($("lMark")) $("lMark").addEventListener("click", () => markPage(true));
-    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => { store.set(scanKey(m.pk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
+    if ($("lSeenClr")) $("lSeenClr").addEventListener("click", () => { store.set(scanKey(m.sk), JSON.stringify({ start: "", syms: [] })); S.lastMark = null; lPgSet(m.pk, 0); rerender(); });
     if ($("lDisp")) $("lDisp").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (!b || (b.dataset.h === "1") === S.hideSeen) return; S.hideSeen = b.dataset.h === "1"; store.set("mp.hideSeen", S.hideSeen ? "1" : "0"); rerender(); });
     if ($("lTf")) $("lTf").addEventListener("click", (e) => { const b = e.target.closest("button[data-tf]"); if (b) setTf(b.dataset.tf); });
     for (const id of ["lSec", "lInd"]) if ($(id)) $(id).addEventListener("change", (e) => {
@@ -3891,7 +3891,10 @@
     if (!g) { S.group = null; return renderGroups(d); }
     const isTh = S.view === "themes";
     if (!valSteps(d).includes(S.gVal)) S.gVal = 0;
-    const rows = g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal);
+    // Mark as seen on group pages (his ask, 14 Dec 2026): one seen list shared by every industry, theme and sector page,
+    // so a stock checked under its industry is hidden when it turns up again under a theme (Display = Not viewed)
+    const GSEEN = seenSet("groups");
+    const rows = g.stocks.filter((s) => sgOk(d, s) && (s.v ?? 0) >= S.gVal && (!S.hideSeen || !GSEEN.has(s.s)));
     const backLabel = { industries: "Industries", sectors: "Sectors", themes: "Themes" }[S.view];
     $("view").innerHTML = `
       <div class="crumb">
@@ -3906,7 +3909,7 @@
         <select id="gVal">${valSteps(d).map((n) => `<option value="${n}" ${n === S.gVal ? "selected" : ""}>${n ? `${n} (${esc(d.valueUnit)})` : "Any"}</option>`).join("")}</select>
         <span class="note">${rows.length} of ${g.stocks.length} stocks</span><span class="grow"></span>${rows.length ? listIcons(rows.length) : ""}</div>
 
-      ${stockTable(d, rows, { key: S.view, pageKey: S.view + ":" + S.group, markCore: isTh ? g.core : null, skipTheme: isTh ? g.key : null })}`;
+      ${stockTable(d, rows, { key: S.view, pageKey: S.view + ":" + S.group, seenKey: "groups", disp: true, markCore: isTh ? g.core : null, skipTheme: isTh ? g.key : null })}`;
     $("gVal").addEventListener("change", (e) => { S.gVal = Number(e.target.value); store.set("mp.gVal", S.gVal); lPgSet(S.view + ":" + S.group, 0); renderStocks(d); });
     wireSg(() => renderStocks(d));
     $("back").addEventListener("click", () => history.length > 1 && history.state ? history.back() : go({ group: null }));
