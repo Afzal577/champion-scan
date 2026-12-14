@@ -205,7 +205,7 @@ def next_slot(now, close):
     return min(nxt, last) if now < last else None
 
 
-def probe(market):
+def probe_endpoints(market):
     """Which Twelve Data endpoints carry today's prices for this market (dates and times only in the log)."""
     base = load_base(market)
     busy = sorted(base["prices"], key=lambda k: -float(np.mean(base["prices"][k]["close"][-20:] * base["prices"][k]["volume"][-20:])))[:3]
@@ -235,7 +235,7 @@ def main():
     ap.add_argument("--probe", action="store_true", help="log which endpoints have today's prices (testing)")
     args = ap.parse_args()
     if args.probe:
-        return probe("in" if args.market == "auto" else args.market)
+        return probe_endpoints("in" if args.market == "auto" else args.market)
     password = os.environ.get("SITE_PASSWORD", "")
     if not build.API_KEY or not password:
         raise SystemExit("TWELVEDATA_API_KEY and SITE_PASSWORD are needed")
