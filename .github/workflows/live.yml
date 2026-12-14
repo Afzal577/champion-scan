@@ -7,8 +7,10 @@ name: Live prices
 # session: a back-up that finds a live job already running waits in line and then exits at once.
 on:
   schedule:
-    - cron: "10 3 * * 1-5"      # India: NSE opens 09:15 IST = 03:45 UTC
-    - cron: "5 4-9 * * 1-5"     # India back-ups
+    # India is off for now: on his plan Twelve Data has NSE prices only up to the last close, even 1-minute bars
+    # (probe, 14 Dec 2026, 11:47 IST: newest bar was Friday 15:29). Put these two lines back once a source has today's prices.
+    # - cron: "10 3 * * 1-5"      # India: NSE opens 09:15 IST = 03:45 UTC
+    # - cron: "5 4-9 * * 1-5"     # India back-ups
     - cron: "55 12,13 * * 1-5"  # US: opens 13:30 UTC in summer, 14:30 UTC in winter
     - cron: "5 14-20 * * 1-5"   # US back-ups
   workflow_dispatch:

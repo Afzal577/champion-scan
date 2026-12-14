@@ -54,8 +54,11 @@ def session(market, now):
     return day, open_, close
 
 
+AUTO = ("us",)   # markets the scheduled starts refresh; India is off until a source has today's NSE prices (14 Dec 2026)
+
+
 def pick_market(now):
-    for m in SESSIONS:
+    for m in AUTO:
         day, o, c = session(m, now)
         if day.weekday() < 5 and o - dt.timedelta(minutes=EARLY) <= now <= c + dt.timedelta(minutes=LAST_AFTER):
             return m
