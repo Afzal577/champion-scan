@@ -4776,7 +4776,7 @@
     if (S.focusPending) { S.focus = S.focusPending; S.focusPending = null; }
     else if (list || !(S.focus && S.focus.syms.has(s.s))) S.focus = null;
     if (list) { S.navList = list; S.navIdx = Math.max(0, list.indexOf(s)); S.peerNav = null; }
-    else if (!opt.keepPos && S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);   // a peer keeps his place in the list
+    else if (!opt.keepPos && s !== S.chartStock && S.navList.indexOf(s) >= 0) S.navIdx = S.navList.indexOf(s);   // a peer keeps his place in the list
     S.chartStock = s;
     if (!opt.keepPos) { S.peerLists = []; S.peerKeep = false; }   // a new stock from his list: its own closest peers
     const c = cur(d);
@@ -5299,7 +5299,9 @@
       if ("rpListPrev" in S) { S.asOf = S.rpListPrev; delete S.rpListPrev; S.showNext = false; S.shown = 200; if (!silent) render(); return; }
     }
     if (!keepReplay && !silent && lastSym && LV && LV.rerender && document.querySelector("#view .lwrap")) {
-      const i = LV.all.findIndex((x) => x.s === lastSym), pg = i >= 0 ? Math.floor(i / S.psz) : LV.pg;
+      // back on the page of the list stock he was on, not of a peer he walked to from the Peers panel (his report, 15 Dec 2026)
+      const here = S.navList[S.navIdx], anchor = here && LV.all.some((x) => x.s === here.s) ? here.s : lastSym;
+      const i = LV.all.findIndex((x) => x.s === anchor), pg = i >= 0 ? Math.floor(i / S.psz) : LV.pg;
       if (pg !== LV.pg) { lPgSet(LV.pk, pg); LV.rerender(); S.tickDirty = false; }
     }
     if (S.tickDirty && !silent) { S.tickDirty = false; if (LV && LV.rerender && document.querySelector("#view .lwrap")) LV.rerender(); else render(); }   // ticks made in the chart show in the list
