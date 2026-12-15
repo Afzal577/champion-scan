@@ -1946,6 +1946,9 @@ def main():
                         ix = {"Nifty 500": nifty500(got.get("MONIFTY500")), **{k: v for k, v in ix.items() if k != "Nifty 500"}}
                         ix = {k: v for k, v in ix.items() if v}
                 find_rows, need = study.finder_themes(args.market, fd, prices, ix or {}, {k: v["name"] for k, v in stocks.items()}, log)
+                if os.environ.get("STUDY_RUN") == "1":   # the finder's measured runs, sealed for the study author
+                    json.dump(study.seal_for(os.path.join(ROOT, "pipeline", "study_pub.pem"), find_rows),
+                              open(os.path.join(STATE_DIR, f"study_find_{args.market}.sealed.json"), "w"))
                 have = {r["s"] for r in rows + extra}
                 extra += [{"s": s, "n": stocks[s]["name"], "x": stocks[s].get("x") or cfg["mics"][stocks[s]["mic"]], "v": 0}
                           for s in sorted(need - have) if s in stocks and s in prices]
