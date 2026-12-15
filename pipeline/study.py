@@ -486,22 +486,92 @@ def sheet_themes(market, csv_text, prices, idx_prices, names, log):
     return out, need
 
 
+ST2_BARS, ST2_MIN = 60, 3   # his rule (15 Dec 2026): Stage 2 = 60+ bars in a row above a rising 30 SMA, daily or weekly
+
+
+def _stage2_runs(dates, close, n=30, bars=ST2_BARS):
+    """[(first date, last date)] of each stretch of `bars`+ bars in a row where the close is above its n-bar SMA
+    and the SMA is higher than the bar before."""
+    c = np.asarray(close, float)
+    if len(c) < n + bars:
+        return []
+    cs = np.cumsum(np.insert(c, 0, 0.0))
+    sma = np.full(len(c), np.nan)
+    sma[n - 1:] = (cs[n:] - cs[:-n]) / n
+    ok = np.zeros(len(c), bool)
+    ok[n:] = (c[n:] > sma[n:]) & (sma[n:] > sma[n - 1:-1])
+    out, i = [], 0
+    while i < len(c):
+        if ok[i]:
+            j = i
+            while j + 1 < len(c) and ok[j + 1]:
+                j += 1
+            if j - i + 1 >= bars:
+                out.append((dates[i], dates[j]))
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def _weekly(dates, close):
+    import datetime as dt
+    wd, wc = [], []
+    for d, c in zip(dates, close):
+        k = dt.date.fromisoformat(d).isocalendar()[:2]
+        if wd and wd[-1][0] == k:
+            wd[-1] = (k, d); wc[-1] = c
+        else:
+            wd.append((k, d)); wc.append(c)
+    return [d for _, d in wd], wc
+
+
+def stage2(prices, sym, start, end):
+    """'D' or 'W' if the stock was in Stage 2 on the daily or weekly chart at some point between start and end."""
+    p = prices.get(sym)
+    if not p:
+        return None
+    d = list(p["dates"])
+    for tf, (dd, cc) in (("D", (d, p["close"])), ("W", _weekly(d, p["close"]))):
+        if any(a <= end and b >= start for a, b in _stage2_runs(dd, cc)):
+            return tf
+    return None
+
+
 def finder_themes(market, items, prices, idx_prices, names, log):
-    """The finder's runs ({name, start, end, stocks, drove, year}), measured like the sheet's rows."""
+    """The finder's runs ({name, start, end, stocks, drove, year}), measured like the sheet's rows. Only stocks in
+    Stage 2 (daily or weekly) during the run count, and a run needs ST2_MIN of them (his rule, 15 Dec 2026)."""
     import csv
     import io
+    keep, dropped = [], 0
+    for it in items:
+        st = []
+        for s in it["stocks"]:
+            tf = stage2(prices, s, it["start"], it["end"])
+            if tf:
+                st.append((s, tf))
+        if len(st) < ST2_MIN:
+            dropped += 1
+            continue
+        keep.append({**it, "stocks": [s for s, _ in st], "_tf": dict(st)})
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Market", "Theme", "Start", "End", "Stocks", "What drove it", "Notes"])
     word = "US" if market == "us" else "India"
-    for it in items:
+    for it in keep:
         w.writerow([word, it["name"], it["start"], it["end"], " ".join(it["stocks"]), it.get("drove", ""), it.get("notes", "")])
     out, need = sheet_themes(market, buf.getvalue(), prices, idx_prices, names, lambda m: None)
-    year = {(it["name"], it["start"]): it.get("year") or it["start"][:4] for it in items}
+    meta = {(it["name"], it["start"]): it for it in keep}
     for r in out:
+        it = meta.get((r["name"], r["start"]), {})
         r["src"] = "fd"
-        r["year"] = year.get((r["name"], r["start"]), r["start"][:4])
-    log(f"Theme Study finder {market}: {len(out)} runs ({', '.join(f'{y} {n}' for y, n in sorted(Counter(r['year'] for r in out).items()))})")
+        r["year"] = it.get("year") or r["start"][:4]
+        tf = it.get("_tf", {})
+        for x in r["stocks"]:
+            x["st2"] = tf.get(x["s"])
+        r["stocks"] = r["stocks"][:12]   # the leaders (sorted by move)
+    log(f"Theme Study finder {market}: {len(out)} runs ({', '.join(f'{y} {n}' for y, n in sorted(Counter(r['year'] for r in out).items()))}); "
+        f"{dropped} dropped for fewer than {ST2_MIN} Stage 2 stocks")
     return out, need
 
 
