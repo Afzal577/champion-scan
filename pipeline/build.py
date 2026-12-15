@@ -1892,7 +1892,7 @@ def main():
         r["ind"] = p.get("ind") or None
 
     # Theme Study tab (his ask, 6 Dec 2026): themes from his Google Sheet, measured on our prices
-    study_rows, ix, text = None, None, None
+    study_rows, ix, text, find_rows = None, None, None, None
     try:
         import study
         url, cache = os.environ.get("STUDY_SHEET_CSV", "").strip(), os.path.join(STATE_DIR, "study_sheet.csv")
@@ -1933,6 +1933,22 @@ def main():
             have = {r["s"] for r in rows + extra}
             extra += [{"s": s, "n": stocks[s]["name"], "x": stocks[s].get("x") or cfg["mics"][stocks[s]["mic"]], "v": 0}
                       for s in sorted(need - have) if s in stocks and s in prices]
+        # Theme Study finder (his ask, 15 Dec 2026): multi-month group runs found in the data, one year at a time,
+        # kept in data/study_find.sealed.json ({market: [{name, start, end, stocks, drove, year}]}), measured like his sheet
+        fpath = os.path.join(ROOT, "data", "study_find.sealed.json")
+        if os.path.exists(fpath):
+            fd = (unseal(fpath, ensure_theme_key()) or {}).get(args.market) or []
+            if fd:
+                if ix is None:
+                    got = fetch_prices({sym: {"symbol": sym, "mic": mic} for sym, mic, _ in study.INDEX[args.market]})
+                    ix = {nm: got[sym] for sym, mic, nm in study.INDEX[args.market] if sym in got}
+                    if args.market == "in":
+                        ix = {"Nifty 500": nifty500(got.get("MONIFTY500")), **{k: v for k, v in ix.items() if k != "Nifty 500"}}
+                        ix = {k: v for k, v in ix.items() if v}
+                find_rows, need = study.finder_themes(args.market, fd, prices, ix or {}, {k: v["name"] for k, v in stocks.items()}, log)
+                have = {r["s"] for r in rows + extra}
+                extra += [{"s": s, "n": stocks[s]["name"], "x": stocks[s].get("x") or cfg["mics"][stocks[s]["mic"]], "v": 0}
+                          for s in sorted(need - have) if s in stocks and s in prices]
     except Exception as e:  # never stop the update for this
         import traceback
         log(f"Theme Study skipped: {type(e).__name__} at line {traceback.extract_tb(e.__traceback__)[-1].lineno}")
@@ -2022,6 +2038,8 @@ def main():
     }
     if study_rows is not None:
         payload["study"] = study_rows
+    if find_rows is not None:
+        payload["study_find"] = find_rows   # Theme Study finder candidates (his review: approve / not approved)
     if phases_out:
         payload["phases"] = phases_out
     if bo_out:
