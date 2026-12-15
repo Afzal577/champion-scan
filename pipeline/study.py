@@ -486,6 +486,25 @@ def sheet_themes(market, csv_text, prices, idx_prices, names, log):
     return out, need
 
 
+def finder_themes(market, items, prices, idx_prices, names, log):
+    """The finder's runs ({name, start, end, stocks, drove, year}), measured like the sheet's rows."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Market", "Theme", "Start", "End", "Stocks", "What drove it", "Notes"])
+    word = "US" if market == "us" else "India"
+    for it in items:
+        w.writerow([word, it["name"], it["start"], it["end"], " ".join(it["stocks"]), it.get("drove", ""), it.get("notes", "")])
+    out, need = sheet_themes(market, buf.getvalue(), prices, idx_prices, names, lambda m: None)
+    year = {(it["name"], it["start"]): it.get("year") or it["start"][:4] for it in items}
+    for r in out:
+        r["src"] = "fd"
+        r["year"] = year.get((r["name"], r["start"]), r["start"][:4])
+    log(f"Theme Study finder {market}: {len(out)} runs ({', '.join(f'{y} {n}' for y, n in sorted(Counter(r['year'] for r in out).items()))})")
+    return out, need
+
+
 def anchor(market, csv_text, prices, base, log, win=30):
     """For each sheet theme: the theme's own stocks as an equal-weight line divided by the benchmark; the new start is
     that line's lowest close within `win` trading days of the sheet's start, the new end its highest close after that

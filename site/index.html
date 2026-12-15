@@ -540,6 +540,7 @@
   .igts.on { background: var(--blue); border-color: var(--blue); color: #fff; }
   .stsrc { display: inline-block; vertical-align: 2px; margin-left: 6px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--sec-bg); color: var(--ind-ink); }
   .stsrc.ig { background: #FFF4DE; color: #9A6400; }
+  .stsrc.fd { background: rgba(12,143,105,.12); color: var(--up); }
   .strv { display: flex; gap: 4px; border-top: 1px solid var(--line); padding-top: 9px; margin-top: auto; } .strv .rvb { margin: 0; }
   .stcard.rv-ok { box-shadow: inset 3px 0 0 #0C8F69, var(--shadow); } .stcard.rv-no { box-shadow: inset 3px 0 0 #C9363E, var(--shadow); }
   .stmy { margin: 0; font-size: 12px; color: var(--body); background: var(--tint); border-radius: 8px; padding: 6px 9px; }
@@ -558,6 +559,7 @@
   .ststats span { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
   .stidx { font-size: 12px; color: var(--ind-ink); }
   .stdrove { margin: 0; font-size: 13px; color: var(--body); line-height: 1.45; }
+  .stdup { margin: 0; font-size: 12px; color: var(--mute); }
   .stnote { margin: 0; font-size: 12px; color: var(--mute); line-height: 1.4; }
   .stchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .stchip { font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
@@ -2446,14 +2448,21 @@
   S.stSec = ["ok", "todo", "no"].includes(store.get("mp.stSec")) ? store.get("mp.stSec") : "ok";
   S.stNote = null;
   function renderStudy(d) {
-    const live = S.data[S.market] || d, list = Array.isArray(live.study) ? live.study : [];
+    const live = S.data[S.market] || d, list = Array.isArray(live.study) ? live.study : [], fds = Array.isArray(live.study_find) ? live.study_find : [];
     if (live.ignitions) tsFill(live);
-    const ts = tsAll(), mk = S.market + "|", shKey = (t) => `${S.market}|sh|${t.name}|${t.start}`;
+    const ts = tsAll(), mk = S.market + "|", shKey = (t) => `${S.market}|sh|${t.name}|${t.start}`, fdKey = (t) => `${S.market}|fd|${t.name}|${t.start}`;
     const items = [], seen = new Set();
-    for (const t of list) { const k = shKey(t), r = ts[k] || {}; seen.add(k); items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "sh", m: r.m || 0, c: r.c || "" }); }
+    // his rule (15 Dec 2026): keep what he approved, drop what he didn't. Sheet themes and older candidates show only once
+    // approved; the finder's runs (one year at a time) are the ones to review, and stay under Not approved if he ✕s them.
+    for (const t of list) { const k = shKey(t), r = ts[k] || {}; seen.add(k); if (r.m === 1) items.push({ k, t: r.snap || t, src: "sh", m: 1, c: r.c || "" }); }
+    for (const t of fds) { const k = fdKey(t), r = ts[k] || {}; seen.add(k); items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "fd", m: r.m || 0, c: r.c || "" }); }
     const rvs = rvAll();
-    for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || (rvs[k] || {}).c || "" });
-    if (!items.length && !Array.isArray(live.study)) {
+    for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m === 1 && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || (rvs[k] || {}).c || "" });
+    // a finder run that holds a theme he already approved says so (most of its stocks, overlapping dates)
+    const okIt = items.filter((it) => it.m === 1 && it.src !== "fd");
+    const dupOf = (it) => { if (it.src !== "fd") return null; const mine = new Set(it.t.stocks.map((x) => x.s));
+      return okIt.find((o) => o.t.start <= it.t.end && o.t.end >= it.t.start && o.t.stocks.filter((x) => mine.has(x.s)).length >= Math.max(2, Math.ceil(0.5 * Math.min(mine.size, o.t.stocks.length)))) || null; };
+    if (!items.length && !Array.isArray(live.study) && !fds.length) {
       $("view").innerHTML = `<div class="card empty">The Theme Study arrives with the next nightly update.</div>`;
       return;
     }
@@ -2468,7 +2477,7 @@
     const byStock = new Map(live.stocks.map((x) => [x.s, x]));
     let html = "", year = null;
     rows.forEach((it, ri) => {
-      const t = it.t, ig = it.src === "ig", y = t.start.slice(0, 4);
+      const t = it.t, ig = it.src === "ig", fd = it.src === "fd", y = t.start.slice(0, 4), dup = dupOf(it);
       if (S.stSort === "new" && y !== year) { year = y; html += `<div class="styear">${y}</div>`; }
       const wk = Math.max(1, Math.round(len(t) / 7));
       const main = (t.idx || [])[0], others = (t.idx || []).slice(1);
@@ -2480,10 +2489,11 @@
           ${main ? `<div><b>${pctTxt(main[1])}</b><span>${esc(main[0])}</span></div>` : ""}
           ${beat != null ? `<div><b class="${beat >= 0 ? "pos" : "neg"}">${beat >= 0 ? "+" : "−"}${Math.round(Math.abs(beat) * 100).toLocaleString("en-US")} pts</b><span>ahead of the index</span></div>` : ""}`;
       html += `<article class="stcard${it.m === 1 ? " rv-ok" : it.m === -1 ? " rv-no" : ""}" data-i="${ri}">
-        <header><h3>${esc(t.name)} <span class="stsrc${ig ? " ig" : ""}">${ig ? "from Ignitions" : "from your sheet"}</span></h3><span class="stper">${ig ? "Ignition " : ""}${esc(monYr(t.start))} → ${esc(monYr(t.end))} · ${wk} week${wk === 1 ? "" : "s"}</span></header>
+        <header><h3>${esc(t.name)} <span class="stsrc${ig ? " ig" : fd ? " fd" : ""}">${ig ? "from Ignitions" : fd ? "found in the data" : "from your sheet"}</span></h3><span class="stper">${ig ? "Ignition " : ""}${esc(monYr(t.start))} → ${esc(monYr(t.end))} · ${wk} week${wk === 1 ? "" : "s"}</span></header>
         <div class="ststats">${stats}</div>
         ${others.length ? `<div class="stidx">${others.map(([n, v]) => `${esc(n)} ${pctTxt(v)}`).join(" · ")}</div>` : ""}
         ${t.drove ? `<p class="stdrove">${esc(t.drove)}</p>` : ""}
+        ${dup ? `<p class="stdup">Holds ${esc(dup.t.name)} (${esc(monYr(dup.t.start))}), which you approved</p>` : ""}
         <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}${qs && x.s.toLowerCase().startsWith(qs) ? " hit" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${ig ? (x.mv != null ? ` · best close ${pctTxt(x.mv)} after the ignition` : "") : x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
         ${t.notes ? `<p class="stnote">${esc(t.notes)}</p>` : ""}
         ${it.c && S.stNote !== it.k ? `<p class="stmy">✎ ${esc(it.c)}</p>` : ""}
@@ -2492,7 +2502,7 @@
       </article>`;
     });
     const secs = [["ok", "Approved"], ["todo", "To review"], ["no", "Not approved"]];
-    const empty = { ok: "Nothing approved yet. Approve themes here, or approve ignitions on the Theme Ignitions page.", todo: "Nothing left to review.", no: "Nothing marked not approved." };
+    const empty = { ok: "Nothing approved yet. Approve themes here, or approve ignitions on the Theme Ignitions page.", todo: "Nothing left to review. The next year's theme runs come after you've reviewed this one.", no: "Nothing marked not approved." };
     $("view").innerHTML = `
       <div class="toolbar" data-sum="${esc(`Theme Study · ${secs.find(([k]) => k === S.stSec)[1]} · ${rows.length}`)}">
         <div class="seg" id="stSec">${secs.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.stSec === k ? "on" : ""}">${l} · ${nSec[k]}</button>`).join("")}</div>
@@ -2527,7 +2537,7 @@
       if (rb) {
         if (rb.dataset.m === "n") { S.stNote = S.stNote === it.k ? null : it.k; S.stNote0 = it.c; renderStudy(d); return; }
         const prev = tsAll()[it.k], nm = it.m === Number(rb.dataset.m) ? 0 : Number(rb.dataset.m);
-        tsSet(it.k, { m: nm, ...(nm && !(prev && prev.snap) ? { snap: it.src === "ig" ? t : { ...JSON.parse(JSON.stringify(t)), src: "sh" } } : {}) });
+        tsSet(it.k, { m: nm, ...(nm && !(prev && prev.snap) ? { snap: it.src === "ig" ? t : { ...JSON.parse(JSON.stringify(t)), src: it.src } } : {}) });
         pageToast(nm === 1 ? `Approved ${t.name}` : nm === -1 ? `Not approved: ${t.name}` : `${t.name} is back to review`, () => {
           const x = xsGet(); x.ts = x.ts || {}; x.ts[it.k] = { ...(prev || {}), t: Date.now() }; xsSet(x); renderStudy(d); });
         const y = scrollY; renderStudy(d); scrollTo(0, y); return;
