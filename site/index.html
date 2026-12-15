@@ -2455,13 +2455,18 @@
     // his rule (15 Dec 2026): keep what he approved, drop what he didn't. Sheet themes and older candidates show only once
     // approved; the finder's runs (one year at a time) are the ones to review, and stay under Not approved if he ✕s them.
     for (const t of list) { const k = shKey(t), r = ts[k] || {}; seen.add(k); if (r.m === 1) items.push({ k, t: r.snap || t, src: "sh", m: 1, c: r.c || "" }); }
-    for (const t of fds) { const k = fdKey(t), r = ts[k] || {}; seen.add(k); items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "fd", m: r.m || 0, c: r.c || "" }); }
+    // a finder run that repeats a sheet theme he already marked (approved or not; most of its stocks, overlapping dates) stays out
+    const overlap = (a, b) => { const mine = new Set(a.stocks.map((x) => x.s));
+      return a.start <= b.end && b.start <= a.end && b.stocks.filter((x) => mine.has(x.s)).length >= Math.max(2, Math.ceil(0.5 * Math.min(mine.size, b.stocks.length))); };
+    const shMarked = list.filter((t) => (ts[shKey(t)] || {}).m).concat(Object.entries(ts).filter(([k, r]) => k.startsWith(mk + "sh|") && r.m && r.snap).map(([, r]) => r.snap));
+    for (const t of fds) { const k = fdKey(t), r = ts[k] || {}; seen.add(k);
+      if (!r.m && shMarked.some((o) => overlap(t, o))) continue;
+      items.push({ k, t: r.m === 1 && r.snap ? r.snap : t, src: "fd", m: r.m || 0, c: r.c || "" }); }
     const rvs = rvAll();
     for (const [k, r] of Object.entries(ts)) if (k.startsWith(mk) && !seen.has(k) && r.m === 1 && r.snap) items.push({ k, t: r.snap, src: r.snap.src || "sh", m: r.m, c: r.c || (rvs[k] || {}).c || "" });
     // a finder run that holds a theme he already approved says so (most of its stocks, overlapping dates)
     const okIt = items.filter((it) => it.m === 1 && it.src !== "fd");
-    const dupOf = (it) => { if (it.src !== "fd") return null; const mine = new Set(it.t.stocks.map((x) => x.s));
-      return okIt.find((o) => o.t.start <= it.t.end && o.t.end >= it.t.start && o.t.stocks.filter((x) => mine.has(x.s)).length >= Math.max(2, Math.ceil(0.5 * Math.min(mine.size, o.t.stocks.length)))) || null; };
+    const dupOf = (it) => it.src === "fd" ? okIt.find((o) => overlap(it.t, o.t)) || null : null;
     if (!items.length && !Array.isArray(live.study) && !fds.length) {
       $("view").innerHTML = `<div class="card empty">The Theme Study arrives with the next nightly update.</div>`;
       return;
