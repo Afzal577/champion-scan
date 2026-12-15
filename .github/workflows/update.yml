@@ -124,7 +124,8 @@ jobs:
           for f in state/study_*.sealed.json; do
             [ -f "$f" ] || continue
             echo "STUDY_SEALED_BEGIN $(basename "$f")"
-            fold -w 3000 "$f" | sed 's/^/STUDY_SEALED|/'
+            # hex, not base64: GitHub masks any run of characters that matches a secret, which can break a base64 dump
+            python3 -c "import sys;print(open(sys.argv[1],'rb').read().hex())" "$f" | fold -w 3000 | sed 's/^/STUDY_SEALED|/'
             echo "STUDY_SEALED_END"
           done
 
