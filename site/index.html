@@ -2942,9 +2942,10 @@
   // setups in the same group within a few days of each other (his ask, 16 Dec 2026): same industry, a shared theme, or one
   // is the other's supporting chart, marked within SU_GAP calendar days (about 5 trading days) of another in the group,
   // chained. Linked setups show together in the Setups tab and open as one list of charts, each on its own day.
-  const SU_GAP = 7;
+  const SU_GAP = 7, SU_BY = new WeakMap();
   function suClusters(rows) {
-    const live = S.data[S.market] || curData() || { stocks: [] }, by = new Map(live.stocks.map((x) => [x.s, x]));
+    const live = S.data[S.market] || curData() || { stocks: [] };
+    let by = SU_BY.get(live); if (!by) { by = new Map(live.stocks.map((x) => [x.s, x])); SU_BY.set(live, by); }   // built once per data load (speed)
     const tn = (ti) => ((live.themes || [])[ti] || {}).name;
     const ths = (o) => new Set(((o && o.th) || []).map(([ti]) => ti).filter((ti) => tn(ti) && !PEER_UMBRELLA.has(tn(ti))));
     const rel = (a, b) => {
