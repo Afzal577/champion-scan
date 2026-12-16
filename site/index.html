@@ -568,6 +568,31 @@
   .stchip:hover { border-color: var(--blue); }
   .stchip.off { opacity: .5; cursor: default; }
   .stchip.hit { outline: 2px solid #0C86D0; outline-offset: 1px; }
+  /* Setups (his ask, 16 Dec 2026) */
+  #mhead.s3h .s3b1.subtn.on { background: #7A3FC4; border-color: #7A3FC4; color: #fff; }
+  .subox { position: absolute; z-index: 8; left: 12px; bottom: 38px; width: min(360px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--body); }
+  .subox[hidden] { display: none; }
+  .subh { display: flex; align-items: center; gap: 8px; } .subh b { color: #7A3FC4; } .subh .grow { flex: 1; }
+  .subh .x { background: none; border: 0; color: var(--mute); cursor: pointer; font-size: 14px; padding: 0 2px; }
+  .subox textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); resize: vertical; }
+  .subf { display: flex; align-items: center; gap: 6px; } .subf .note { flex: 1; font-size: 11.5px; color: var(--mute); } .subf button.ghost { padding: 3px 11px; font-size: 12px; }
+  .sucard .suhd { cursor: pointer; } .sucard header.suhd:hover .suopen { text-decoration: underline; }
+  .suopen { color: var(--blue-d); } .suname { font-size: 13px; font-weight: 500; color: var(--mute); }
+  .sucard .stper { color: #7A3FC4; font-weight: 600; }
+  .susup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sulab { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+  .suchip { display: inline-flex; align-items: stretch; }
+  .suchip .stchip { border-radius: 999px 0 0 999px; padding-right: 6px; }
+  .suchip .sux { font: inherit; font-size: 13px; line-height: 1; border: 1px solid var(--chip-line); border-left: 0; background: var(--chip); color: var(--mute); border-radius: 0 999px 999px 0; padding: 0 9px 0 5px; cursor: pointer; }
+  .sux:hover { color: #C9363E; }
+  .stchip.suadd { font-weight: 600; color: var(--blue-d); border-style: dashed; }
+  .suaddw { position: relative; flex: 1 1 200px; } .suaddw input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--blue); border-radius: 999px; background: var(--card); color: var(--ink); }
+  .suaddw .gres { display: block; } .suaddw .gres[hidden] { display: none; } .suaddw .gres button { display: flex; gap: 8px; width: 100%; align-items: center; text-align: left; background: none; border: 0; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--body); } .suaddw .gres button.sel, .suaddw .gres button:hover { background: var(--tint); }
+  .suimgs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .suimg { position: relative; } .suimg img { display: block; height: 90px; min-width: 70px; max-width: 170px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--tint); cursor: zoom-in; } .suimg img.bad { cursor: default; font-size: 11px; color: var(--mute); }
+  .suimg .sux { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 999px; padding: 1px 6px; font-size: 13px; background: rgba(18,43,69,.72); color: #fff; cursor: pointer; }
+  .strv .grow { flex: 1; } .supic { cursor: pointer; display: inline-flex; align-items: center; }
+  .sulb { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; } .sulb[hidden] { display: none; } .sulb img { max-width: 100%; max-height: 100%; border-radius: 6px; }
   /* Chart view, layout A (his pick, 6 Dec 2026): a header strip above the chart, nothing over the candles;
      peers in a side panel he opens with the Peers button */
   #modal .mbar { position: static !important; max-width: none !important; display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 14px !important;
@@ -1454,6 +1479,7 @@
       <button data-v="scans">Scans</button>
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
+      <button data-v="setups">Setups</button>
       <button data-v="breakouts"><span class="dk">Past Breakouts</span><span class="ph">Breakouts</span></button>
       <button data-v="ignitions"><span class="dk">Theme Ignitions</span><span class="ph">Ignitions</span></button>
       <button data-v="watch">★ Watchlist</button>
@@ -1490,7 +1516,7 @@
     <div class="mrow" id="mtags"></div>
     <div class="mrow" id="mrel"></div>
     <div class="mfoot">
-      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note hk" title="← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · Shift + click measure · , search · P peers">⌨ Keys</span>
+      <button type="button" class="mabtn" id="maBtn" title="Moving averages: length, colour, on / off"><span class="malegend"></span><span class="maph">MA</span> ✎</button><span class="note hk" title="← → previous / next stock · A watchlist · 1 2 3 daily / weekly / monthly · R replay, Shift + ← → step · S mark a setup · Shift + click measure · , search · P peers">⌨ Keys</span>
       <button class="ghost nextbtn" id="nextBtn" type="button" hidden></button>
       <div class="mfnav"><button id="fprev" type="button" aria-label="Previous stock">‹</button><span id="fpos"></span><button id="fnext" type="button" aria-label="Next stock">›</button></div>
       <a id="tvlink" target="_blank" rel="noopener"><span class="tvo">Open in </span>TradingView ↗</a>
@@ -2630,6 +2656,310 @@
     });
   }
 
+  // ---------------------------------------------------------------- Setups (his ask, 16 Dec 2026)
+  // ⚑ Setup on a chart (or the S key), then a click on the candle, marks it as a setup; in Replay it marks the replay day
+  // at once. The Setups tab lists them; a setup opens its chart framed on that day with what happened after, and its
+  // supporting charts (the market's main index and the 3 closest peers when marked; he adds or removes) on the same day.
+  // xs.su[id] (synced with the watchlists, encrypted with the page password), id = market|symbol|day:
+  // { m, s, n, d: the day, tf, px: close that day, c: note, sup: [{ s, n, ix }], img: [{ id }], at: when marked, t, del }.
+  // Pictures are saved one file each in sync/setups/<id>.enc.json, encrypted with the page password (needs the sync token).
+  const SU_C = "#7A3FC4";
+  S.suPick = false; S.suQ = ""; S.suSort = ["new", "old", "add"].includes(store.get("mp.suSort")) ? store.get("mp.suSort") : "new";
+  S.suNote = null; S.suAdd = null;
+  const suAll = () => xsGet().su || {};
+  function suSet(id, v) { const x = xsGet(); x.su = x.su || {}; x.su[id] = { ...v, t: Date.now() }; xsSet(x); }
+  function suPatch(id, patch) { const r = suAll()[id]; if (r) suSet(id, { ...r, ...patch }); }
+  const suList = (m = S.market) => Object.entries(suAll()).filter(([, r]) => r && r.m === m && !r.del).map(([id, r]) => ({ ...r, id }));
+  const suLab = (x) => x.ix ? x.n : x.s;
+  function suStart() {
+    if (!S.chartStock) return;
+    if (rpOn()) { suMark(S.rp.day); return; }
+    if (S.rp.pick) { S.rp.pick = false; rpPaint(); }
+    S.suPick = !S.suPick; suPickPaint();
+  }
+  function suPickPaint() {
+    document.querySelector("#modal .mcharts").classList.toggle("rppick", S.suPick || S.rp.pick);
+    $("suBtn")?.classList.toggle("on", S.suPick);
+    if (S.suPick) wlToast("Click the setup candle · Esc to cancel");
+  }
+  function suPickAt(time) { S.suPick = false; suPickPaint(); const day = pickDay(time); if (day != null) suMark(day); }
+  function suMark(day) {
+    const s = S.chartStock; if (!s) return;
+    const iso = dayIso(day), id = `${S.market}|${s.s}|${iso}`, old = suAll()[id];
+    if (old && !old.del) {   // the same candle again takes it off (Undo puts it back)
+      suSet(id, { ...old, del: 1 }); suPaint(); suBoxClose();
+      pageToast(`Setup removed: ${s.s} · ${monYr(iso)}`, () => { suSet(id, { ...old, del: 0 }); suPaint(); });
+      return;
+    }
+    const raw = rawCache && rawCache.sym === s.s ? rawCache.k : null;
+    let px = null;
+    if (raw && raw.t.length) { let i = raw.t.length - 1; while (i > 0 && raw.t[i] > day) i--; px = raw.c[i]; }
+    const sup = [];
+    if (!s.isIndex) {
+      const ix = idxList()[0]; if (ix) sup.push({ s: ix.s, n: ix.n, ix: 1 });
+      const live = S.data[S.market] || curData();
+      for (const o of peerList(live, s).filter((o) => o.s !== s.s).slice(0, 3)) sup.push({ s: o.s, n: o.n });
+    }
+    suSet(id, { m: S.market, s: s.s, n: s.n, d: iso, tf: S.tf, px, c: "", sup, img: [], at: Date.now() });
+    suPaint(); suBoxOpen(id);
+  }
+  function suPaint() {   // a ⚑ under every candle of this stock marked as a setup
+    const ch = charts[0], k = chartData, s = S.chartStock; if (!ch || !k || !s || !ch._candles || !k.t.length) return;
+    const mk = (ch._mk || []).slice(), have = new Set(mk.map((x) => x.time)), L = k.t.length - 1;
+    const span = S.tf === "d" ? 0 : S.tf === "w" ? 6 : 31;
+    let n = 0;
+    for (const r of suList()) if (r.s === s.s) {
+      n++;
+      const dn = dayNum(r.d); if (dn < k.t[0] || dn > k.t[L] + span) continue;
+      let i = L; while (i > 0 && k.t[i] > dn) i--;
+      const t = k.t[i] * 86400;
+      if (!have.has(t)) { mk.push({ time: t, position: "belowBar", color: SU_C, shape: "arrowUp", text: "Setup" }); have.add(t); }
+    }
+    mk.sort((a, b) => a.time - b.time);
+    ch._candles.setMarkers(mk);
+    const b = $("suBtn"); if (b) b.textContent = n ? `⚑ Setup · ${n}` : "⚑ Setup";
+  }
+  // the small box on the chart after marking: an optional note (pasting a picture attaches it), Undo
+  function suBoxOpen(id) {
+    const r = suAll()[id]; if (!r) return;
+    let b = $("suBox");
+    if (!b) {
+      b = document.createElement("div"); b.id = "suBox"; b.className = "subox";
+      document.querySelector("#modal .mcharts").appendChild(b);
+      b.addEventListener("click", (e) => e.stopPropagation());
+    }
+    b.hidden = false; b.dataset.id = id;
+    const sup = (r.sup || []).map((x) => esc(suLab(x))).join(", ");
+    b.innerHTML = `<div class="subh"><b>⚑ Setup saved</b><span>${esc(r.s)} · ${esc(monYr(r.d))}</span><span class="grow"></span><button type="button" class="x" data-a="x" aria-label="Close">✕</button></div>
+      <textarea placeholder="Notes (optional). Paste a picture here to attach it"></textarea>
+      <div class="subf"><span class="note">${sup ? `Supporting charts: ${sup}` : "In the Setups tab"}<span class="suimgn"></span></span><button type="button" class="ghost" data-a="undo">Undo</button><button type="button" class="ghost" data-a="done">Done</button></div>`;
+    const ta = b.querySelector("textarea"); ta.value = r.c || "";
+    ta.addEventListener("input", () => suPatch(id, { c: ta.value.trim() }));
+    ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); suBoxClose(); } });
+    ta.addEventListener("paste", (e) => suPaste(e, id));
+    b.querySelector("[data-a=x]").addEventListener("click", suBoxClose);
+    b.querySelector("[data-a=done]").addEventListener("click", suBoxClose);
+    b.querySelector("[data-a=undo]").addEventListener("click", () => { const cur = suAll()[id]; if (cur) suSet(id, { ...cur, del: 1 }); suBoxClose(); suPaint(); wlToast("Setup removed"); });
+    setTimeout(() => ta.focus(), 30);
+  }
+  function suBoxClose() { const b = $("suBox"); if (b) { b.hidden = true; b.innerHTML = ""; } }
+  function suPaste(e, id) {
+    const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((x) => x.kind === "file" && /^image\//.test(x.type));
+    if (!f) return;
+    e.preventDefault(); suImgAdd(id, f.getAsFile());
+  }
+  // pictures: shrunk to at most 1600 px, JPEG, encrypted with the page password, one file each in the sync folder
+  const suImgUrl = new Map();   // picture id -> blob URL (or its promise), this visit
+  let suImgKeyC = null;
+  async function suImgKey() {
+    if (suImgKeyC && suImgKeyC.pw === S.password) return suImgKeyC.key;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(S.password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode("champion-scan setup pictures v1"), iterations: WS_ITER, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    suImgKeyC = { pw: S.password, key };
+    return key;
+  }
+  const suImgPath = (iid) => `sync/setups/${iid}.enc.json`;
+  async function suShrink(file) {
+    const bmp = await createImageBitmap(file), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85));
+  }
+  async function suImgAdd(id, file) {
+    if (!file || !/^image\//.test(file.type || "")) return;
+    if (!wsTok()) { pageToast("Pictures need ⇄ Sync devices set up on this device (they're saved encrypted in your sync folder)"); return; }
+    pageToast("Saving the picture…");
+    try {
+      const blob = await suShrink(file), iid = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await suImgKey(), new Uint8Array(await blob.arrayBuffer())));
+      const content = btoa(JSON.stringify({ v: 1, iv: wsB64(iv), data: wsB64(data) }));
+      let r;
+      for (let a = 0; a < 3; a++) {
+        r = await fetch(`https://api.github.com/repos/${WS_REPO}/contents/${suImgPath(iid)}`, { method: "PUT",
+          headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+          body: JSON.stringify({ message: "Setup picture saved from a device", content, branch: "main" }) });
+        if (r.status !== 409) break;
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
+      if (r.status !== 200 && r.status !== 201) throw new Error(String(r.status));
+      suImgUrl.set(iid, URL.createObjectURL(blob));
+      const cur = suAll()[id]; if (cur) suPatch(id, { img: [...(cur.img || []), { id: iid }] });
+      pageToast("Picture attached");
+      const n = $("suBox") && !$("suBox").hidden && $("suBox").dataset.id === id ? $("suBox").querySelector(".suimgn") : null;
+      if (n) { const k = (suAll()[id].img || []).length; n.textContent = ` · ${k} picture${k === 1 ? "" : "s"}`; }
+      suRerender();
+    } catch (e) { pageToast("The picture didn't save. Check ⇄ Sync devices and try again"); }
+  }
+  function suImgGet(iid) {
+    if (suImgUrl.has(iid)) return Promise.resolve(suImgUrl.get(iid));
+    const p = (async () => {
+      const r = wsTok()
+        ? await fetch(`https://api.github.com/repos/${WS_REPO}/contents/${suImgPath(iid)}?ref=main`, { cache: "no-store",
+            headers: { Authorization: `Bearer ${wsTok()}`, Accept: "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28" } })
+        : await fetch(`https://raw.githubusercontent.com/${WS_REPO}/main/${suImgPath(iid)}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("noimg");
+      const j = JSON.parse(await r.text());
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(j.iv) }, await suImgKey(), b64(j.data));
+      const url = URL.createObjectURL(new Blob([plain], { type: "image/jpeg" }));
+      suImgUrl.set(iid, url);
+      return url;
+    })();
+    suImgUrl.set(iid, p); p.catch(() => suImgUrl.delete(iid));
+    return p;
+  }
+  function suLightbox(url) {
+    let b = $("suLb");
+    if (!b) { b = document.createElement("div"); b.id = "suLb"; b.className = "sulb"; document.body.appendChild(b); b.addEventListener("click", () => { b.hidden = true; }); }
+    b.innerHTML = `<img src="${url}" alt="">`; b.hidden = false;
+  }
+  // a setup's chart and its supporting charts, all framed on the setup day; ‹ › walk them
+  function suOpen(r, sym) {
+    const live = S.data[S.market] || curData();
+    const by = new Map(live.stocks.map((x) => [x.s, x])), ix = new Map(idxList().map((x) => [x.s, idxStock(x)]));
+    const obj = (x) => ix.get(x.s) || by.get(x.s) || { s: x.s, n: x.n || x.s, x: "" };
+    const list = [obj(r), ...(r.sup || []).filter((x) => x.s !== r.s).map(obj)];
+    const s = list.find((o) => o.s === sym) || list[0];
+    if (r.tf && TFN[r.tf] && r.tf !== S.tf) setTf(r.tf);
+    S.focusPending = { su: dayNum(r.d), main: r.s, syms: new Set(list.map((o) => o.s)) };
+    openChart(live, s, list);
+  }
+  const SU_PERF = new Map();   // setup id -> its numbers (close that day, best close after, now)
+  async function suPerf(rows) {
+    const cur = (S.data[S.market] || {}).currency, todo = rows.filter((r) => !SU_PERF.has(r.id)).slice(0, 80);
+    const px = (v) => v == null ? "·" : (cur === "INR" ? "₹" : "$") + v.toLocaleString(cur === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: v >= 100 ? 0 : 2 });
+    let next = 0;
+    const work = async () => {
+      while (next < todo.length) {
+        const r = todo[next++]; let h;
+        try {
+          const k = await loadCandles(r.m, r.s), dn = dayNum(r.d);
+          let i = k.t.length - 1; while (i > 0 && k.t[i] > dn) i--;
+          const c0 = r.px || k.c[i]; let bi = i;
+          for (let j = i + 1; j < k.c.length; j++) if (k.c[j] > k.c[bi]) bi = j;
+          const now = k.c[k.c.length - 1] / c0 - 1;
+          h = `<div><b>${px(c0)}</b><span>close that day</span></div>`
+            + (bi > i ? `<div><b class="pos">${pctTxt(k.c[bi] / c0 - 1)}</b><span>best close · ${k.t[bi] - k.t[i]} days later</span></div>` : "")
+            + (k.c.length - 1 > i ? `<div><b class="${now >= 0 ? "pos" : "neg"}">${pctTxt(now)}</b><span>to now</span></div>` : "");
+        } catch (e) { h = `<div><b>·</b><span>no chart data</span></div>`; }
+        SU_PERF.set(r.id, h);
+        const el = document.querySelector(`.ststats[data-perf="${CSS.escape(r.id)}"]`); if (el) el.innerHTML = h;
+      }
+    };
+    await Promise.all([work(), work(), work(), work()]);
+  }
+  function suRerender() { const d = curData(); if (S.view === "setups" && d && !$("modal").classList.contains("open")) { const y = scrollY; renderSetups(d); scrollTo(0, y); } }
+  function renderSetups(d) {
+    const q = S.suQ.trim().toLowerCase().replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
+    const all = suList();
+    let rows = all.filter((r) => !q || r.s.toLowerCase().startsWith(q) || (r.n || "").toLowerCase().includes(q) || (r.c || "").toLowerCase().includes(q)
+      || (r.sup || []).some((x) => x.s.toLowerCase().startsWith(q)));
+    const SORTS = { new: (a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0), old: (a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0), add: (a, b) => (b.at || 0) - (a.at || 0) };
+    rows.sort(SORTS[S.suSort]);
+    const html = rows.map((r, i) => `<article class="stcard sucard" data-i="${i}">
+        <header class="suhd" title="Open the chart as on the setup day, with what happened after"><h3><span class="suopen">${esc(r.s)}</span> <span class="suname">${esc(r.n || "")}</span></h3>
+          <span class="stper">⚑ ${esc(monYr(r.d))} · ${esc(TFN[r.tf] || "Daily")}</span></header>
+        <div class="ststats suhd" data-perf="${esc(r.id)}">${SU_PERF.get(r.id) || `<div><b>·</b><span>loading</span></div>`}</div>
+        <div class="susup"><span class="sulab">Supporting charts</span>${(r.sup || []).map((x, j) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove from this setup" aria-label="Remove">×</button></span>`).join("")}${S.suAdd === r.id
+          ? `<span class="suaddw"><input type="search" id="suAddIn" placeholder="Symbol, name or index" autocomplete="off" spellcheck="false"><span class="gres" id="suAddRes" hidden></span></span>`
+          : `<button type="button" class="stchip suadd" data-a="add" title="Add another stock's or an index's chart">+ Chart</button>`}</div>
+        ${(r.img || []).length ? `<div class="suimgs">${r.img.map((p, j) => `<span class="suimg"><img data-img="${esc(p.id)}" alt="Picture ${j + 1}" title="Click to enlarge"><button type="button" class="sux" data-rmimg="${j}" title="Remove this picture" aria-label="Remove picture">×</button></span>`).join("")}</div>` : ""}
+        ${r.c && S.suNote !== r.id ? `<p class="stmy">✎ ${esc(r.c)}</p>` : ""}
+        ${S.suNote === r.id ? `<div class="strvnote"><textarea id="suTa" placeholder="Notes on this setup. Paste a picture here to attach it"></textarea></div>` : ""}
+        <div class="strv"><button type="button" class="rvb nt${r.c ? " on" : ""}" data-a="note" title="${r.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button><label class="rvb st supic" title="Attach a picture (you can also paste one into the note)">+ Picture<input type="file" accept="image/*" hidden></label><span class="grow"></span><button type="button" class="rvb sudel" data-a="del" title="Delete this setup" aria-label="Delete this setup">🗑</button></div>
+      </article>`).join("");
+    const sorts = [["new", "Newest"], ["old", "Oldest"], ["add", "Recently marked"]];
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Setups · ${rows.length}`)}">
+        <input type="search" id="suQ" class="stq" placeholder="Search a stock or your notes" value="${esc(S.suQ)}">
+        <div class="seg" id="suSort">${sorts.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.suSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <span class="grow"></span>
+        <span class="note">${rows.length} setup${rows.length === 1 ? "" : "s"}</span>
+      </div>
+      ${rows.length ? `<div class="stgrid">${html}</div>` : `<div class="card empty">${all.length ? "No setup matches that search." : "No setups yet. On any chart, click ⚑ Setup (or press S), then click the candle. It lands here with the index and the closest peers as supporting charts."}</div>`}`;
+    const qi = $("suQ");
+    qi.addEventListener("input", () => { S.suQ = qi.value; const at = qi.selectionStart; renderSetups(d); const n = $("suQ"); n.focus(); n.setSelectionRange(at, at); });
+    qi.addEventListener("keydown", (e) => e.stopPropagation());
+    $("suSort").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.suSort = b.dataset.k; store.set("mp.suSort", S.suSort); renderSetups(d); });
+    const grid = $("view").querySelector(".stgrid"); if (!grid) return;
+    const ta = $("suTa");
+    if (ta) {
+      const id = S.suNote; ta.value = (suAll()[id] || {}).c || "";
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      ta.addEventListener("input", () => suPatch(id, { c: ta.value.trim() }));   // saves as he types
+      ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { S.suNote = null; suRerender(); } });
+      ta.addEventListener("paste", (e) => suPaste(e, id));
+    }
+    const ai = $("suAddIn");
+    if (ai) {
+      const id = S.suAdd, box = $("suAddRes"); let res = [], sel = 0;
+      const paint = () => {
+        if (!ai.value.trim()) { box.hidden = true; return; }
+        box.innerHTML = res.length ? res.map((x, i) => x.index
+          ? `<button type="button" data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="tag core">Index</span><span class="nm2">${esc(x.index.n)}</span></button>`
+          : `<button type="button" data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="sym">${esc(x.s)}</span><span class="nm2">${esc(x.n)}</span></button>`).join("")
+          : `<button type="button" disabled><span class="nm2">No match in ${mkName(S.market)} rated stocks</span></button>`;
+        box.hidden = false;
+      };
+      const pick = (i) => {
+        const x = res[i]; if (!x) return;
+        const r = suAll()[id], add = x.index ? { s: x.index.s, n: x.index.n, ix: 1 } : { s: x.s, n: x.n };
+        if (r && add.s !== r.s && !(r.sup || []).some((y) => y.s === add.s)) suPatch(id, { sup: [...(r.sup || []), add] });
+        S.suAdd = null; suRerender();
+      };
+      ai.focus();
+      ai.addEventListener("input", () => { res = searchStocks(ai.value).filter((x) => !x.theme); sel = 0; paint(); });
+      ai.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, res.length - 1); paint(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); paint(); }
+        else if (e.key === "Enter") { e.preventDefault(); pick(sel); }
+        else if (e.key === "Escape") { e.preventDefault(); S.suAdd = null; suRerender(); }
+      });
+      ai.addEventListener("blur", () => setTimeout(() => { if ($("suAddIn") === ai) { S.suAdd = null; suRerender(); } }, 150));
+      box.addEventListener("mousedown", (e) => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); pick(Number(b.dataset.i)); } });
+    }
+    grid.addEventListener("change", (e) => {
+      const inp = e.target.closest("input[type=file]"), card = e.target.closest(".sucard"); if (!inp || !card) return;
+      const r = rows[Number(card.dataset.i)]; if (inp.files && inp.files[0]) suImgAdd(r.id, inp.files[0]); inp.value = "";
+    });
+    grid.addEventListener("click", (e) => {
+      const card = e.target.closest(".sucard"); if (!card) return;
+      const r = rows[Number(card.dataset.i)];
+      const rm = e.target.closest("[data-rm]");
+      if (rm) {
+        const prev = (suAll()[r.id] || {}).sup || [], gone = prev[Number(rm.dataset.rm)];
+        suPatch(r.id, { sup: prev.filter((_, j) => j !== Number(rm.dataset.rm)) }); suRerender();
+        if (gone) pageToast(`Removed ${suLab(gone)}`, () => { suPatch(r.id, { sup: prev }); suRerender(); });
+        return;
+      }
+      const rmi = e.target.closest("[data-rmimg]");
+      if (rmi) {
+        const prev = (suAll()[r.id] || {}).img || [];
+        suPatch(r.id, { img: prev.filter((_, j) => j !== Number(rmi.dataset.rmimg)) }); suRerender();
+        pageToast("Picture removed", () => { suPatch(r.id, { img: prev }); suRerender(); });
+        return;
+      }
+      const im = e.target.closest("img[data-img]");
+      if (im) { if (im.src) suLightbox(im.src); return; }
+      const ch = e.target.closest(".stchip[data-s]");
+      if (ch) { suOpen(r, ch.dataset.s); return; }
+      const a = e.target.closest("[data-a]");
+      if (a && a.dataset.a === "add") { S.suAdd = r.id; S.suNote = null; suRerender(); return; }
+      if (a && a.dataset.a === "note") { S.suNote = S.suNote === r.id ? null : r.id; S.suAdd = null; suRerender(); return; }
+      if (a && a.dataset.a === "del") {
+        const old = suAll()[r.id]; if (!old) return;
+        suSet(r.id, { ...old, del: 1 }); suRerender();
+        pageToast(`Deleted setup ${r.s} · ${monYr(r.d)}`, () => { suSet(r.id, { ...old, del: 0 }); suRerender(); });
+        return;
+      }
+      if (e.target.closest(".suhd")) suOpen(r, r.s);
+    });
+    grid.querySelectorAll("img[data-img]").forEach((im) => suImgGet(im.dataset.img).then((u) => { im.src = u; }).catch(() => { im.alt = "Picture didn't load"; im.classList.add("bad"); }));
+    suPerf(rows);
+  }
+
   // ---------------------------------------------------------------- Past Breakouts (his ask, 7 Dec 2026)
   // Breakouts from his daily setup (pipeline/bases.py) since 2012 that followed through: on the daily Base Watch at the
   // previous close, a green close above the base high, then a close 30% higher within 120 trading days before any close
@@ -3405,6 +3735,11 @@
       const w = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb, o = w === ra ? rb : ra;
       out.ts[k] = w && !w.snap && o && o.snap ? { ...w, snap: o.snap } : w;   // never lose a saved copy
     }
+    out.su = {};   // Setups (his ask, 16 Dec 2026), one by one by time; a deleted one keeps its time (del) so it stays deleted
+    for (const k of new Set([...Object.keys(a.su || {}), ...Object.keys(b.su || {})])) {
+      const ra = (a.su || {})[k], rb = (b.su || {})[k];
+      out.su[k] = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb;
+    }
     return out;
   }
   const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
@@ -4122,10 +4457,11 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "setups" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
+    else if (S.view === "setups") renderSetups(d);
     else if (S.view === "breakouts") renderBreakouts(d);
     else if (S.view === "ignitions") renderIgnitions(d);
     else if (S.view === "live") renderLive(d);
@@ -4140,7 +4476,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "setups", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -4584,7 +4920,8 @@
     if (k.asIdx != null) {   // "what happened next": the as-of day sits about two-thirds across, marked
       const to = Math.min(n - 1, k.asIdx + Math.round(bars * 0.35));
       ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, to - bars) - 0.5, to: to + 4 });
-      candles.setMarkers([{ time: time(k.asIdx), position: "aboveBar", color: "#E3A008", shape: "arrowDown", text: "As of" }]);
+      ch._mk = [{ time: time(k.asIdx), position: "aboveBar", color: "#E3A008", shape: "arrowDown", text: "As of" }];
+      candles.setMarkers(ch._mk);
     } else ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars) - 0.5, to: n - 1 + 4 });
     const rest = k.asIdx ?? n - 1;
     if (opt.legend !== false) ch.subscribeCrosshairMove((p) => setLegend(!p || p.logical == null ? rest : Math.round(p.logical)));
@@ -4666,7 +5003,7 @@
     const on = rpOn();
     $("rpBar").hidden = !(on || (S.rp.pick));
     $("rpBtn")?.classList.toggle("on", on || S.rp.pick);
-    document.querySelector("#modal .mcharts").classList.toggle("rppick", S.rp.pick);
+    document.querySelector("#modal .mcharts").classList.toggle("rppick", S.rp.pick || S.suPick);
     const raw = rawCache && S.chartStock && rawCache.sym === S.chartStock.s ? rawCache.k : null;
     const ends = raw ? rpEnds(raw, S.tf) : [];
     let i = -1; if (on) { i = ends.length - 1; while (i >= 0 && ends[i] > S.rp.day) i--; }
@@ -4732,7 +5069,7 @@
     }
   }
   function rpRedraw(mode) { if (S.chartStock) drawChart(S.market, S.chartStock, mode || true); rpPaint(); rpRs(); }
-  function rpStart() { S.rp.pick = !S.rp.pick; rpPaint(); }
+  function rpStart() { S.rp.pick = !S.rp.pick; if (S.suPick) { S.suPick = false; suPickPaint(); } rpPaint(); }
   function rpSet(day) { S.rp.day = day; S.rp.pick = false; S.rp.off = false; rpRedraw("pick"); }
   function rpExit() {
     S.rp.day = null; S.rp.pick = false;
@@ -4746,8 +5083,9 @@
     const j = Math.max(0, Math.min(ends.length - 1, (i < 0 ? 0 : i) + dir * S.rp.step));
     if (ends[j] !== S.rp.day) { S.rp.day = ends[j]; rpRedraw(); }
   }
-  function rpPickAt(time) {     // a clicked candle (seconds) -> its last trading day
-    const raw = rawCache && rawCache.k; if (!raw || !raw.t.length) return;
+  function rpPickAt(time) { const day = pickDay(time); if (day != null) rpSet(day); }
+  function pickDay(time) {     // a clicked candle (seconds) -> its last trading day
+    const raw = rawCache && rawCache.k; if (!raw || !raw.t.length) return null;
     const t = Math.round(time / 86400), ends = rpEnds(raw, S.tf);
     let day = ends.find((e) => e >= t);
     if (day == null) day = ends[ends.length - 1];
@@ -4755,7 +5093,7 @@
       const key = S.tf === "w" ? (x) => Math.floor((x + 3) / 7) : (x) => { const d = new Date(x * 86400000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
       if (key(day) !== key(t)) day = raw.t[0];   // an older stored candle from before the daily history
     }
-    rpSet(Math.max(day, raw.t[0]));
+    return Math.max(day, raw.t[0]);
   }
   $("rpBack").addEventListener("click", () => rpMove(-1));
   $("rpFwd").addEventListener("click", () => rpMove(1));
@@ -4843,7 +5181,12 @@
       charts[0].timeScale().setVisibleLogicalRange({ from: to - prevRange.w, to });
     }
     const F = S.focus && S.focus.syms.has(s.s) && !rp ? (S.focus.per ? s._bo : S.focus) : null;
-    if (F) {   // Theme Study: frame the run and mark its start and end. Past Breakouts: base start, breakout, best close
+    if (F && F.su != null) {   // Setups (his ask, 16 Dec 2026): the setup day about halfway across, what happened after it on the right
+      let i = k.t.length - 1; while (i > 0 && k.t[i] > F.su) i--;
+      const w = zoomBars(k), to = Math.min(k.c.length - 1 + 4, i + Math.round(w * 0.5));
+      charts[0].timeScale().setVisibleLogicalRange({ from: to - w, to });
+      charts[0]._mk = [{ time: k.t[i] * 86400, position: "belowBar", color: SU_C, shape: "arrowUp", text: s.s === F.main ? "Setup" : "Setup day" }];
+    } else if (F) {   // Theme Study: frame the run and mark its start and end. Past Breakouts: base start, breakout, best close
       const at = (day) => { let i = k.t.length - 1; while (i > 0 && k.t[i] > day) i--; return i; };
       const i0 = at(F.a), i1 = at(F.b), i2 = F.c != null ? Math.max(i1, at(F.c)) : i1;
       if (i1 > i0) {
@@ -4863,10 +5206,11 @@
              ...(i2 > i1 ? [{ time: k.t[i2] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: F.lc || "Best close" }] : [])]
           : [{ time: k.t[i0] * 86400, position: "belowBar", color: "#1DA1F2", shape: "arrowUp", text: "Theme start" },
              { time: k.t[i1] * 86400, position: "aboveBar", color: "#122B45", shape: "arrowDown", text: "Theme end" }];
-        charts[0]._candles.setMarkers(mk);
+        charts[0]._candles.setMarkers(mk); charts[0]._mk = mk;
       }
     }
-    charts[0].subscribeClick((p) => { if (S.rp.pick && p && p.time != null) rpPickAt(p.time); });
+    charts[0].subscribeClick((p) => { if (!p || p.time == null) return; if (S.suPick) { suPickAt(p.time); return; } if (S.rp.pick) rpPickAt(p.time); });
+    suPaint();
     setLegend(k.asIdx ?? k.c.length - 1);
     rpPaint();
     rpRs();
@@ -4901,7 +5245,8 @@
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
-        <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>${s.isIndex && d && d.breadth ? `
+        <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>
+        <button type="button" class="s3b1 subtn" id="suBtn" title="Mark a candle as a setup: click this, then the candle (S). In Replay it marks the replay day at once">⚑ Setup</button>${s.isIndex && d && d.breadth ? `
         <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: % of stocks within 15% of their all-time high (blue) and % above their 200-day SMA (orange). Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
         <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
         <i class="s3sep"></i>
@@ -4922,6 +5267,8 @@
     $("tfBtn").addEventListener("click", (e) => { e.stopPropagation(); $("tfMenu").hidden = !$("tfMenu").hidden; });
     $("tfMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) { $("tfMenu").hidden = true; setTf(b.dataset.tf); } });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
+    $("suBtn").addEventListener("click", (e) => { e.stopPropagation(); suStart(); });
+    suBoxClose(); S.suPick = false;
     $("brBtn")?.addEventListener("click", (e) => {   // show / hide the breadth line on index charts; remembered
       e.stopPropagation(); S.breadthOn = !S.breadthOn; store.set("mp.breadth", S.breadthOn ? "1" : "0");
       e.currentTarget.classList.toggle("on", S.breadthOn); e.currentTarget.textContent = `Breadth ${S.breadthOn ? "on" : "off"}`;
@@ -5389,7 +5736,7 @@
     el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
   }
   function closeChart(silent, keepReplay) {
-    descClose();
+    descClose(); suBoxClose(); S.suPick = false;
     if (!$("modal").classList.contains("open")) return;
     const lastSym = S.chartStock && S.chartStock.s;
     if (history.state && history.state.chart) history.replaceState({ mp: 1 }, "", location.href);   // closed by hand: Back won't reopen it
@@ -5415,13 +5762,14 @@
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
     const open = $("modal").classList.contains("open");
-    if (e.key === "Escape") { if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else if (!$("gres").hidden) hideResults();
+    if (e.key === "Escape") { if ($("suLb") && !$("suLb").hidden) { $("suLb").hidden = true; return; } if (open && S.suPick) { S.suPick = false; suPickPaint(); return; } if (open && $("suBox") && !$("suBox").hidden) { suBoxClose(); return; } if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else if (!$("gres").hidden) hideResults();
       else if (S.group && ["sectors", "industries", "themes"].includes(S.view) && !e.target.closest("input, textarea, select") && $("back")) $("back").click();   // ESC: back from a group page to its list (his ask, 14 Dec 2026)
       return; }
     const typing = e.target.closest("input, textarea, select");
     if (open && e.key === "Enter" && S.appSeen && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && $("mSeen")) { e.preventDefault(); toggleSeenTick(); return; }
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
+    if (open && (e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); suStart(); return; }
     if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
     if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
