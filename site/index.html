@@ -576,7 +576,25 @@
   .subh .x { background: none; border: 0; color: var(--mute); cursor: pointer; font-size: 14px; padding: 0 2px; }
   .subox textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); resize: vertical; }
   .subf { display: flex; align-items: center; gap: 6px; } .subf .note { flex: 1; font-size: 11.5px; color: var(--mute); } .subf button.ghost { padding: 3px 11px; font-size: 12px; }
-  .sulist { display: flex; flex-direction: column; gap: 12px; max-width: 1080px; margin: 0 auto; }
+  .sutab { width: 100%; max-width: 1240px; margin: 0 auto; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; overflow: hidden; }
+  .sulist { overflow-x: auto; }
+  .sutab th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); background: var(--tint); padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sutab td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--body); }
+  .sutab tr:last-child td { border-bottom: 0; } .sutab tbody tr:hover td { background: var(--tint); }
+  .sutab .suhd { cursor: pointer; } .sutab .sud { white-space: nowrap; font-weight: 600; color: var(--ink); } .sutf { font-size: 11px; color: var(--mute); font-weight: 500; }
+  .sutab .sus { min-width: 170px; } .sutab .sus b { color: var(--blue-d); font-size: 13.5px; } .sutab .sus:hover b { text-decoration: underline; } .sutab .suname { font-size: 12px; color: var(--mute); }
+  .sutab .sunote { background: none; border-radius: 0; line-height: 1.4; margin-top: 3px; font-size: 12px; color: var(--ink); border-left: 2px solid #7A3FC4; padding-left: 6px; white-space: pre-wrap; max-width: 340px; }
+  .sutab .suth span { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--ind-ink); background: var(--sec-bg); border-radius: 999px; padding: 1px 7px; margin: 0 3px 2px 0; white-space: nowrap; } .sutab .suth span.m { background: #EFE6FA; color: #5B2C99; }
+  .sutab .susp, .sutab .suix { line-height: 1.9; } .sutab .stchip { font-size: 11.5px; padding: 1px 8px; }
+  .sutab .suchip { display: inline-flex; margin: 0 3px 0 0; vertical-align: middle; } .sutab .suchip .stchip { border-radius: 999px 0 0 999px; padding-right: 4px; }
+  .sutab .suchip .sux { font: inherit; font-size: 11px; line-height: 1; border: 1px solid var(--chip-line); border-left: 0; background: var(--chip); color: var(--mute); border-radius: 0 999px 999px 0; padding: 0 6px 0 3px; cursor: pointer; opacity: .5; } .sutab .suchip:hover .sux { opacity: 1; }
+  .sutab .stchip.sumate { background: #7A3FC4; border-color: #7A3FC4; color: #fff; margin-right: 3px; vertical-align: middle; } .sutab .stchip.sumate b { color: #E9DCFA; font-weight: 600; }
+  .sutab .stchip.suadd { padding: 1px 7px; vertical-align: middle; }
+  .sutab .suth, .sutab .suact { display: table-cell; position: static; margin: 0; }
+  .sutab .suact { white-space: nowrap; text-align: right; } .sutab .suact .rvb { width: 24px; height: 22px; line-height: 20px; font-size: 11px; opacity: .55; } .sutab tr:hover .suact .rvb, .sutab .suact .rvb.on { opacity: 1; }
+  .sutab .suimgs { margin-top: 4px; } .sutab .suimg img { height: 44px; min-width: 40px; max-width: 90px; }
+  .sutab .strvnote textarea { min-height: 50px; margin-top: 4px; }
+  .sutab .suaddw { display: inline-block; width: 170px; vertical-align: middle; } .sutab .suaddw input { padding: 2px 8px; font-size: 12px; }
   .sucard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; position: relative; }
   .surow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 380px; gap: 18px; align-items: center; cursor: pointer; }
   .surow:hover .suopen { text-decoration: underline; }
@@ -2865,7 +2883,13 @@
     };
     return [...out.values()].map((g) => ({ g: g.slice().sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s)), label: g.length > 1 ? label(g) : "" }));
   }
-  const suMates = (r) => { const c = suClusters(suList()).find((c) => c.g.some((x) => x.id === r.id)); return c ? c.g.filter((x) => x.id !== r.id) : []; };
+  // peers marked as setups in the same move: related (as above) and within SU_WIN calendar days either side (his ask, 16 Dec 2026)
+  const SU_WIN = 28;
+  function suMates(r) {
+    const all = suList(), out = [];
+    for (const x of all) if (x.s !== r.s && Math.abs(dayNum(x.d) - dayNum(r.d)) <= SU_WIN && suClusters([r, { ...x, d: r.d }]).length === 1) out.push(x);
+    return out.sort((a, b) => a.d.localeCompare(b.d));
+  }
   // a setup's chart and its supporting charts, all as on the setup day (Replay); ‹ › walk them
   function suOpen(r, sym) {
     const live = S.data[S.market] || curData();
@@ -2912,42 +2936,22 @@
       || (r.sup || []).some((x) => x.s.toLowerCase().startsWith(q)) || suThemes(r).th.some((t) => t.toLowerCase().includes(q)));
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0), old: (a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0), add: (a, b) => (b.at || 0) - (a.at || 0) };
     rows.sort(SORTS[S.suSort]);
-    {   // same-day setups of one group sit together, in the order of their first one
-      const cl = suClusters(rows), first = new Map(); cl.forEach((c) => c.g.forEach((r) => first.set(r.id, c)));
-      const done = new Set(), ord = [];
-      for (const r of rows) { const c = first.get(r.id); if (done.has(c)) continue; done.add(c); ord.push(c); }
-      rows = []; S.suHead = new Map(); S.suMate = new Map();
-      for (const c of ord) { if (c.g.length > 1) S.suHead.set(c.g[0].id, c); for (const r of c.g) { S.suMate.set(r.id, c.g.filter((x) => x !== r)); rows.push(r); } }
-    }
-    // his ask (16 Dec 2026): easy to read. One full-width row per setup: stock, themes and date on the left, the three
-    // numbers in columns on the right; group, supporting charts, pictures and note under it; grouped setups in one box.
-    const card = (r, i) => { const T = suThemes(r), mates = S.suMate.get(r.id); return `<article class="sucard" data-i="${i}">
-        <div class="surow suhd" title="Open the chart as on the setup day (Replay: ▶ steps forward)">
-          <div class="suid"><div class="sut"><span class="suopen">${esc(r.s)}</span><span class="suname">${esc(r.n || "")}</span></div>
-            ${T.th.length ? `<div class="suth">${T.th.map((t, j) => `<span class="${j ? "" : "m"}">${esc(t)}</span>`).join("")}</div>` : T.ind ? `<div class="suth"><span>${esc(T.ind)}</span></div>` : ""}</div>
-          <div class="sudate"><b>⚑ ${esc(monYr(r.d))}</b><span>${esc(TFN[r.tf] || "Daily")} candle</span></div>
-          <div class="sunums" data-perf="${esc(r.id)}">${SU_PERF.get(r.id) || `<div><b>·</b><span>loading</span></div>`}</div>
-        </div>
-        <div class="sumeta">
-        ${mates.length ? `<div class="susup"><span class="sulab">Same group</span>${mates.map((x) => `<button type="button" class="stchip sumate" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}: a setup on ${esc(monYr(x.d))}">⚑ ${esc(x.s)}${x.d !== r.d ? ` <b>${esc(monYr(x.d).replace(/ \d{4}$/, ""))}</b>` : ""}</button>`).join("")}</div>` : ""}
-        <div class="susup"><span class="sulab">Charts that day</span>${(r.sup || []).map((x, j) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove from this setup" aria-label="Remove">×</button></span>`).join("")}${S.suAdd === r.id
+    // his layout (16 Dec 2026): a sheet, one row per setup: Date, Stock, Theme, Supporting stocks, Index. Peers marked as
+    // setups in the same move (within SU_WIN days either side) are highlighted ⚑ in Supporting stocks and open on their own day.
+    const row = (r, i) => { const T = suThemes(r), mates = suMates(r), ms = new Set(mates.map((x) => x.s)), th = T.th.length ? T.th : T.ind ? [T.ind] : [];
+      const peers = (r.sup || []).map((x, j) => [x, j]).filter(([x]) => !x.ix && !ms.has(x.s)), idx = (r.sup || []).map((x, j) => [x, j]).filter(([x]) => x.ix);
+      const chip = ([x, j]) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove" aria-label="Remove">×</button></span>`;
+      return `<tr data-i="${i}">
+        <td class="sud suhd">${esc(monYr(r.d))}${r.tf && r.tf !== "d" ? ` <span class="sutf">${esc(TFN[r.tf])}</span>` : ""}</td>
+        <td class="sus suhd"><b>${esc(r.s)}</b> <span class="suname">${esc(shortName(r.n || ""))}</span>${r.c && S.suNote !== r.id ? `<div class="sunote">${esc(r.c)}</div>` : ""}${S.suNote === r.id ? `<div class="strvnote"><textarea id="suTa" placeholder="Notes on this setup. Paste a picture here to attach it"></textarea></div>` : ""}${(r.img || []).length ? `<div class="suimgs">${r.img.map((p, j) => `<span class="suimg"><img data-img="${esc(p.id)}" alt="Picture ${j + 1}" title="Click to enlarge"><button type="button" class="sux" data-rmimg="${j}" title="Remove this picture" aria-label="Remove picture">×</button></span>`).join("")}</div>` : ""}</td>
+        <td class="suth">${th.map((t, j) => `<span class="${j ? "" : "m"}">${esc(t)}</span>`).join("")}</td>
+        <td class="susp">${mates.map((x) => `<button type="button" class="stchip sumate" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}: also a setup, on ${esc(monYr(x.d))}. Opens on its own setup day">⚑ ${esc(x.s)} <b>${esc(monYr(x.d).replace(/ \d{4}$/, ""))}</b></button>`).join("")}${peers.map(chip).join("")}${S.suAdd === r.id
           ? `<span class="suaddw"><input type="search" id="suAddIn" placeholder="Symbol, name or index" autocomplete="off" spellcheck="false"><span class="gres" id="suAddRes" hidden></span></span>`
-          : `<button type="button" class="stchip suadd" data-a="add" title="Add another stock's or an index's chart">+ Chart</button>`}</div>
-        ${(r.img || []).length ? `<div class="suimgs">${r.img.map((p, j) => `<span class="suimg"><img data-img="${esc(p.id)}" alt="Picture ${j + 1}" title="Click to enlarge"><button type="button" class="sux" data-rmimg="${j}" title="Remove this picture" aria-label="Remove picture">×</button></span>`).join("")}</div>` : ""}
-        ${r.c && S.suNote !== r.id ? `<p class="sunote">${esc(r.c)}</p>` : ""}
-        ${S.suNote === r.id ? `<div class="strvnote"><textarea id="suTa" placeholder="Notes on this setup. Paste a picture here to attach it"></textarea></div>` : ""}
-        </div>
-        <div class="suact"><button type="button" class="rvb nt${r.c ? " on" : ""}" data-a="note" title="${r.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button><label class="rvb st supic" title="Attach a picture (you can also paste one into the note)">+ Picture<input type="file" accept="image/*" hidden></label><button type="button" class="rvb sudel" data-a="del" title="Delete this setup" aria-label="Delete this setup">🗑</button></div>
-      </article>`; };
-    let html = "";
-    for (let i = 0; i < rows.length; i++) {
-      const c = S.suHead.get(rows[i].id);
-      if (!c) { html += card(rows[i], i); continue; }
-      const a = c.g[0].d, z = c.g[c.g.length - 1].d;
-      html += `<section class="sugroup"><div class="sugh"><b>⚑ ${c.g.length} setups together</b><span>${a === z ? esc(monYr(a)) : `${esc(monYr(a))} → ${esc(monYr(z))}`}</span>${c.label ? `<span class="sugl">${esc(c.label)}</span>` : ""}</div>`;
-      for (let j = 0; j < c.g.length; j++) html += card(rows[i + j], i + j);
-      html += `</section>`; i += c.g.length - 1;
-    }
+          : `<button type="button" class="stchip suadd" data-a="add" title="Add another stock's or an index's chart">+</button>`}</td>
+        <td class="suix">${idx.map(chip).join("")}</td>
+        <td class="suact"><button type="button" class="rvb nt${r.c ? " on" : ""}" data-a="note" title="${r.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button><label class="rvb supic" title="Attach a picture (or paste one into the note)">📷<input type="file" accept="image/*" hidden></label><button type="button" class="rvb sudel" data-a="del" title="Delete this setup" aria-label="Delete this setup">🗑</button></td>
+      </tr>`; };
+    const html = `<table class="sutab"><thead><tr><th>Date</th><th>Stock</th><th>Theme</th><th>Supporting stocks</th><th>Index</th><th></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table>`;
     const sorts = [["new", "Newest"], ["old", "Oldest"], ["add", "Recently marked"]];
     $("view").innerHTML = `
       <div class="toolbar" data-sum="${esc(`Setups · ${rows.length}`)}">
@@ -3000,11 +3004,11 @@
       box.addEventListener("mousedown", (e) => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); pick(Number(b.dataset.i)); } });
     }
     grid.addEventListener("change", (e) => {
-      const inp = e.target.closest("input[type=file]"), card = e.target.closest(".sucard"); if (!inp || !card) return;
+      const inp = e.target.closest("input[type=file]"), card = e.target.closest("tr[data-i]"); if (!inp || !card) return;
       const r = rows[Number(card.dataset.i)]; if (inp.files && inp.files[0]) suImgAdd(r.id, inp.files[0]); inp.value = "";
     });
     grid.addEventListener("click", (e) => {
-      const card = e.target.closest(".sucard"); if (!card) return;
+      const card = e.target.closest("tr[data-i]"); if (!card) return;
       const r = rows[Number(card.dataset.i)];
       const rm = e.target.closest("[data-rm]");
       if (rm) {
@@ -3036,7 +3040,6 @@
       if (e.target.closest(".suhd")) suOpen(r, r.s);
     });
     grid.querySelectorAll("img[data-img]").forEach((im) => suImgGet(im.dataset.img).then((u) => { im.src = u; }).catch(() => { im.alt = "Picture didn't load"; im.classList.add("bad"); }));
-    suPerf(rows);
   }
 
   // ---------------------------------------------------------------- Past Breakouts (his ask, 7 Dec 2026)
