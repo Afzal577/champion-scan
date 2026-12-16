@@ -600,6 +600,31 @@
   .sutab .suimgs { margin-top: 4px; } .sutab .suimg img { height: 44px; min-width: 40px; max-width: 90px; }
   .sutab .strvnote textarea { min-height: 50px; margin-top: 4px; }
   .sutab .suaddw { display: inline-block; width: 170px; vertical-align: middle; } .sutab .suaddw input { padding: 2px 8px; font-size: 12px; }
+  /* MarketInOut-style sheet (his ask, 16 Dec 2026): small font, tight rows, thin grid lines, plain links instead of pills */
+  .sutab { font-size: 12px; border-radius: 0; border: 1px solid #C9D3DD; border-collapse: collapse; max-width: 1180px; box-shadow: none; }
+  .sutab th { font-size: 11px; text-transform: none; letter-spacing: 0; font-weight: 700; color: var(--ink); background: #E9EEF3; padding: 3px 6px; border: 1px solid #C9D3DD; }
+  .sutab td { padding: 2px 6px; border: 1px solid #DDE3E9; line-height: 1.45; vertical-align: middle; }
+  .sutab tbody tr:nth-child(even) td { background: #F7F9FB; } .sutab tbody tr:hover td { background: #FFF8DC; }
+  html.dark .sutab th { background: #1E2A36; border-color: #33414F; } html.dark .sutab td { border-color: #2B3846; } html.dark .sutab tbody tr:nth-child(even) td { background: rgba(255,255,255,.03); } html.dark .sutab tbody tr:hover td { background: rgba(255,230,150,.08); }
+  .sutab .sud { font-weight: 400; } .sutab .sus { min-width: 0; } .sutab .sus b { font-size: 12px; } .sutab .suname { font-size: 11.5px; }
+  .sutab .sunote { display: inline; margin-left: 6px !important; font-size: 11.5px; border-left: 0; padding-left: 0; margin-top: 0; color: var(--mute); font-style: italic; }
+  .sutab .suth span, .sutab .suth span.m { background: none; padding: 0; margin: 0; border-radius: 0; font-size: 12px; font-weight: 400; color: var(--body); }
+  .sutab .suth span + span::before { content: ", "; } .sutab .suth span.m { font-weight: 600; color: var(--ink); }
+  .sutab .susp, .sutab .suix { line-height: 1.45; }
+  .sutab .stchip, .sutab .stchip.sumate { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 2px 0 0; font-size: 12px; font-weight: 600; color: var(--blue-d); cursor: pointer; vertical-align: baseline; }
+  .sutab .stchip:hover { text-decoration: underline; }
+  .sutab .stchip.sumate { color: #7A3FC4; font-weight: 700; } .sutab .stchip.sumate b { color: #7A3FC4; font-weight: 400; }
+  .sutab .suchip { margin: 0 6px 0 0; vertical-align: baseline; } .sutab .suchip .stchip { padding: 0; }
+  .sutab .suchip .sux { background: none; border: 0; padding: 0 0 0 1px; opacity: 0; } .sutab tr:hover .suchip .sux { opacity: .7; }
+  .sutab .stchip.suadd { color: var(--mute); font-weight: 400; }
+  .sutab .suact .rvb { width: 20px; height: 18px; line-height: 16px; font-size: 10px; border: 0; background: none; }
+  .sutab .suimg img { height: 30px; min-width: 30px; max-width: 60px; border-radius: 2px; }
+  .subox { border-radius: 4px; padding: 7px 9px; gap: 5px; font-size: 12px; box-shadow: 0 4px 14px rgba(18,43,69,.18); width: min(320px, calc(100% - 24px)); }
+  .subox textarea { min-height: 44px; font-size: 12px; border-radius: 2px; padding: 4px 6px; }
+  .subox .suchip .stchip { background: none; border: 0; padding: 0; font-size: 12px; font-weight: 600; color: var(--blue-d); border-radius: 0; }
+  .subox .suchip .sux { background: none; border: 0; padding: 0 6px 0 1px; color: var(--mute); }
+  .subox .suaddw input { border-radius: 2px; } .subox .suaddcur { border-radius: 2px; padding: 2px 8px; font-size: 12px; }
+  .subf button.ghost { border-radius: 2px; padding: 2px 9px; font-size: 11.5px; }
   .sucard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; position: relative; }
   .surow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 380px; gap: 18px; align-items: center; cursor: pointer; }
   .surow:hover .suopen { text-decoration: underline; }
