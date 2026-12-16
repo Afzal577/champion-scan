@@ -572,6 +572,7 @@
   #mhead.s3h .s3b1.subtn.on { background: #7A3FC4; border-color: #7A3FC4; color: #fff; }
   .subox { position: absolute; z-index: 8; left: 12px; bottom: 38px; width: min(360px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--body); }
   .subox[hidden] { display: none; }
+  .subsup .sulab { order: -2; } .subox .suaddcur { order: -1; width: 100%; padding: 4px 10px; font-size: 12.5px; background: #7A3FC4; border-color: #7A3FC4; color: #fff; } .subox .suaddcur[hidden] { display: none; }
   .subsup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; } .subsup .sulab { width: 100%; font-size: 10.5px; }
   .subox .subchips { display: contents; } .subox .suchip .stchip { font-size: 11.5px; padding: 1px 4px 1px 8px; cursor: default; } .subox .suchip .sux { padding: 0 7px 0 3px; font-size: 12px; }
   .subox .suaddw { flex: 1 1 140px; position: relative; } .subox .suaddw input { padding: 2px 9px; font-size: 12px; border-color: var(--line); }
@@ -2746,6 +2747,10 @@
     }
     let th = []; try { th = stockThemes(S.data[S.market] || curData(), s).map((x) => x.t.name).slice(0, 4); } catch (e) {}
     suSet(id, { m: S.market, s: s.s, n: s.n, d: iso, tf: S.tf, px, c: "", sup, img: [], th, at: Date.now() });
+    const bx = $("suBox");
+    if (bx && !bx.hidden && bx.dataset.id && bx.dataset.id !== id && suAll()[bx.dataset.id]) {   // a box already open: this one is saved as its own row, no box (his ask)
+      suPaint(); suBoxSync(); wlToast(`⚑ Setup saved: ${s.s} · ${monYr(iso)}`); return;
+    }
     suPaint(); suBoxOpen(id);
   }
   function suPaint() {   // a ⚑ under every candle of this stock marked as a setup
@@ -2775,15 +2780,21 @@
     }
     b.hidden = false; b.dataset.id = id;
     const mates = suMates({ ...r, id });
-    b.innerHTML = `<div class="subh"><b>⚑ Setup saved</b><span>${esc(r.s)} · ${esc(monYr(r.d))}</span><span class="grow"></span><button type="button" class="x" data-a="x" aria-label="Close">✕</button></div>
-      <div class="subsup"><span class="sulab">Supporting charts</span><span class="subchips"></span><span class="suaddw"><input type="search" placeholder="+ Add stock or index" autocomplete="off" spellcheck="false"><span class="gres" hidden></span></span></div>
+    b.innerHTML = `<div class="subh"><b>⚑ Setup</b><span>${esc(r.s)} · ${esc(monYr(r.d))}</span><span class="grow"></span><button type="button" class="x" data-a="x" aria-label="Close">✕</button></div>
+      <div class="subsup"><span class="sulab">Supporting charts</span><button type="button" class="ghost suaddcur" data-a="addcur" hidden></button><span class="subchips"></span><span class="suaddw"><input type="search" placeholder="+ Add stock or index" autocomplete="off" spellcheck="false"><span class="gres" hidden></span></span></div>
       <textarea placeholder="Notes (optional). Paste a picture here to attach it"></textarea>
-      <div class="subf"><span class="note">${mates.length ? `Also setups in this move: ${mates.map((x) => esc(x.s)).join(", ")}` : ""}<span class="suimgn"></span></span><button type="button" class="ghost" data-a="undo">Undo</button><button type="button" class="ghost" data-a="done">Done</button></div>`;
+      <div class="subf"><span class="note">${mates.length ? `Also setups in this move: ${mates.map((x) => esc(x.s)).join(", ")}` : ""}<span class="suimgn"></span></span><button type="button" class="ghost" data-a="undo">Undo</button><button type="button" class="ghost" data-a="done">Save</button></div>`;
     // supporting charts right here (his ask, 16 Dec 2026): the suggested index and peers, × to remove, search to add
     const chips = b.querySelector(".subchips");
     const paintSup = () => { const cur = suAll()[id] || {}; chips.innerHTML = (cur.sup || []).map((x, j) => `<span class="suchip"><span class="stchip">${esc(suLab(x))}</span><button type="button" class="sux" data-rm="${j}" title="Remove" aria-label="Remove ${esc(suLab(x))}">×</button></span>`).join("") || `<span class="note">none</span>`; };
-    paintSup();
-    chips.addEventListener("click", (e) => { const x = e.target.closest("[data-rm]"); if (!x) return; const cur = suAll()[id]; if (!cur) return; suPatch(id, { sup: (cur.sup || []).filter((_, j) => j !== Number(x.dataset.rm)) }); paintSup(); });
+    paintSup(); b._paintSup = paintSup;
+    b.querySelector("[data-a=addcur]").addEventListener("click", () => {
+      const c = S.chartStock, cur = suAll()[id]; if (!c || !cur) return;
+      if (c.s !== cur.s && !(cur.sup || []).some((y) => y.s === c.s)) suPatch(id, { sup: [...(cur.sup || []), c.isIndex ? { s: c.s, n: c.n.replace(/ \(.*\)$/, ""), ix: 1 } : { s: c.s, n: c.n }] });
+      paintSup(); suBoxSync();
+    });
+    suBoxSync();
+    chips.addEventListener("click", (e) => { const x = e.target.closest("[data-rm]"); if (!x) return; const cur = suAll()[id]; if (!cur) return; suPatch(id, { sup: (cur.sup || []).filter((_, j) => j !== Number(x.dataset.rm)) }); paintSup(); suBoxSync(); });
     {
       const ai = b.querySelector(".suaddw input"), box = b.querySelector(".suaddw .gres"); let res = [], sel = 0;
       const paint = () => {
@@ -2819,6 +2830,17 @@
     b.querySelector("[data-a=done]").addEventListener("click", suBoxClose);
     b.querySelector("[data-a=undo]").addEventListener("click", () => { const cur = suAll()[id]; if (cur) suSet(id, { ...cur, del: 1 }); suBoxClose(); suPaint(); wlToast("Setup removed"); });
     setTimeout(() => ta.focus(), 30);
+  }
+  // the one-click "+ Add <this chart>" in the open box follows the chart on screen
+  function suBoxSync() {
+    const b = $("suBox"); if (!b || b.hidden || !b.dataset.id) return;
+    const btn = b.querySelector("[data-a=addcur]"), cur = suAll()[b.dataset.id], c = S.chartStock;
+    if (!btn) return;
+    if (!cur || cur.del) { suBoxClose(); return; }
+    const show = c && c.s !== cur.s && !(cur.sup || []).some((y) => y.s === c.s);
+    btn.hidden = !show; if (show) btn.textContent = `+ Add ${c.isIndex ? c.n.replace(/ \(.*\)$/, "") : c.s}`;
+    const hd = b.querySelector(".subh span"); if (hd) hd.textContent = `${cur.s} · ${monYr(cur.d)}`;
+    if (b._paintSup) b._paintSup();
   }
   function suBoxClose() { const b = $("suBox"); if (b) { b.hidden = true; b.innerHTML = ""; } }
   function suPaste(e, id) {
@@ -5389,7 +5411,7 @@
     $("tfMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) { $("tfMenu").hidden = true; setTf(b.dataset.tf); } });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
     $("suBtn").addEventListener("click", (e) => { e.stopPropagation(); suStart(); });
-    suBoxClose(); S.suPick = false;
+    S.suPick = false; suBoxSync();   // the setup box stays open while he browses other charts (his ask, 16 Dec 2026)
     $("brBtn")?.addEventListener("click", (e) => {   // show / hide the breadth line on index charts; remembered
       e.stopPropagation(); S.breadthOn = !S.breadthOn; store.set("mp.breadth", S.breadthOn ? "1" : "0");
       e.currentTarget.classList.toggle("on", S.breadthOn); e.currentTarget.textContent = `Breadth ${S.breadthOn ? "on" : "off"}`;
