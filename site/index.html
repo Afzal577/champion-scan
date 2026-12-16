@@ -569,15 +569,15 @@
   .stchip.off { opacity: .5; cursor: default; }
   .stchip.hit { outline: 2px solid #0C86D0; outline-offset: 1px; }
   /* Setups (his ask, 16 Dec 2026) */
-  #mhead.s3h .s3b1.subtn.on { background: #D97706; border-color: #D97706; color: #fff; }
+  #mhead.s3h .s3b1.subtn.on { background: var(--blue-d); border-color: var(--blue-d); color: #fff; }
   .subox { position: absolute; z-index: 8; left: 12px; bottom: 38px; width: min(360px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(18,43,69,.18); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--body); }
   .subox[hidden] { display: none; }
-  .subsup .sulab { order: -2; } .subox .suaddcur { order: -1; width: 100%; padding: 4px 10px; font-size: 12.5px; background: #D97706; border-color: #D97706; color: #fff; } .subox .suaddcur[hidden] { display: none; }
+  .subsup .sulab { order: -2; } .subox .suaddcur { order: -1; width: 100%; padding: 4px 10px; font-size: 12.5px; background: var(--blue-d); border-color: var(--blue-d); color: #fff; } .subox .suaddcur[hidden] { display: none; }
   .subsup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; } .subsup .sulab { width: 100%; font-size: 10.5px; }
   .subox .subchips { display: contents; } .subox .suchip .stchip { font-size: 11.5px; padding: 1px 4px 1px 8px; cursor: default; } .subox .suchip .sux { padding: 0 7px 0 3px; font-size: 12px; }
   .subox .suaddw { flex: 1 1 140px; position: relative; } .subox .suaddw input { padding: 2px 9px; font-size: 12px; border-color: var(--line); }
   .subox .suaddw .gres { top: calc(100% + 4px); }
-  .subh { display: flex; align-items: center; gap: 8px; } .subh b { color: #D97706; } .subh .grow { flex: 1; }
+  .subh { display: flex; align-items: center; gap: 8px; } .subh b { color: var(--blue-d); } .subh .grow { flex: 1; }
   .subh .x { background: none; border: 0; color: var(--mute); cursor: pointer; font-size: 14px; padding: 0 2px; }
   .subox textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); resize: vertical; }
   .subf { display: flex; align-items: center; gap: 6px; } .subf .note { flex: 1; font-size: 11.5px; color: var(--mute); } .subf button.ghost { padding: 3px 11px; font-size: 12px; }
@@ -588,12 +588,12 @@
   .sutab tr:last-child td { border-bottom: 0; } .sutab tbody tr:hover td { background: var(--tint); }
   .sutab .suhd { cursor: pointer; } .sutab .sud { white-space: nowrap; font-weight: 600; color: var(--ink); } .sutf { font-size: 11px; color: var(--mute); font-weight: 500; }
   .sutab .sus { min-width: 170px; } .sutab .sus b { color: var(--blue-d); font-size: 13.5px; } .sutab .sus:hover b { text-decoration: underline; } .sutab .suname { font-size: 12px; color: var(--mute); }
-  .sutab .sunote { background: none; border-radius: 0; line-height: 1.4; margin-top: 3px; font-size: 12px; color: var(--ink); border-left: 2px solid #D97706; padding-left: 6px; white-space: pre-wrap; max-width: 340px; }
-  .sutab .suth span { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--ind-ink); background: var(--sec-bg); border-radius: 999px; padding: 1px 7px; margin: 0 3px 2px 0; white-space: nowrap; } .sutab .suth span.m { background: #FDF0DC; color: #92400E; }
+  .sutab .sunote { background: none; border-radius: 0; line-height: 1.4; margin-top: 3px; font-size: 12px; color: var(--ink); border-left: 2px solid var(--blue-d); padding-left: 6px; white-space: pre-wrap; max-width: 340px; }
+  .sutab .suth span { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--ind-ink); background: var(--sec-bg); border-radius: 999px; padding: 1px 7px; margin: 0 3px 2px 0; white-space: nowrap; } .sutab .suth span.m { background: var(--sec-bg); color: var(--ink); }
   .sutab .susp, .sutab .suix { line-height: 1.9; } .sutab .stchip { font-size: 11.5px; padding: 1px 8px; }
   .sutab .suchip { display: inline-flex; margin: 0 3px 0 0; vertical-align: middle; } .sutab .suchip .stchip { border-radius: 999px 0 0 999px; padding-right: 4px; }
   .sutab .suchip .sux { font: inherit; font-size: 11px; line-height: 1; border: 1px solid var(--chip-line); border-left: 0; background: var(--chip); color: var(--mute); border-radius: 0 999px 999px 0; padding: 0 6px 0 3px; cursor: pointer; opacity: .5; } .sutab .suchip:hover .sux { opacity: 1; }
-  .sutab .stchip.sumate { background: #D97706; border-color: #D97706; color: #fff; margin-right: 3px; vertical-align: middle; } .sutab .stchip.sumate b { color: #F6D9A8; font-weight: 600; }
+  .sutab .stchip.sumate { background: var(--blue-d); border-color: var(--blue-d); color: #fff; margin-right: 3px; vertical-align: middle; } .sutab .stchip.sumate b { color: var(--tint); font-weight: 600; }
   .sutab .stchip.suadd { padding: 1px 7px; vertical-align: middle; }
   .sutab .suth, .sutab .suact { display: table-cell; position: static; margin: 0; }
   .sutab .suact { white-space: nowrap; text-align: right; } .sutab .suact .rvb { width: 24px; height: 22px; line-height: 20px; font-size: 11px; opacity: .55; } .sutab tr:hover .suact .rvb, .sutab .suact .rvb.on { opacity: 1; }
@@ -613,7 +613,7 @@
   .sutab .susp, .sutab .suix { line-height: 1.45; }
   .sutab .stchip, .sutab .stchip.sumate { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 2px 0 0; font-size: 12px; font-weight: 600; color: var(--blue-d); cursor: pointer; vertical-align: baseline; }
   .sutab .stchip:hover { text-decoration: underline; }
-  .sutab .stchip.sumate { color: #D97706; font-weight: 700; margin-right: 7px; } .sutab .stchip.sumate b { color: #D97706; font-weight: 400; }
+  .sutab .stchip.sumate { color: var(--blue-d); font-weight: 600; margin-right: 7px; text-decoration: underline; text-underline-offset: 2px; }
   .sutab .suchip { margin: 0 6px 0 0; vertical-align: baseline; } .sutab .suchip .stchip { padding: 0; }
   .sutab .suchip .sux { background: none; border: 0; padding: 0 0 0 1px; opacity: 0; } .sutab tr:hover .suchip .sux { opacity: .7; }
   .sutab .stchip.suadd { color: var(--mute); font-weight: 400; }
@@ -630,19 +630,19 @@
   .surow:hover .suopen { text-decoration: underline; }
   .sut { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .suopen { font-size: 19px; font-weight: 700; color: var(--blue-d); }
   .suname { font-size: 13.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .suth { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .suth span { font-size: 12px; font-weight: 600; color: var(--ind-ink); background: var(--sec-bg); border-radius: 999px; padding: 2px 9px; } .suth span.m { background: #FDF0DC; color: #92400E; }
-  .sudate { display: flex; flex-direction: column; gap: 2px; } .sudate b { font-size: 14px; color: #D97706; } .sudate span { font-size: 11.5px; color: var(--mute); }
+  .suth { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .suth span { font-size: 12px; font-weight: 600; color: var(--ind-ink); background: var(--sec-bg); border-radius: 999px; padding: 2px 9px; } .suth span.m { background: var(--sec-bg); color: var(--ink); }
+  .sudate { display: flex; flex-direction: column; gap: 2px; } .sudate b { font-size: 14px; color: var(--blue-d); } .sudate span { font-size: 11.5px; color: var(--mute); }
   .sunums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border-left: 1px solid var(--line); padding-left: 18px; }
   .sunums div { display: flex; flex-direction: column; gap: 1px; } .sunums span { white-space: nowrap; font-size: 10.5px; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
   .sunums b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; } .sunums b.pos { color: #0C8F69; } .sunums b.neg { color: #C9363E; } .sunums i { font-style: normal; font-size: 11px; color: var(--mute); }
   .sumeta { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; margin-right: 150px; }
   .sumeta .sulab { min-width: 108px; }
-  .sunote { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); background: var(--tint); border-left: 3px solid #D97706; border-radius: 0 8px 8px 0; padding: 7px 11px; white-space: pre-wrap; }
+  .sunote { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); background: var(--tint); border-left: 3px solid var(--blue-d); border-radius: 0 8px 8px 0; padding: 7px 11px; white-space: pre-wrap; }
   .suact { position: absolute; right: 18px; bottom: 12px; display: flex; gap: 4px; } .suact .rvb { margin: 0; }
-  .sugroup { border: 1px solid rgba(217,119,6,.35); border-radius: 14px; background: rgba(217,119,6,.05); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-  .sugh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 2px 6px; font-size: 13px; color: var(--body); } .sugh b { color: #D97706; font-size: 14px; } .sugl { font-weight: 600; color: var(--ink); }
+  .sugroup { border: 1px solid rgba(12,134,208,.35); border-radius: 14px; background: rgba(12,134,208,.05); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .sugh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 2px 6px; font-size: 13px; color: var(--body); } .sugh b { color: var(--blue-d); font-size: 14px; } .sugl { font-weight: 600; color: var(--ink); }
   @media (max-width: 860px) { .surow { grid-template-columns: 1fr; gap: 10px; } .sunums { border-left: 0; padding-left: 0; } .sumeta { margin-right: 0; } .suact { position: static; justify-content: flex-end; } .sumeta .sulab { min-width: 0; } }
-  .stchip.sumate { color: #D97706; border-color: rgba(217,119,6,.35); }
+  .stchip.sumate { color: var(--blue-d); border-color: rgba(12,134,208,.35); }
   .susup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .sulab { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
   .suchip { display: inline-flex; align-items: stretch; }
@@ -2728,7 +2728,7 @@
   // xs.su[id] (synced with the watchlists, encrypted with the page password), id = market|symbol|day:
   // { m, s, n, d: the day, tf, px: close that day, c: note, sup: [{ s, n, ix }], img: [{ id }], at: when marked, t, del }.
   // Pictures are saved one file each in sync/setups/<id>.enc.json, encrypted with the page password (needs the sync token).
-  const SU_C = "#D97706";
+  const SU_C = "#0C86D0";
   S.suPick = false; S.suQ = ""; S.suSort = ["new", "old", "add"].includes(store.get("mp.suSort")) ? store.get("mp.suSort") : "new";
   S.suNote = null; S.suAdd = null;
   const suAll = () => xsGet().su || {};
