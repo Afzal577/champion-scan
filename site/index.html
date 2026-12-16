@@ -2814,7 +2814,7 @@
     if (!b) { b = document.createElement("div"); b.id = "suLb"; b.className = "sulb"; document.body.appendChild(b); b.addEventListener("click", () => { b.hidden = true; }); }
     b.innerHTML = `<img src="${url}" alt="">`; b.hidden = false;
   }
-  // a setup's chart and its supporting charts, all framed on the setup day; ‹ › walk them
+  // a setup's chart and its supporting charts, all as on the setup day (Replay); ‹ › walk them
   function suOpen(r, sym) {
     const live = S.data[S.market] || curData();
     const by = new Map(live.stocks.map((x) => [x.s, x])), ix = new Map(idxList().map((x) => [x.s, idxStock(x)]));
@@ -2823,6 +2823,8 @@
     const s = list.find((o) => o.s === sym) || list[0];
     if (r.tf && TFN[r.tf] && r.tf !== S.tf) setTf(r.tf);
     S.focusPending = { su: dayNum(r.d), main: r.s, syms: new Set(list.map((o) => o.s)) };
+    // as on the setup day (his ask, 16 Dec 2026): the chart opens in Replay ending at the setup candle; ▶ / Shift + → step on
+    S.rp.day = dayNum(r.d); S.rp.pick = false; S.rp.off = false; S.rpRs = null;
     openChart(live, s, list);
   }
   const SU_PERF = new Map();   // setup id -> its numbers (close that day, best close after, now)
@@ -2858,7 +2860,7 @@
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0), old: (a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0), add: (a, b) => (b.at || 0) - (a.at || 0) };
     rows.sort(SORTS[S.suSort]);
     const html = rows.map((r, i) => `<article class="stcard sucard" data-i="${i}">
-        <header class="suhd" title="Open the chart as on the setup day, with what happened after"><h3><span class="suopen">${esc(r.s)}</span> <span class="suname">${esc(r.n || "")}</span></h3>
+        <header class="suhd" title="Open the chart as on the setup day (Replay: ▶ steps forward)"><h3><span class="suopen">${esc(r.s)}</span> <span class="suname">${esc(r.n || "")}</span></h3>
           <span class="stper">⚑ ${esc(monYr(r.d))} · ${esc(TFN[r.tf] || "Daily")}</span></header>
         <div class="ststats suhd" data-perf="${esc(r.id)}">${SU_PERF.get(r.id) || `<div><b>·</b><span>loading</span></div>`}</div>
         <div class="susup"><span class="sulab">Supporting charts</span>${(r.sup || []).map((x, j) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove from this setup" aria-label="Remove">×</button></span>`).join("")}${S.suAdd === r.id
