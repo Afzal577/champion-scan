@@ -1514,6 +1514,7 @@
       <button data-v="live"><span class="dk">Live Themes</span><span class="ph">Live</span></button>
       <button data-v="study"><span class="dk">Theme Study</span><span class="ph">Study</span></button>
       <button data-v="setups">Setups</button>
+      <button data-v="wsetups"><span class="dk">Weekly Setups</span><span class="ph">W Setups</span></button>
       <button data-v="breakouts"><span class="dk">Past Breakouts</span><span class="ph">Breakouts</span></button>
       <button data-v="ignitions"><span class="dk">Theme Ignitions</span><span class="ph">Ignitions</span></button>
       <button data-v="watch">★ Watchlist</button>
@@ -2887,7 +2888,7 @@
   const SU_WIN = 28;
   function suMates(r) {
     const all = suList(), out = [];
-    for (const x of all) if (x.s !== r.s && Math.abs(dayNum(x.d) - dayNum(r.d)) <= SU_WIN && suClusters([r, { ...x, d: r.d }]).length === 1) out.push(x);
+    for (const x of all) if (x.s !== r.s && (x.tf === "w") === (r.tf === "w") && Math.abs(dayNum(x.d) - dayNum(r.d)) <= SU_WIN && suClusters([r, { ...x, d: r.d }]).length === 1) out.push(x);
     return out.sort((a, b) => a.d.localeCompare(b.d));
   }
   // a setup's chart and its supporting charts, all as on the setup day (Replay); ‹ › walk them
@@ -2928,10 +2929,11 @@
     };
     await Promise.all([work(), work(), work(), work()]);
   }
-  function suRerender() { const d = curData(); if (S.view === "setups" && d && !$("modal").classList.contains("open")) { const y = scrollY; renderSetups(d); scrollTo(0, y); } }
+  function suRerender() { const d = curData(); if ((S.view === "setups" || S.view === "wsetups") && d && !$("modal").classList.contains("open")) { const y = scrollY; renderSetups(d); scrollTo(0, y); } }
   function renderSetups(d) {
     const q = S.suQ.trim().toLowerCase().replace(/^(nse|bse|nasdaq|nyse|amex):/, "");
-    const all = suList();
+    // Weekly Setups (his ask, 16 Dec 2026): setups marked on a weekly chart have their own tab; Setups keeps the rest
+    const W = S.view === "wsetups", all = suList().filter((r) => (r.tf === "w") === W);
     let rows = all.filter((r) => !q || r.s.toLowerCase().startsWith(q) || (r.n || "").toLowerCase().includes(q) || (r.c || "").toLowerCase().includes(q)
       || (r.sup || []).some((x) => x.s.toLowerCase().startsWith(q)) || suThemes(r).th.some((t) => t.toLowerCase().includes(q)));
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0), old: (a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0), add: (a, b) => (b.at || 0) - (a.at || 0) };
@@ -2942,7 +2944,7 @@
       const peers = (r.sup || []).map((x, j) => [x, j]).filter(([x]) => !x.ix && !ms.has(x.s)), idx = (r.sup || []).map((x, j) => [x, j]).filter(([x]) => x.ix);
       const chip = ([x, j]) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove" aria-label="Remove">×</button></span>`;
       return `<tr data-i="${i}">
-        <td class="sud suhd">${esc(monYr(r.d))}${r.tf && r.tf !== "d" ? ` <span class="sutf">${esc(TFN[r.tf])}</span>` : ""}</td>
+        <td class="sud suhd">${r.tf === "w" ? `<span class="sutf">w/e</span> ` : ""}${esc(monYr(r.d))}${r.tf === "m" ? ` <span class="sutf">Monthly</span>` : ""}</td>
         <td class="sus suhd"><b>${esc(r.s)}</b> <span class="suname">${esc(shortName(r.n || ""))}</span>${r.c && S.suNote !== r.id ? `<div class="sunote">${esc(r.c)}</div>` : ""}${S.suNote === r.id ? `<div class="strvnote"><textarea id="suTa" placeholder="Notes on this setup. Paste a picture here to attach it"></textarea></div>` : ""}${(r.img || []).length ? `<div class="suimgs">${r.img.map((p, j) => `<span class="suimg"><img data-img="${esc(p.id)}" alt="Picture ${j + 1}" title="Click to enlarge"><button type="button" class="sux" data-rmimg="${j}" title="Remove this picture" aria-label="Remove picture">×</button></span>`).join("")}</div>` : ""}</td>
         <td class="suth">${th.map((t, j) => `<span class="${j ? "" : "m"}">${esc(t)}</span>`).join("")}</td>
         <td class="susp">${mates.map((x) => `<button type="button" class="stchip sumate" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}: also a setup, on ${esc(monYr(x.d))}. Opens on its own setup day">⚑ ${esc(x.s)} <b>${esc(monYr(x.d).replace(/ \d{4}$/, ""))}</b></button>`).join("")}${peers.map(chip).join("")}${S.suAdd === r.id
@@ -2954,13 +2956,13 @@
     const html = `<table class="sutab"><thead><tr><th>Date</th><th>Stock</th><th>Theme</th><th>Supporting stocks</th><th>Index</th><th></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table>`;
     const sorts = [["new", "Newest"], ["old", "Oldest"], ["add", "Recently marked"]];
     $("view").innerHTML = `
-      <div class="toolbar" data-sum="${esc(`Setups · ${rows.length}`)}">
+      <div class="toolbar" data-sum="${esc(`${W ? "Weekly Setups" : "Setups"} · ${rows.length}`)}">
         <input type="search" id="suQ" class="stq" placeholder="Search a stock, theme or your notes" value="${esc(S.suQ)}">
         <div class="seg" id="suSort">${sorts.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.suSort === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <span class="grow"></span>
-        <span class="note">${rows.length} setup${rows.length === 1 ? "" : "s"}</span>
+        <span class="note">${rows.length} ${W ? "weekly " : ""}setup${rows.length === 1 ? "" : "s"}</span>
       </div>
-      ${rows.length ? `<div class="sulist">${html}</div>` : `<div class="card empty">${all.length ? "No setup matches that search." : "No setups yet. On any chart, click ⚑ Setup (or press S), then click the candle. It lands here with the index and the closest peers as supporting charts."}</div>`}`;
+      ${rows.length ? `<div class="sulist">${html}</div>` : `<div class="card empty">${all.length ? "No setup matches that search." : (W ? "No weekly setups yet. On a chart switched to Weekly, click ⚑ Setup (or press S), then click the week's candle." : "No setups yet. On any chart, click ⚑ Setup (or press S), then click the candle. It lands here with the index and the closest peers as supporting charts. Setups marked on a weekly chart go to Weekly Setups.")}</div>`}`;
     const qi = $("suQ");
     qi.addEventListener("input", () => { S.suQ = qi.value; const at = qi.selectionStart; renderSetups(d); const n = $("suQ"); n.focus(); n.setSelectionRange(at, at); });
     qi.addEventListener("keydown", (e) => e.stopPropagation());
@@ -4539,11 +4541,11 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" || S.view === "setups" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "setups" || S.view === "wsetups" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
-    else if (S.view === "setups") renderSetups(d);
+    else if (S.view === "setups" || S.view === "wsetups") renderSetups(d);
     else if (S.view === "breakouts") renderBreakouts(d);
     else if (S.view === "ignitions") renderIgnitions(d);
     else if (S.view === "live") renderLive(d);
@@ -4558,7 +4560,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "setups", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "setups", "wsetups", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
