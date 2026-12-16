@@ -579,6 +579,8 @@
   .sucard .suhd { cursor: pointer; } .sucard header.suhd:hover .suopen { text-decoration: underline; }
   .suopen { color: var(--blue-d); } .suname { font-size: 13px; font-weight: 500; color: var(--mute); }
   .sucard .stper { color: #7A3FC4; font-weight: 600; }
+  .styear.sugrp { box-shadow: inset 4px 0 0 #7A3FC4; } .sucard.sulink { box-shadow: inset 3px 0 0 #7A3FC4, var(--shadow); }
+  .stchip.sumate { color: #7A3FC4; border-color: rgba(122,63,196,.35); }
   .susup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .sulab { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
   .suchip { display: inline-flex; align-items: stretch; }
@@ -2729,10 +2731,10 @@
       b.addEventListener("click", (e) => e.stopPropagation());
     }
     b.hidden = false; b.dataset.id = id;
-    const sup = (r.sup || []).map((x) => esc(suLab(x))).join(", ");
+    const sup = (r.sup || []).map((x) => esc(suLab(x))).join(", "), mates = suMates({ ...r, id });
     b.innerHTML = `<div class="subh"><b>⚑ Setup saved</b><span>${esc(r.s)} · ${esc(monYr(r.d))}</span><span class="grow"></span><button type="button" class="x" data-a="x" aria-label="Close">✕</button></div>
       <textarea placeholder="Notes (optional). Paste a picture here to attach it"></textarea>
-      <div class="subf"><span class="note">${sup ? `Supporting charts: ${sup}` : "In the Setups tab"}<span class="suimgn"></span></span><button type="button" class="ghost" data-a="undo">Undo</button><button type="button" class="ghost" data-a="done">Done</button></div>`;
+      <div class="subf"><span class="note">${mates.length ? `Grouped with ${mates.map((x) => esc(x.s)).join(", ")}. ` : ""}${sup ? `Supporting charts: ${sup}` : "In the Setups tab"}<span class="suimgn"></span></span><button type="button" class="ghost" data-a="undo">Undo</button><button type="button" class="ghost" data-a="done">Done</button></div>`;
     const ta = b.querySelector("textarea"); ta.value = r.c || "";
     ta.addEventListener("input", () => suPatch(id, { c: ta.value.trim() }));
     ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); suBoxClose(); } });
@@ -2814,17 +2816,47 @@
     if (!b) { b = document.createElement("div"); b.id = "suLb"; b.className = "sulb"; document.body.appendChild(b); b.addEventListener("click", () => { b.hidden = true; }); }
     b.innerHTML = `<img src="${url}" alt="">`; b.hidden = false;
   }
+  // setups in the same group within a few days of each other (his ask, 16 Dec 2026): same industry, a shared theme, or one
+  // is the other's supporting chart, marked within SU_GAP calendar days (about 5 trading days) of another in the group,
+  // chained. Linked setups show together in the Setups tab and open as one list of charts, each on its own day.
+  const SU_GAP = 7;
+  function suClusters(rows) {
+    const live = S.data[S.market] || curData() || { stocks: [] }, by = new Map(live.stocks.map((x) => [x.s, x]));
+    const tn = (ti) => ((live.themes || [])[ti] || {}).name;
+    const ths = (o) => new Set(((o && o.th) || []).map(([ti]) => ti).filter((ti) => tn(ti) && !PEER_UMBRELLA.has(tn(ti))));
+    const rel = (a, b) => {
+      if ((a.sup || []).some((x) => x.s === b.s) || (b.sup || []).some((x) => x.s === a.s)) return true;
+      const oa = by.get(a.s), ob = by.get(b.s); if (!oa || !ob) return false;
+      if (oa.ind && oa.sec === ob.sec && oa.ind === ob.ind) return true;
+      const tb = ths(ob); for (const t of ths(oa)) if (tb.has(t)) return true;
+      return false;
+    };
+    const par = rows.map((_, i) => i), f = (i) => par[i] === i ? i : (par[i] = f(par[i]));
+    for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++)
+      if (Math.abs(dayNum(rows[i].d) - dayNum(rows[j].d)) <= SU_GAP && rows[i].s !== rows[j].s && f(i) !== f(j) && rel(rows[i], rows[j])) par[f(j)] = f(i);
+    const out = new Map();
+    rows.forEach((r, i) => { const k = f(i); if (!out.has(k)) out.set(k, []); out.get(k).push(r); });
+    const label = (g) => {   // what the group has in common
+      const os = g.map((r) => by.get(r.s)).filter(Boolean);
+      if (os.length === g.length && os.every((o) => o.ind && o.ind === os[0].ind && o.sec === os[0].sec)) return os[0].ind;
+      if (os.length === g.length) { let com = ths(os[0]); for (const o of os.slice(1)) { const t = ths(o); com = new Set([...com].filter((x) => t.has(x))); } if (com.size) return tn([...com][0]); }
+      return "";
+    };
+    return [...out.values()].map((g) => ({ g: g.slice().sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s)), label: g.length > 1 ? label(g) : "" }));
+  }
+  const suMates = (r) => { const c = suClusters(suList()).find((c) => c.g.some((x) => x.id === r.id)); return c ? c.g.filter((x) => x.id !== r.id) : []; };
   // a setup's chart and its supporting charts, all as on the setup day (Replay); ‹ › walk them
   function suOpen(r, sym) {
     const live = S.data[S.market] || curData();
     const by = new Map(live.stocks.map((x) => [x.s, x])), ix = new Map(idxList().map((x) => [x.s, idxStock(x)]));
     const obj = (x) => ix.get(x.s) || by.get(x.s) || { s: x.s, n: x.n || x.s, x: "" };
-    const list = [obj(r), ...(r.sup || []).filter((x) => x.s !== r.s).map(obj)];
+    const seen = new Set(), list = [r, ...suMates(r), ...(r.sup || [])].filter((x) => !seen.has(x.s) && seen.add(x.s)).map(obj);
     const s = list.find((o) => o.s === sym) || list[0];
     if (r.tf && TFN[r.tf] && r.tf !== S.tf) setTf(r.tf);
     S.focusPending = { su: dayNum(r.d), main: r.s, syms: new Set(list.map((o) => o.s)) };
+    S.suDays = new Map([r, ...suMates(r)].map((x) => [x.s, dayNum(x.d)]));   // ‹ › to a linked setup goes to its own day
     // as on the setup day (his ask, 16 Dec 2026): the chart opens in Replay ending at the setup candle; ▶ / Shift + → step on
-    S.rp.day = dayNum(r.d); S.rp.pick = false; S.rp.off = false; S.rpRs = null;
+    S.rp.day = S.suDays.get(s.s) ?? dayNum(r.d); S.rp.pick = false; S.rp.off = false; S.rpRs = null;
     openChart(live, s, list);
   }
   const SU_PERF = new Map();   // setup id -> its numbers (close that day, best close after, now)
@@ -2859,10 +2891,18 @@
       || (r.sup || []).some((x) => x.s.toLowerCase().startsWith(q)));
     const SORTS = { new: (a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0), old: (a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0), add: (a, b) => (b.at || 0) - (a.at || 0) };
     rows.sort(SORTS[S.suSort]);
-    const html = rows.map((r, i) => `<article class="stcard sucard" data-i="${i}">
+    {   // same-day setups of one group sit together, in the order of their first one
+      const cl = suClusters(rows), first = new Map(); cl.forEach((c) => c.g.forEach((r) => first.set(r.id, c)));
+      const done = new Set(), ord = [];
+      for (const r of rows) { const c = first.get(r.id); if (done.has(c)) continue; done.add(c); ord.push(c); }
+      rows = []; S.suHead = new Map(); S.suMate = new Map();
+      for (const c of ord) { if (c.g.length > 1) S.suHead.set(c.g[0].id, c); for (const r of c.g) { S.suMate.set(r.id, c.g.filter((x) => x !== r)); rows.push(r); } }
+    }
+    const html = rows.map((r, i) => `${S.suHead.has(r.id) ? `<div class="styear sugrp">⚑ ${S.suHead.get(r.id).g.length} setups ${(() => { const g = S.suHead.get(r.id).g, a = g[0].d, z = g[g.length - 1].d; return a === z ? `on ${esc(monYr(a))}` : `${esc(monYr(a))} → ${esc(monYr(z))}`; })()}${S.suHead.get(r.id).label ? ` · ${esc(S.suHead.get(r.id).label)}` : ""}</div>` : ""}<article class="stcard sucard${S.suMate.get(r.id).length ? " sulink" : ""}" data-i="${i}">
         <header class="suhd" title="Open the chart as on the setup day (Replay: ▶ steps forward)"><h3><span class="suopen">${esc(r.s)}</span> <span class="suname">${esc(r.n || "")}</span></h3>
           <span class="stper">⚑ ${esc(monYr(r.d))} · ${esc(TFN[r.tf] || "Daily")}</span></header>
         <div class="ststats suhd" data-perf="${esc(r.id)}">${SU_PERF.get(r.id) || `<div><b>·</b><span>loading</span></div>`}</div>
+        ${S.suMate.get(r.id).length ? `<div class="susup"><span class="sulab">Same group</span>${S.suMate.get(r.id).map((x) => `<button type="button" class="stchip sumate" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}: a setup on ${esc(monYr(x.d))}">⚑ ${esc(x.s)}${x.d !== r.d ? ` <b>${esc(monYr(x.d).replace(/ \d{4}$/, ""))}</b>` : ""}</button>`).join("")}</div>` : ""}
         <div class="susup"><span class="sulab">Supporting charts</span>${(r.sup || []).map((x, j) => `<span class="suchip"><button type="button" class="stchip" data-s="${esc(x.s)}" title="${esc(x.n || x.s)} as on ${esc(monYr(r.d))}">${esc(suLab(x))}</button><button type="button" class="sux" data-rm="${j}" title="Remove from this setup" aria-label="Remove">×</button></span>`).join("")}${S.suAdd === r.id
           ? `<span class="suaddw"><input type="search" id="suAddIn" placeholder="Symbol, name or index" autocomplete="off" spellcheck="false"><span class="gres" id="suAddRes" hidden></span></span>`
           : `<button type="button" class="stchip suadd" data-a="add" title="Add another stock's or an index's chart">+ Chart</button>`}</div>
@@ -5416,6 +5456,7 @@
     const r = charts[0] && chartData ? charts[0].timeScale().getVisibleLogicalRange() : null;
     S.zoomKeep = r ? { w: r.to - r.from, gap: 0 } : null;
     S.navIdx = (S.navIdx + dir + n) % n; S.peerNav = null;
+    if (S.suDays && S.suDays.has(S.navList[S.navIdx].s) && rpOn()) { S.rp.day = S.suDays.get(S.navList[S.navIdx].s); S.rpRs = null; }
     openChart(curData(), S.navList[S.navIdx]);
   }
   $("mtags").addEventListener("click", (e) => {
@@ -5738,7 +5779,7 @@
     el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
   }
   function closeChart(silent, keepReplay) {
-    descClose(); suBoxClose(); S.suPick = false;
+    descClose(); suBoxClose(); S.suPick = false; S.suDays = null;
     if (!$("modal").classList.contains("open")) return;
     const lastSym = S.chartStock && S.chartStock.s;
     if (history.state && history.state.chart) history.replaceState({ mp: 1 }, "", location.href);   // closed by hand: Back won't reopen it
