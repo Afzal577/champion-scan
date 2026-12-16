@@ -545,6 +545,8 @@
   .stcard.rv-ok { box-shadow: inset 3px 0 0 #0C8F69, var(--shadow); } .stcard.rv-no { box-shadow: inset 3px 0 0 #C9363E, var(--shadow); }
   .stmy { margin: 0; font-size: 12px; color: var(--body); background: var(--tint); border-radius: 8px; padding: 6px 9px; }
   .strvnote .rvact { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .stdates label { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; font-size: 13px; color: var(--body); }
+  .stdates input[type=date] { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: var(--card); color: var(--ink); }
   .strvnote textarea { width: 100%; box-sizing: border-box; min-height: 60px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); }
   .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
   .styear { grid-column: 1 / -1; font-size: 15px; font-weight: 700; color: var(--ink); padding: 9px 12px; margin-top: 6px; border-radius: 6px; background: var(--sec-bg); box-shadow: inset 4px 0 0 var(--blue); }
@@ -2447,6 +2449,28 @@
   // and the ignitions approved or added on the Theme Ignitions page, each drawn from its own saved copy, so it stays fixed.
   S.stSec = ["ok", "todo", "no"].includes(store.get("mp.stSec")) ? store.get("mp.stSec") : "ok";
   S.stNote = null;
+  S.stDate = null;
+  // a theme with new dates (his ask, 16 Dec 2026): each stock's move from the close on or before the start to the close on
+  // or before the end, its best close in between, and the median; ignitions keep "best close" as their move
+  async function stRedate(t, a, b, ig) {
+    const da = dayNum(a), db = dayNum(b);
+    const stocks = await Promise.all(t.stocks.map(async (x) => {
+      try {
+        const k = await loadCandles(S.market, x.s);
+        let ia = -1, ib = -1;
+        for (let i = 0; i < k.t.length; i++) { if (k.t[i] <= da) ia = i; if (k.t[i] <= db) ib = i; }
+        if (ia < 0) ia = 0;
+        if (ib <= ia) return { ...x, mv: null, pk: null };
+        let hi = k.c[ia]; for (let i = ia; i <= ib; i++) if (k.c[i] > hi) hi = k.c[i];
+        const mv = k.c[ib] / k.c[ia] - 1, pk = hi / k.c[ia] - 1;
+        return { ...x, mv: Math.round((ig ? pk : mv) * 1e4) / 1e4, pk: Math.round(pk * 1e4) / 1e4 };
+      } catch (e) { return { ...x, mv: null, pk: null }; }
+    }));
+    if (!stocks.some((x) => x.mv != null)) throw new Error("noprices");
+    const v = stocks.map((x) => x.mv).filter((x) => x != null).sort((p, q) => p - q), h = v.length >> 1;
+    return { ...JSON.parse(JSON.stringify(t)), start: a, end: b, med: Math.round((v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) * 1e4) / 1e4,
+      stocks: stocks.sort((p, q) => (q.mv ?? -9) - (p.mv ?? -9)), idx: [], ed: 1 };
+  }
   function renderStudy(d) {
     const live = S.data[S.market] || d, list = Array.isArray(live.study) ? live.study : [], fds = Array.isArray(live.study_find) ? live.study_find : [];
     if (live.ignitions) tsFill(live);
@@ -2502,8 +2526,9 @@
         <div class="stchips">${t.stocks.map((x) => `<button type="button" class="stchip${x.mv == null ? " off" : ""}${qs && x.s.toLowerCase().startsWith(qs) ? " hit" : ""}" data-s="${esc(x.s)}" title="${esc(x.n || x.s)}${ig ? (x.mv != null ? ` · best close ${pctTxt(x.mv)} after the ignition` : "") : x.pk != null ? ` · best close +${Math.round(x.pk * 100).toLocaleString("en-US")}% above the start` : x.mv == null ? " · no prices for this stock" : ""}${x.st2 ? ` · Stage 2 on the ${x.st2 === "W" ? "weekly" : "daily"} chart` : ""}">${esc(x.s)} <b class="${(x.mv ?? 0) >= 0 ? "pos" : "neg"}">${pctTxt(x.mv)}</b></button>`).join("")}</div>
         ${t.notes ? `<p class="stnote">${esc(t.notes)}</p>` : ""}
         ${it.c && S.stNote !== it.k ? `<p class="stmy">✎ ${esc(it.c)}</p>` : ""}
+        ${S.stDate === it.k ? `<div class="strvnote stdates"><label>Start <input type="date" id="stDa" value="${esc(t.start)}"></label><label>End <input type="date" id="stDb" value="${esc(t.end)}"></label><div class="rvact"><button type="button" class="ghost" data-a="dsave">Save dates and approve</button><button type="button" class="ghost" data-a="dcancel">Cancel</button></div></div>` : ""}
         ${S.stNote === it.k ? `<div class="strvnote"><textarea id="stTa" placeholder="A note on this theme">${esc(it.c)}</textarea><div class="rvact"><button type="button" class="ghost" data-a="save">Save note</button><button type="button" class="ghost" data-a="cancel">Cancel</button>${it.c ? `<button type="button" class="ghost" data-a="del">Delete note</button>` : ""}</div></div>` : ""}
-        <div class="strv"><button type="button" class="rvb ok${it.m === 1 ? " on" : ""}" data-m="1" title="${it.m === 1 ? "Back to review" : "Approve"}">✓</button><button type="button" class="rvb no${it.m === -1 ? " on" : ""}" data-m="-1" title="${it.m === -1 ? "Back to review" : "Not approved"}">✕</button><button type="button" class="rvb nt${it.c ? " on" : ""}" data-m="n" title="${it.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button></div>
+        <div class="strv"><button type="button" class="rvb ok${it.m === 1 ? " on" : ""}" data-m="1" title="${it.m === 1 ? "Back to review" : "Approve"}">✓</button><button type="button" class="rvb no${it.m === -1 ? " on" : ""}" data-m="-1" title="${it.m === -1 ? "Back to review" : "Not approved"}">✕</button><button type="button" class="rvb nt${it.c ? " on" : ""}" data-m="n" title="${it.c ? "Edit your note" : "Add a note"}">${RV_ICON}</button><button type="button" class="rvb dt${S.stDate === it.k ? " on" : ""}" data-m="d" title="Change the start or end date (approves the theme with the new dates)">📅</button></div>
       </article>`;
     });
     const secs = [["ok", "Approved"], ["todo", "To review"], ["no", "Not approved"]];
@@ -2522,6 +2547,7 @@
     qi.addEventListener("keydown", (e) => e.stopPropagation());
     $("stSort").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.stSort = b.dataset.k; store.set("mp.stSort", S.stSort); renderStudy(d); });
     $("stSec").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; S.stSec = b.dataset.k; S.stNote = null; store.set("mp.stSec", S.stSec); renderStudy(d); });
+    for (const id of ["stDa", "stDb"]) $(id)?.addEventListener("keydown", (e) => e.stopPropagation());
     const sta = $("stTa");
     if (sta) {
       sta.focus(); sta.setSelectionRange(sta.value.length, sta.value.length);
@@ -2532,6 +2558,20 @@
       const card = e.target.closest(".stcard"); if (!card) return;
       const it = rows[Number(card.dataset.i)], t = it.t;
       const na = e.target.closest(".strvnote button[data-a]");
+      if (na && na.dataset.a === "dcancel") { S.stDate = null; renderStudy(d); return; }
+      if (na && na.dataset.a === "dsave") {   // his ask, 16 Dec 2026: fix a theme's dates himself; moves are measured again on our prices
+        const a = $("stDa").value, b = $("stDb").value;
+        if (!a || !b || b <= a) { pageToast("The end date must be after the start date"); return; }
+        na.disabled = true; na.textContent = "Measuring…";
+        stRedate(t, a, b, it.src === "ig").then((nt) => {
+          const prev = tsAll()[it.k];
+          tsSet(it.k, { m: 1, snap: { ...nt, src: it.src }, ...(prev && prev.m === 1 ? {} : { auto: 0 }) });
+          S.stDate = null; pageToast(`${t.name}: dates changed to ${monYr(a)} → ${monYr(b)} · approved`, () => {
+            const x = xsGet(); x.ts = x.ts || {}; x.ts[it.k] = { ...(prev || {}), t: Date.now() }; xsSet(x); renderStudy(d); });
+          renderStudy(d);
+        }).catch(() => { na.disabled = false; na.textContent = "Save dates and approve"; pageToast("Couldn't load the prices; try again"); });
+        return;
+      }
       if (na) {
         if (na.dataset.a === "save") tsSet(it.k, { c: $("stTa").value.trim() });
         if (na.dataset.a === "cancel") tsSet(it.k, { c: S.stNote0 || "" });
@@ -2541,6 +2581,7 @@
       const rb = e.target.closest(".rvb");
       if (rb) {
         if (rb.dataset.m === "n") { S.stNote = S.stNote === it.k ? null : it.k; S.stNote0 = it.c; renderStudy(d); return; }
+        if (rb.dataset.m === "d") { S.stDate = S.stDate === it.k ? null : it.k; renderStudy(d); return; }
         const prev = tsAll()[it.k], nm = it.m === Number(rb.dataset.m) ? 0 : Number(rb.dataset.m);
         tsSet(it.k, { m: nm, ...(nm && !(prev && prev.snap) ? { snap: it.src === "ig" ? t : { ...JSON.parse(JSON.stringify(t)), src: it.src } } : {}) });
         pageToast(nm === 1 ? `Approved ${t.name}` : nm === -1 ? `Not approved: ${t.name}` : `${t.name} is back to review`, () => {
