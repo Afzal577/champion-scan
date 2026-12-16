@@ -4365,14 +4365,18 @@
   }
 
   let charts = [], chartData = null, chartCur = "USD";
+  const BR200_C = "#F08C00";   // colour of the "% above 200 SMA" breadth line
+  const brTxt = (p, n, of, i) => p[i] == null ? "·" : `${p[i].toFixed(1)}% (${num(n[i], 0)} of ${num(of[i], 0)})`;
   function fmtVol(v) { return v >= 1e7 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? (v / 1e3).toFixed(0) + "K" : String(v); }
   function setLegend(i) {
     const k = chartData; if (!k || i == null || i < 0 || i >= k.c.length) return;
     const d = new Date(k.t[i] * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="% of stocks within 15% of their all-time high">Breadth ${k.br[i] == null ? "·" : `${k.br[i].toFixed(1)}% (${num(k.brN[i], 0)} of ${num(k.brOf[i], 0)})`}</span>` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
+    $("chartLegend").innerHTML = `${d} &nbsp; ${k.br ? `<span style="color:#1DA1F2" title="% of stocks within 15% of their all-time high">Near ATH ${brTxt(k.br, k.brN, k.brOf, i)}</span>${k.ba ? ` &nbsp; <span style="color:${BR200_C}" title="% of stocks closing above their 200-day simple moving average">Above 200 SMA ${brTxt(k.ba, k.baN, k.baOf, i)}</span>` : ""}` : `<span style="color:#0C86D0">Avg Vol ${money(k.tov[i], chartCur)}</span>`}`;
     // the header's Avg Vol is live too (his ask, 6 Dec 2026): the hovered day's 20-day average, else the last bar's
     const bq = document.querySelector("#modal .mbr");   // breadth on the hovered day (his ask, 10 Dec 2026)
-    if (bq) { bq.hidden = !k.br; if (k.br) bq.querySelector("b").textContent = k.br[i] == null ? "·" : `${k.br[i].toFixed(1)}% (${num(k.brN[i], 0)} of ${num(k.brOf[i], 0)})`; }
+    if (bq) { bq.hidden = !k.br; if (k.br) bq.querySelector("b").textContent = brTxt(k.br, k.brN, k.brOf, i); }
+    const ba = document.querySelector("#modal .mba");
+    if (ba) { ba.hidden = !k.ba; if (k.ba) ba.querySelector("b").textContent = brTxt(k.ba, k.baN, k.baOf, i); }
     const av = document.querySelector("#modal .mav");
     const ad = document.querySelector("#modal .madr b"), a = adrAt(k, i);
     if (ad) ad.textContent = a == null ? "·" : a.toFixed(1) + "%";
@@ -4487,6 +4491,11 @@
         priceFormat: { type: "custom", minMove: 0.1, formatter: (v) => v.toFixed(1) + "%" } });
       ch.priceScale("br").applyOptions({ scaleMargins: { top: 0.76, bottom: 0.02 } });
       bl.setData(k.br.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+      if (k.ba) {   // % above the 200-day SMA, same 0-100 panel
+        ch.addLineSeries({ color: BR200_C, lineWidth: 1.5, priceScaleId: "br", priceLineVisible: false, lastValueVisible: true,
+          priceFormat: { type: "custom", minMove: 0.1, formatter: (v) => v.toFixed(1) + "%" } })
+          .setData(k.ba.map((v, i) => v == null ? null : { time: time(i), value: v }).filter(Boolean));
+      }
     } else {
       const vol = ch.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
       ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
@@ -4739,6 +4748,10 @@
         while (j < B.t.length && B.t[j] <= end) j++;
         const ok = j > 0 && B.t[j - 1] >= k.t[i];
         k.br.push(ok && B.of[j - 1] ? B.n[j - 1] / B.of[j - 1] * 100 : null); k.brN.push(ok ? B.n[j - 1] : null); k.brOf.push(ok ? B.of[j - 1] : null);
+        if (B.a) {   // second line: % of stocks above their 200-day SMA (his ask, 16 Dec 2026)
+          const A = ok && B.aof[j - 1] ? j - 1 : -1;
+          (k.ba ||= []).push(A >= 0 ? B.a[A] / B.aof[A] * 100 : null); (k.baN ||= []).push(A >= 0 ? B.a[A] : null); (k.baOf ||= []).push(A >= 0 ? B.aof[A] : null);
+        }
       }
     }
     if (lim != null && S.showNext && !rp) {
@@ -4816,7 +4829,7 @@
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
         <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>${s.isIndex && d && d.breadth ? `
-        <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: % of stocks that closed within 15% of their all-time high. Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
+        <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: % of stocks within 15% of their all-time high (blue) and % above their 200-day SMA (orange). Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
         <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
         <i class="s3sep"></i>
         <span class="mwl" id="mwl">${wlButton(s)}</span>
@@ -4827,7 +4840,7 @@
       ${S.appSeen ? `<button type="button" class="s3b1 mseen" id="mSeen"></button>` : ""}
       <button type="button" class="x s3x" id="mclose" aria-label="Close">✕</button>`;
     // Avg vol · ADR · RS sit inside the chart, top left, as one line of text like a chart legend (his pick "B", 10 Dec 2026)
-    $("cleg").innerHTML = `${s.isIndex && d && d.breadth ? `<div class="q mbr" title="% of the market's stocks within 15% of their all-time high on this day" hidden><span class="l">Breadth</span><b>·</b></div>` : ""}${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
+    $("cleg").innerHTML = `${s.isIndex && d && d.breadth ? `<div class="q mbr" title="% of the market's stocks within 15% of their all-time high on this day" hidden><span class="l" style="color:#1DA1F2">Near ATH</span><b>·</b></div><div class="q mba" title="% of the market's stocks closing above their 200-day simple moving average on this day" hidden><span class="l" style="color:${BR200_C}">Above 200 SMA</span><b>·</b></div>` : ""}${cs.vol && s.v != null ? `<div class="q mav" title="20-day average traded value"><span class="l">Avg vol</span><b>${cur0 === "INR" ? `${num(s.v, 0)} Cr` : `$${num(s.v, 0)}M`}</b></div>` : ""}${cs.adr ? `<div class="q madr" title="Average daily range, last 30 days"><span class="l">ADR</span><b>${s.adr != null ? s.adr.toFixed(1) + "%" : "·"}</b></div>` : ""}${cs.rs ? `<div class="qrs" id="mrs">${chartRsHtml(s)}</div><span class="crsw"><button class="crsbtn" id="crsBtn" type="button" title="Choose which RS the chart shows">▾</button><span class="crsmenu" id="crsMenu" hidden></span></span>` : ""}`;
     $("mbar").innerHTML = `<span class="mleg" id="chartLegend"></span><span class="mth" id="mth"></span>`;
     $("mbar").classList.toggle("rson", !!S.phRs);
     descClose(); S.chartDesc = null; S.chartDescW = "";

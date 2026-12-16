@@ -1440,15 +1440,36 @@ def fetch_index_charts(market):
 
 
 BREADTH_PCT = 0.15   # within 15% of the all-time high (his ask, 10 Dec 2026)
+BREADTH_SMA = 200    # second breadth line: % of stocks closing above their 200-day SMA (his ask, 16 Dec 2026)
+
+
+def sma_above(c, n=BREADTH_SMA):
+    """For each day: True / False = close above / not above its n-day simple moving average; None before n days of closes."""
+    c = np.asarray(c, dtype=float)
+    ok = np.isfinite(c)
+    cs = np.concatenate([[0.0], np.cumsum(np.where(ok, c, 0.0))])
+    cn = np.concatenate([[0], np.cumsum(ok)])
+    out = [None] * len(c)
+    if len(c) < n:
+        return out
+    k = cn[n:] - cn[:-n]                                  # closes in the window ending on day n-1, n, ...
+    sma = (cs[n:] - cs[:-n]) / np.maximum(k, 1)
+    valid = ok[n - 1:] & (k >= int(n * 0.9))              # a few missing days are fine
+    up = c[n - 1:] > sma
+    for j in np.flatnonzero(valid).tolist():
+        out[n - 1 + j] = bool(up[j])
+    return out
 
 
 def market_breadth(market, rows, prices, longd):
     """Market breadth line (his ask, 10 Dec 2026): on each day, how many of the market's rated stocks closed within 15%
     of their all-time high. All-time high = highest high since 2001: the cached monthly candles (2001 on) and daily
     candles (2012 on) before the daily prices, rescaled to them, then the daily prices; bad one-bar spikes cut back.
-    Returns {"t": [days since 1970], "n": [count], "of": [stocks with a price that day]} or None."""
+    Also: how many closed above their 200-day SMA ("a"), out of the stocks with 200 days of closes by then ("aof").
+    Returns {"t": [days since 1970], "n": [count], "of": [stocks with a price that day], "a": [...], "aof": [...]} or None."""
     epoch = np.datetime64("1970-01-01", "D")
     cnt, tot = {}, {}
+    acnt, atot = {}, {}
     used = 0
     for r in rows:
         p = prices.get(r["s"])
@@ -1471,6 +1492,7 @@ def market_breadth(market, rows, prices, longd):
                         prior = float(np.nanmax(mh[keep]))
             ath = np.maximum.accumulate(np.maximum(np.nan_to_num(h, nan=0.0), prior))
             near = c >= (1 - BREADTH_PCT) * ath
+            above = sma_above(c)
             t = (np.array([str(x)[:10] for x in d["dates"]], dtype="datetime64[D]") - epoch).astype(np.int64)
         except Exception:
             continue
@@ -1479,13 +1501,21 @@ def market_breadth(market, rows, prices, longd):
             tot[ti] = tot.get(ti, 0) + 1
             if ok:
                 cnt[ti] = cnt.get(ti, 0) + 1
+        for ti, ab in zip(t.tolist(), above):
+            if ab is not None:
+                atot[ti] = atot.get(ti, 0) + 1
+                if ab:
+                    acnt[ti] = acnt.get(ti, 0) + 1
     if not tot:
         return None
     big = max(tot.values())
     ts = [t for t in sorted(tot) if tot[t] >= 0.05 * big]   # drop holiday days where only a handful of stocks traded
     log(f"Market breadth {market}: {cnt.get(ts[-1], 0)} of {tot[ts[-1]]} stocks within {int(BREADTH_PCT * 100)}% of their"
         f" all-time high on the latest day; {len(ts)} days from {str(epoch + ts[0])}; {used} stocks")
-    return {"t": ts, "n": [cnt.get(t, 0) for t in ts], "of": [tot[t] for t in ts]}
+    log(f"Market breadth {market}: {acnt.get(ts[-1], 0)} of {atot.get(ts[-1], 0)} stocks above their {BREADTH_SMA}-day SMA"
+        f" on the latest day")
+    return {"t": ts, "n": [cnt.get(t, 0) for t in ts], "of": [tot[t] for t in ts],
+            "a": [acnt.get(t, 0) for t in ts], "aof": [atot.get(t, 0) for t in ts]}
 
 
 def chart_file_name(sym):
