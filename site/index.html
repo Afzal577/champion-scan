@@ -1592,9 +1592,9 @@
 <script>
 (() => {
   "use strict";
-  const WIN = [["r5", "5D"], ["r21", "21D"], ["r3", "3M"], ["r6", "6M"], ["r12", "12M"]];
+  const WIN = [["r42", "2M"], ["r3", "3M"], ["r6", "6M"], ["r12", "12M"]];   // RS 2M (42 days) added, 5D and 21D hidden (his ask, 17 Dec 2026)
   // RS columns the user chose to see (picker at the top); at least one
-  const visWin = () => { const v = WIN.filter(([k]) => S.rsCols.includes(k)); return v.length ? v : [WIN[2]]; };
+  const visWin = () => { const v = WIN.filter(([k]) => S.rsCols.includes(k)); return v.length ? v : [WIN[1]]; };
   const winOk = (k) => visWin().some(([x]) => x === k) ? k : visWin()[0][0];
   const rsHead = (l) => `<span class="dk2">RS </span>${l}`;
   const STRONG = 70;
@@ -1619,8 +1619,12 @@
     bm: store.get("mp.bm") || "money",      // breadth measure: money (share of traded value) | count
     group: null,                  // selected group key
     bw: store.get("mp.bw") || "r3", // breadth window
-    chartRs: (() => { try { const v = JSON.parse(store.get("mp.chartRs") || "null"); return Array.isArray(v) ? v : ["r3", "r6", "r12"]; } catch (e) { return ["r3", "r6", "r12"]; } })(),
-    rsCols: (() => { try { const v = JSON.parse(store.get("mp.rsCols") || "null"); return Array.isArray(v) && v.length ? v : ["r5", "r21", "r3", "r6", "r12"]; } catch (e) { return ["r5", "r21", "r3", "r6", "r12"]; } })(),
+    chartRs: (() => { const def = ["r42", "r3", "r6", "r12"]; try { let v = JSON.parse(store.get("mp.chartRs") || "null"); if (!Array.isArray(v)) return def;
+      if (!store.get("mp.rs42c")) { v = ["r42", ...v.filter((k) => k !== "r42")]; store.set("mp.rs42c", "1"); store.set("mp.chartRs", JSON.stringify(v)); }   // 2M joins the chart header once
+      return v; } catch (e) { return def; } })(),
+    rsCols: (() => { const def = ["r42", "r3", "r6", "r12"]; try { let v = JSON.parse(store.get("mp.rsCols") || "null"); if (!Array.isArray(v) || !v.length) return def;
+      if (!store.get("mp.rs42")) { v = ["r42", ...v.filter((k) => k !== "r42")]; store.set("mp.rs42", "1"); store.set("mp.rsCols", JSON.stringify(v)); }   // 2M joins once
+      return v; } catch (e) { return def; } })(),
     q: "",
     minN: Number(store.get("mp.minN") || 3), // hide groups smaller than this (industries, themes)
     lead: store.get("mp.lead") === "1",      // stock lists: RS 3M of 70 or above only
@@ -1692,7 +1696,7 @@
   // 15 minutes and pushes them, encrypted, to the branch live-<market>. They are laid over the nightly data while they
   // are for a newer day than it; Avg Vol, sectors, themes, Base Watch and history stay as the nightly update left them.
   const LIVE_REPO = "Afzal577/champion-scan";
-  const LIVE_F = ["c", "d1", "w1", "r5", "r21", "r3", "r6", "r9", "r12", "adr", "bo", "bd", "bgw",
+  const LIVE_F = ["c", "d1", "w1", "r5", "r21", "r42", "r3", "r6", "r9", "r12", "adr", "bo", "bd", "bgw",
     ...[10, 20, 50, 100, 150, 200].flatMap((n) => ["ma" + n, "mu" + n, "mk" + n])];
   const LIVE_SCANS = { k: "bo", kd: "bd", kgw: "bgw" };   // history field -> today's row flag
   async function fetchLive(m) {
@@ -1787,7 +1791,7 @@
     const x = (await h.months[month])[day];
     const stocks = x.i.map((ix, j) => {
       const u = h.u.stocks[ix];
-      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, v: x.v[j],
+      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, r42: (x.q && x.q[j]) || null, v: x.v[j],
         d1: x.dp ? x.dp[j] : null, w1: x.wp ? x.wp[j] : null };
     });
     for (const [hk, f] of [["k", "bo"], ["kd", "bd"], ["kb", "bwd"], ["kw", "bww"], ["kgw", "bgw"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers / Base Watch that day
@@ -1806,7 +1810,7 @@
       }
     }
     // rated that day but under the list floor: RS only, for replayed charts (his ask, 5 Dec 2026)
-    const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null }]));
+    const rsx = new Map((x.r || []).map(([k, a, b, c, w, mm, q]) => [h.u.rx[k], { r3: a || null, r6: b || null, r12: c || null, r5: w || null, r21: mm || null, r42: q || null }]));
     const d = Object.assign({}, today, { asOf: day, stocks, rated: x.n, past: true, hasF: Array.isArray(x.f), hasK: Array.isArray(x.k), hasKd: Array.isArray(x.kd), hasKb: Array.isArray(x.kb), hasKw: Array.isArray(x.kw), hasKgw: Array.isArray(x.kgw), rsx });
     for (const k of Object.keys(asOfCache)) if (k.startsWith(m)) delete asOfCache[k];   // keep one day per market
     asOfCache[ck] = d;
@@ -2032,7 +2036,7 @@
     const bLabel = WIN.find(([k]) => k === S.bw)[1];
 
     // V1 (his pick, 10 Dec 2026): the same frame as the stock lists, full width: a box on top, then a compact table
-    // with sortable headers and coloured RS cells. No AVOL or Day % here (his call): name, sector, stocks, RS 21D / 3M / 6M, breadth
+    // with sortable headers and coloured RS cells. No AVOL or Day % here (his call): name, sector, stocks, RS 2M / 3M / 6M, breadth
     const title = isTh ? "Themes" : isInd ? "Industries" : "Sectors";
     const toolbar = `
       <div class="toolbar gtbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
@@ -2044,7 +2048,7 @@
         <button type="button" class="ghost scanbtn ${S.hideFull ? "on" : ""}" id="hideFull" title="Hide the ${noun} whose stocks you've all marked as seen (on any industry, theme or sector page)">${S.hideFull ? "✓ " : ""}Hide fully seen${nFull ? ` (${nFull})` : ""}</button>
         <span class="grow"></span>
       </div>`;
-    const GW = [["r21", "21D"], ["r3", "3M"], ["r6", "6M"]];
+    const GW = [["r42", "2M"], ["r3", "3M"], ["r6", "6M"]];
     const nm = isTh ? "Theme" : isInd ? "Industry" : "Sector";
     const head = `<tr>
       ${th(nm, "name", S.gSort, "c-s gnm")}${isInd && !isTh ? th("Sector", "sec", S.gSort, "c-s") : isTh ? th("Group", "sec", S.gSort, "c-s") : ""}
@@ -3554,7 +3558,7 @@
   // ---- His own scans (his ask, 6 Dec 2026): conditions on RS 5D / 21D / 3M / 6M / 12M, Avg Vol, sector, industry and
   // theme; OR inside a group, AND between groups; run once (unsaved) or saved and renamed. Saved per market, synced
   // across devices with the watchlists. They run on the page's date, so a past date shows what the scan caught then.
-  const SCF = ["r5", "r21", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th", "wl"];   // + the SMA fields, added where they are defined
+  const SCF = ["r42", "r3", "r6", "r12", "v", "adr", "sec", "ind", "th", "wl"];   // + the SMA fields, added where they are defined
   const scSaved = (m = S.market) => ((xsGet().scans || {})[m] || []).filter((x) => x && x.id && Array.isArray(x.g));
   function scSave(list, m = S.market) {   // each scan carries its own time; a removed one leaves a dated tombstone
     const x = xsGet(), now = Date.now(); x.scans = x.scans || {}; x.del = x.del || {};
@@ -3589,7 +3593,7 @@
         : LCOL[c.k].cnt ? [["gt", "at least"], ["lt", "at most"], ["bt", "between"]] : [["gt", "above"], ["lt", "below"], ["bt", "between"]];
       const opt = (k) => `<option value="${k}" ${k === c.k ? "selected" : ""}>${esc(fl(k))}</option>`;
       return `<div class="scc" data-g="${gi}" data-c="${ci}">${ci ? `<span class="or">or</span>` : ""}
-        <select class="scf"><optgroup label="RS, volume, range">${["r5", "r21", "r3", "r6", "r12", "v", "adr"].map(opt).join("")}</optgroup><optgroup label="Sector, industry, theme, watchlist">${["sec", "ind", "th", "wl"].map(opt).join("")}</optgroup><optgroup label="Moving averages (daily, today only)">${LSMA.map((x) => opt(x.k)).join("")}</optgroup></select>
+        <select class="scf"><optgroup label="RS, volume, range">${[...(["r5", "r21"].includes(c.k) ? [c.k] : []), "r42", "r3", "r6", "r12", "v", "adr"].map(opt).join("")}</optgroup><optgroup label="Sector, industry, theme, watchlist">${["sec", "ind", "th", "wl"].map(opt).join("")}</optgroup><optgroup label="Moving averages (daily, today only)">${LSMA.map((x) => opt(x.k)).join("")}</optgroup></select>
         <select class="sco">${ops.map(([o, l]) => `<option value="${o}" ${o === c.op ? "selected" : ""}>${l}</option>`).join("")}</select>
         ${noVal ? "" : cat ? (() => { const vs = (c.vals || []).map((v) => (c.k === "wl" ? wlNameOf(v) : v)); return `<button type="button" class="ghost scv">${vs.length ? esc(vs.length > 2 ? vs.slice(0, 2).join(", ") + ` +${vs.length - 2}` : vs.join(", ")) : "Choose…"} ▾</button>`; })()
           : `<input type="number" class="sca" value="${c.a ?? ""}" step="any">${c.op === "bt" ? `<span class="and">and</span><input type="number" class="scb" value="${c.b ?? ""}" step="any">` : ""}`}
@@ -3854,7 +3858,7 @@
     { k: "th", l: "Themes", t: "th", f: "cat" }, { k: "v", l: "AVOL", t: "v", f: "num" },
     { k: "adr", l: "ADR %", t: "a", f: "num", today: true },   // 30-day average daily range (his ask, 6 Dec 2026), today only
     { k: "d1", l: "Day %", t: "p", f: "num" }, { k: "w1", l: "Week %", t: "p", f: "num" },
-    { k: "r5", l: "5D", t: "rs", f: "num" }, { k: "r21", l: "21D", t: "rs", f: "num" }, { k: "r3", l: "3M", t: "rs", f: "num" },
+    { k: "r42", l: "2M", t: "rs", f: "num" }, { k: "r3", l: "3M", t: "rs", f: "num" },
     { k: "r6", l: "6M", t: "rs", f: "num" }, { k: "r12", l: "12M", t: "rs", f: "num" },
   ];
   // daily SMAs (his ask, 6 Dec 2026), scan builder only and today only (not in the history): price above / below,
@@ -3866,9 +3870,11 @@
     { k: "stk", l: "SMAs stacked 50 › 150 › 200", t: "sma", f: "yes", today: true }];
   const LWL = { k: "wl", l: "Watchlist", t: "wl", f: "cat" };
   const wlNameOf = (id) => { const l = (wlsLoad().lists || []).find((x) => x.id === id); return l ? l.name : "a deleted list"; };
-  const LCOL = Object.fromEntries([...LCOLS, ...LSMA, LWL].map((c) => [c.k, c]));
+  // RS 5D / 21D are hidden (17 Dec 2026) but kept here so saved scans that use them still run
+  const LRS_OLD = [{ k: "r5", l: "5D", t: "rs", f: "num" }, { k: "r21", l: "21D", t: "rs", f: "num" }];
+  const LCOL = Object.fromEntries([...LCOLS, ...LSMA, LWL, ...LRS_OLD].map((c) => [c.k, c]));
   SCF.push(...LSMA.map((c) => c.k));
-  const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "adr", "d1", "w1", "r21", "r3", "r6", "r12"] };
+  const LCOLS_DEF = { d: LCOLS.map((c) => c.k), p: ["v", "r3", "r6"], l: ["v", "adr", "d1", "w1", "r42", "r3", "r6", "r12"] };
   const LMODE_NAME = { d: "this screen size (desktop / tablet)", p: "phone, upright", l: "phone, sideways" };
   // extras that sync with the watchlists (columns and saved scans): last write wins
   function xsGet() { try { const x = JSON.parse(store.get("mp.xs") || "null"); if (x && typeof x === "object") return x; } catch (e) {} return { t: 0, cols: {}, scans: {} }; }
@@ -3913,6 +3919,7 @@
   }
   const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
   { const x = xsGet();   // ADR % joins the saved column sets once, after AVOL
+    if (x.cols && !x.rs42In) { for (const m of Object.keys(x.cols)) { const c = x.cols[m]; if (Array.isArray(c) && !c.includes("r42")) { const i = c.indexOf("r3"); c.splice(i < 0 ? c.length : i, 0, "r42"); } } x.rs42In = 1; xsSet(x); }   // RS 2M joins the saved column sets once, before 3M
     if (x.cols && !x.adrIn) { for (const m of Object.keys(x.cols)) { if (m === "p") continue; const c = x.cols[m]; if (Array.isArray(c) && !c.includes("adr")) { const i = c.indexOf("v"); c.splice(i < 0 ? c.length : i + 1, 0, "adr"); } } x.adrIn = 1; xsSet(x); } }
   function lCols() {
     const m = lMode(), c = (xsGet().cols || {})[m];
