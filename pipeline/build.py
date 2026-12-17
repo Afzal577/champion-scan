@@ -864,6 +864,39 @@ def hist_flags(prices, days, syms, snaps, feats, longd):
 NICE_SPLITS = [1.25, 4 / 3, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 20, 25, 50, 100]
 
 
+def drop_holiday_bars(market, prices):
+    """Twelve Data puts a flat, zero-volume filler bar on exchange holidays for some stocks (GLAND on 26 June 2026,
+    TCS on 1 May 2026) while most have no bar at all, so charts disagreed (his report, 17 Dec 2026). A date on which
+    under 10% of the stocks with a bar that day actually traded is a holiday: its bars are dropped from every stock."""
+    from collections import Counter
+    have, traded = Counter(), Counter()
+    for p in prices.values():
+        v = np.asarray(p["volume"], float)
+        for d, x in zip(p["dates"], v):
+            have[d] += 1
+            if x > 0:
+                traded[d] += 1
+    days = sorted(have)
+    hol = set()
+    for i, d in enumerate(days[:-1]):   # never the newest day: it may be still filling in
+        ref = float(np.median([have[x] for x in days[max(0, i - 5):i + 6]]))   # stocks normally trading around then
+        if ref >= 50 and traded[d] < 0.10 * ref:
+            hol.add(d)
+    if not hol:
+        log(f"Holiday filler bars {market}: none")
+        return
+    bars = 0
+    for p in prices.values():
+        keep = np.array([d not in hol for d in p["dates"]])
+        if keep.all():
+            continue
+        bars += int((~keep).sum())
+        p["dates"] = [d for d, k in zip(p["dates"], keep) if k]
+        for k in ("open", "high", "low", "close", "volume"):
+            p[k] = np.asarray(p[k])[keep]
+    log(f"Holiday filler bars {market}: dropped {bars} bars on {len(hol)} holiday dates ({', '.join(sorted(hol)[-12:])})")
+
+
 def fix_splits(market, prices):
     """India only: NSE circuit limits cap a day's move at 20%, so a gap of 30%+ from one close to the next open is a
     split / bonus the data didn't adjust (his MOTILALOFS weekly chart, 11 Dec 2026: 1,241 then 315). Earlier
@@ -1746,6 +1779,11 @@ def main():
         log(f"Using bars up to {end} only")
     if not prices:
         raise SystemExit("No price data downloaded; stopping without changing the page.")
+    try:
+        drop_holiday_bars(args.market, prices)
+    except Exception as e:  # never stop the update for this
+        log(f"Holiday filler check skipped: {type(e).__name__}: {e}")
+    prices = {k: v for k, v in prices.items() if len(v["dates"]) >= 20}
     try:
         fix_splits(args.market, prices)
     except Exception as e:  # never stop the update for this
