@@ -41,7 +41,7 @@ EVERY = 15          # minutes between refreshes (on the quarter hour)
 MAX_RUN = 335       # minutes; GitHub stops a job at 6 hours, so stop cleanly and let the next start take over
 BATCH = 100         # symbols per quote request
 MODE = ["quote"]    # "quote" (/quote) or "series" (/time_series, last 2 daily candles) if quotes lag a day
-FIELDS = ["c", "d1", "w1", "r5", "r21", "r3", "r6", "r9", "r12", "adr"] + \
+FIELDS = ["c", "d1", "w1", "r5", "r21", "r42", "r3", "r6", "r9", "r12", "adr"] + \
     [f"{p}{n}" for n in build.SMA_SCAN for p in ("ma", "mu", "mk")] + ["bo", "bd", "bgw"]
 
 
