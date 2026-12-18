@@ -2787,7 +2787,7 @@
     const mk = (ch._mk || []).slice(), have = new Set(mk.map((x) => x.time)), L = k.t.length - 1;
     const span = S.tf === "d" ? 0 : S.tf === "w" ? 6 : 31;
     let n = 0;
-    for (const r of suList()) if (r.s === s.s) {
+    for (const r of suList()) if (r.s === s.s && !(r.tf === "w" && S.tf !== "w")) {   // weekly setups show only on the weekly chart (his ask, 18 Dec 2026)
       n++;
       const dn = dayNum(r.d); if (dn < k.t[0] || dn > k.t[L] + span) continue;
       let i = L; while (i > 0 && k.t[i] > dn) i--;
