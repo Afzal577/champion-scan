@@ -340,10 +340,10 @@ OLD_SYMBOLS = {
            "AEGISCHEM": "AEGISLOG", "GLS": "ALIVUS", "GEPIL": "GVPIL", "LAXMIMACH": "LMW", "HEG": "HEGAM"},
     "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
            "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
-           "SOI": "SEI", "GLT": "MAGN", "BK": "BNY", "METAM": "META", "GOOGM": "GOOGL", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
+           "SOI": "SEI", "GLT": "MAGN", "BK": "BNY", "METAM": "META", "GOOGM": "GOOGL", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "CFX": "ENOV",
            "CECE": "CECO", "CSWI": "CSW", "LANC": "MZTI", "UCBI": "UCB", "MNMD": "DFTX",
            "IGT": "BRSL", "DRQ": "INVX", "USM": "AD", "EURN": "CMBT", "GCI": "TDAY", "PRMW": "PRMB", "NR": "NPKI",
-           "KIND": "NXDR", "CCC": "CCCS"},
+           "KIND": "NXDR"},
 }
 
 
@@ -352,29 +352,7 @@ NAME_FIX = {"in": {"SBC": "SBC Exports Ltd"},
             "us": {"KKR": "KKR & Co. Inc.", "HBAN": "Huntington Bancshares Inc.", "A": "Agilent Technologies, Inc."}}
 
 
-def drop_duplicates(stocks, prices, prefer, labelled=frozenset()):
-    """Twelve Data sometimes serves the same NSE stock under an old and a new symbol (MOTHERSUMI / MOTHERSON).
-    Identical recent prices and volumes = one stock. Keep the symbol used in the theme map, else the busier one."""
-    # Daily returns match even when one symbol's history is not adjusted for a split or bonus
-    groups = {}
-    for sym, p in prices.items():
-        c = np.asarray(p["close"][-31:], float)
-        if len(c) < 31 or (c <= 0).any():
-            continue
-        ret = np.round(c[1:] / c[:-1] - 1, 4)
-        if np.count_nonzero(ret) < 12:   # too few price moves to tell stocks apart
-            continue
-        groups.setdefault((p["dates"][-1], tuple(ret)), []).append(sym)
-    dropped = 0
-    for syms in groups.values():
-        if len(syms) < 2:
-            continue
-        # prefer: has a Twelve Data profile (old tickers usually don't), used in the theme map, busier, shorter
-        syms.sort(key=lambda x: (x not in labelled, x not in prefer, -float(np.mean(prices[x]["volume"][-50:])), len(x), x))
-        for x in syms[1:]:
-            prices.pop(x, None); dropped += 1
-        log(f"Duplicate listing: kept {syms[0]}, dropped {' '.join(syms[1:])}")
-    return dropped
+RENAMED = {}   # old symbol -> the current one, for this run's market (pipeline/dupes.py)
 
 
 RATED = [0]
@@ -1199,7 +1177,11 @@ def unseal(path, key):
         return None
     aes = key.decrypt(base64.b64decode(box["k"]), padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
     plain = AESGCM(aes).decrypt(base64.b64decode(box["iv"]), base64.b64decode(box["data"]), None)
-    return json.loads(gzip.decompress(plain))
+    out = json.loads(gzip.decompress(plain))
+    if RENAMED:   # hand-made files may still use a stock's old symbol
+        import dupes
+        out = dupes.rename(out, RENAMED)
+    return out
 
 
 def load_theme_defs(market):
@@ -1209,7 +1191,8 @@ def load_theme_defs(market):
     sealed = os.path.join(ROOT, "data", f"themes_{market}.sealed.json")
     data = None
     if os.path.exists(plain):
-        data = json.load(open(plain))
+        import dupes
+        data = dupes.rename(json.load(open(plain)), RENAMED)
     elif os.path.exists(sealed):
         try:
             data = unseal(sealed, ensure_theme_key())
@@ -1792,11 +1775,29 @@ def main():
         if sym in stocks:
             stocks[sym]["name"] = nm
     old = OLD_SYMBOLS.get(args.market, {})
+    gone = {}
     for sym in [x for x in prices if x in old]:
         prices.pop(sym)
+        gone[sym] = old[sym]
     prefer = {m[0].replace(" ", ".") for t in load_theme_defs(args.market) for m in t["members"] if m[3] >= 1}
     labelled = {k for k, v in load_profiles(args.market).items() if (v or {}).get("sec")}
-    drop_duplicates(stocks, prices, prefer, labelled)
+    try:   # one row per stock: old tickers out, the symbol the exchange lists today kept
+        import dupes
+        listed = dupes.exchange_list(args.market, STATE_DIR, log)
+        # when the list can't settle it: has a Twelve Data profile, used in the theme map, busier, shorter
+        rank = lambda x: (x not in labelled, x not in prefer, -float(np.mean(prices[x]["volume"][-50:])), len(x), x)
+        found = dupes.drop(prices, stocks, name_key, listed, rank, log)
+        gone.update(found)
+        RENAMED.update(dupes.remember(args.market, STATE_DIR, gone, prices))
+        prof = load_profiles(args.market)   # the kept symbol takes over the sector and industry if it has none yet
+        moved = [(a, b) for a, b in found.items() if (prof.get(a) or {}).get("sec") and not (prof.get(b) or {}).get("sec")]
+        for a, b in moved:
+            prof[b] = prof[a]
+        if moved:
+            save_profiles(args.market, prof)
+        log(f"Duplicates {args.market}: {len(found)} symbols dropped; exchange list has {len(listed)}; {len(RENAMED)} old symbols remembered")
+    except Exception as e:  # never stop the update for this
+        log(f"Duplicate check skipped: {type(e).__name__}: {e}")
     rows, latest = compute(stocks, prices, cfg)
     days, hsyms, snaps = compute_history(prices, cfg)
     if os.environ.get("STUDY_RUN") == "1" and args.market == "in":   # RS check for UCOBANK (his question, 6 Dec 2026), sealed
@@ -1963,6 +1964,7 @@ def main():
     study_rows, ix, text, find_rows = None, None, None, None
     try:
         import study
+        study.RENAMED = RENAMED
         url, cache = os.environ.get("STUDY_SHEET_CSV", "").strip(), os.path.join(STATE_DIR, "study_sheet.csv")
         text = None
         if url:
@@ -2106,6 +2108,7 @@ def main():
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "stocks": rows,
         "themes": themes,
+        "renamed": RENAMED,   # old symbol -> current one, for his watchlists and setups
     }
     if study_rows is not None:
         payload["study"] = study_rows
