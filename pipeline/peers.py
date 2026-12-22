@@ -85,6 +85,8 @@ def load_curated(path_sealed, path_plain, unseal, key_fn, log):
     except Exception as e:  # never stop the update for this
         log(f"Peers: couldn't open the hand-checked groups ({type(e).__name__})")
     data = data or {}
+    for g in data.get("groups") or []:   # a renamed stock can be there under both symbols
+        g["m"] = list(dict.fromkeys(g.get("m", [])))
     return data.get("groups") or [], data.get("x") or {}, data.get("seen") or {}
 
 

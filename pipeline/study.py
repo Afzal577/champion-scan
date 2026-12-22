@@ -96,6 +96,14 @@ mainly line lines main known name changed america american north south europe as
 industry segment""".split())
 
 
+RENAMED = {}   # old symbol -> current one, set by build.py
+
+
+def _symbols(text):
+    """The stocks typed in a sheet cell, old symbols replaced by current ones, each once."""
+    return list(dict.fromkeys(RENAMED.get(x, x) for x in re.split(r"[\s,;]+", text.upper()) if x))
+
+
 def _tokens(text):
     return {w for w in re.findall(r"[a-z][a-z\-]{3,}", (text or "").lower()) if w not in STOP}
 
@@ -450,7 +458,7 @@ def sheet_themes(market, csv_text, prices, idx_prices, names, log):
         if get(r, "market").lower() not in MARKET_WORDS[market] or not get(r, "theme"):
             continue
         a, b = _date(get(r, "start")), _date(get(r, "end"))
-        syms = [s for s in re.split(r"[\s,;]+", get(r, "stocks").upper()) if s]
+        syms = _symbols(get(r, "stocks"))
         if not a or not syms:
             bad += 1
             continue
@@ -590,7 +598,7 @@ def anchor(market, csv_text, prices, base, log, win=30):
         if r[col["market"]].strip().lower() not in MARKET_WORDS[market]:
             continue
         a, b = _date(r[col["start"]]), _date(r[col["end"]])
-        syms = [x for x in re.split(r"[\s,;]+", r[col["stocks"]].upper()) if x and x in prices]
+        syms = [x for x in _symbols(r[col["stocks"]]) if x in prices]
         if not a or not b or len(syms) < 2:
             continue
         ia, ib = _bisect(bd, a) - 1, _bisect(bd, b) - 1

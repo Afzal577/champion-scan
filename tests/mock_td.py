@@ -32,6 +32,10 @@ for mic, n in (("XNAS", 180), ("XNYS", 140), ("XASE", 10), ("XNSE", 150), ("XTAI
 
 END = dt.date(2026, 11, 30)
 
+# a renamed stock still served under its old symbol, with one day missing (pipeline/dupes.py must keep one row)
+UNIVERSE["XNSE"].append({"symbol": "NS002OLD", "name": "NS002 Holdings Ltd", "type": "Common Stock", "mic_code": "XNSE"})
+META["NS002OLD"] = dict(META["NS002"], missing="2026-11-12")
+
 
 def series(sym, n, start=None):
     """n bars ending END (or every weekday since start). Symbols ending 5 stopped trading mid-2024;
@@ -95,6 +99,7 @@ class H(BaseHTTPRequestHandler):
                             a["high"] = str(max(float(a["high"]), float(v["high"]))); a["low"] = str(min(float(a["low"]), float(v["low"])))
                             a["close"] = v["close"]; a["volume"] = str(float(a["volume"]) + float(v["volume"]))
                     vals = list(agg.values())
+                vals = [v for v in vals if v["datetime"] != META[sym].get("missing")]
                 if q.get("order") != "asc":
                     vals.reverse()
                 body = {"meta": {"symbol": sym}, "values": vals, "status": "ok"}

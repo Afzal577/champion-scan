@@ -2100,6 +2100,8 @@
   // goes to the last-used list; the ▾ on the chart button picks another list or makes a new one.
   // Stored per market: {lists: [{id, name, syms}], add: id of the last-used list, view: id shown on the Watchlist tab}.
   const wlsKey = (m) => "mp.wls." + m;
+  // a stock saved under its old symbol (HEG) counts as the current one (HEGAM); the data brings the list of renames (22 Dec 2026)
+  const curSym = (m, s) => { const R = (S.data[m] || {}).renamed; return (R && Object.hasOwn(R, s) && R[s]) || s; };
   function wlsLoad(m = S.market) {
     let w = null;
     try { w = JSON.parse(store.get(wlsKey(m)) || "null"); } catch (e) { w = null; }
@@ -2109,6 +2111,7 @@
       w = { lists: [{ id: "w1", name: "Watchlist 1", syms: Array.isArray(old) ? old : [] }], add: "w1", view: "w1" };
       store.set(wlsKey(m), JSON.stringify(w));
     }
+    w.lists.forEach((l) => { l.syms = [...new Set(l.syms.map((s) => curSym(m, s)))]; });
     if (!w.lists.some((l) => l.id === w.add)) w.add = w.lists[0].id;
     if (!w.lists.some((l) => l.id === w.view)) w.view = w.lists[0].id;
     return w;
@@ -2256,6 +2259,7 @@
       const r = M.L[l.id] || (M.L[l.id] = { c: now, n: [l.name, now], d: 0, s: {} });
       if (r.n[0] !== l.name) r.n = [l.name, now];
       const has = new Set(l.syms);
+      for (const [s, v] of Object.entries(r.s)) { const c = curSym(m, s); if (c !== s && v[1] && !r.s[c]) r.s[c] = v.slice(); }   // a renamed stock keeps its place
       l.syms.forEach((s, i) => { if (!(r.s[s] && r.s[s][1])) r.s[s] = [now + i / 1e4, 1]; });
       for (const [s, v] of Object.entries(r.s)) if (v[1] && !has.has(s)) r.s[s] = [now, 0];
     }
@@ -2433,7 +2437,7 @@
   function wlRemovedDialog(d, id) {
     const r = (wmLoad(S.market).L || {})[id] || { s: {} }, lname = wlList(wlsLoad(), id).name;
     const cur = new Set(wlList(wlsLoad(), id).syms);
-    const gone = Object.entries(r.s).filter(([sym, v]) => !v[1] && !cur.has(sym) && v[0] > 1).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40);
+    const gone = Object.entries(r.s).filter(([sym, v]) => !v[1] && !cur.has(sym) && curSym(S.market, sym) === sym && v[0] > 1).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40);
     const when = (t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const nm = new Map(d.stocks.map((x) => [x.s, x.n || ""]));
     let dlg = $("wlRmDlg"); if (dlg) dlg.remove();
@@ -2738,7 +2742,7 @@
   const suAll = () => xsGet().su || {};
   function suSet(id, v) { const x = xsGet(); x.su = x.su || {}; x.su[id] = { ...v, t: Date.now() }; xsSet(x); }
   function suPatch(id, patch) { const r = suAll()[id]; if (r) suSet(id, { ...r, ...patch }); }
-  const suList = (m = S.market) => Object.entries(suAll()).filter(([, r]) => r && r.m === m && !r.del).map(([id, r]) => ({ ...r, id }));
+  const suList = (m = S.market) => Object.entries(suAll()).filter(([, r]) => r && r.m === m && !r.del).map(([id, r]) => ({ ...r, id, s: curSym(m, r.s), sup: (r.sup || []).map((x) => x.ix ? x : { ...x, s: curSym(m, x.s) }) }));
   const suLab = (x) => x.ix ? x.n : x.s;
   function suThemes(r) {   // the stock's themes today (main first); the ones saved when marked if it isn't listed now (his ask, 16 Dec 2026)
     const live = S.data[S.market] || curData(), o = live && live.stocks.find((x) => x.s === r.s);
@@ -2759,7 +2763,7 @@
   function suPickAt(time) { S.suPick = false; suPickPaint(); const day = pickDay(time); if (day != null) suMark(day); }
   function suMark(day) {
     const s = S.chartStock; if (!s) return;
-    const iso = dayIso(day), id = `${S.market}|${s.s}|${iso}`, old = suAll()[id];
+    const iso = dayIso(day), was = suList().find((r) => r.s === s.s && r.d === iso), id = was ? was.id : `${S.market}|${s.s}|${iso}`, old = suAll()[id];
     if (old && !old.del) {   // the same candle again takes it off (Undo puts it back)
       suSet(id, { ...old, del: 1 }); suPaint(); suBoxClose();
       pageToast(`Setup removed: ${s.s} · ${monYr(iso)}`, () => { suSet(id, { ...old, del: 0 }); suPaint(); });
