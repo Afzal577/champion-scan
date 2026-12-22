@@ -337,7 +337,7 @@ OLD_SYMBOLS = {
            "L&TFH": "LTF", "MCDOWELL.N": "UNITDSPR", "PVR": "PVRINOX", "TATAMOTORS": "TMPV", "RUCHI": "PATANJALI",
            "AMIORG": "ACUTAAS", "ALLSEC": "ALLDIGI", "IIFLSEC": "IIFLCAPS", "ATFL": "SUNDROP", "HIL": "BIRLANU",
            "COSMOFILMS": "COSMOFIRST", "RNAVAL": "SWANDEF", "ORTINLAB": "ORTINGLOBE",
-           "AEGISCHEM": "AEGISLOG", "GLS": "ALIVUS", "GEPIL": "GVPIL", "LAXMIMACH": "LMW"},
+           "AEGISCHEM": "AEGISLOG", "GLS": "ALIVUS", "GEPIL": "GVPIL", "LAXMIMACH": "LMW", "HEG": "HEGAM"},
     "us": {"WLTW": "WTW", "FBHS": "FBIN", "GPS": "GAP", "OFC": "CDP", "FLT": "CPAY", "SQ": "XYZ", "NYCB": "FLG",
            "PNM": "TXNM", "CNHI": "CNH", "KAR": "OPLN", "FI": "FISV", "CDEV": "PR", "OAS": "CHRD", "WETF": "WT",
            "SOI": "SEI", "GLT": "MAGN", "BK": "BNY", "METAM": "META", "GOOGM": "GOOGL", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "HAPN": "LC", "CFX": "ENOV",
