@@ -343,7 +343,7 @@ OLD_SYMBOLS = {
            "SOI": "SEI", "GLT": "MAGN", "BK": "BNY", "METAM": "META", "GOOGM": "GOOGL", "TPX": "SGI", "TNP": "TEN", "BOWL": "LUCK", "CFX": "ENOV",
            "CECE": "CECO", "CSWI": "CSW", "LANC": "MZTI", "UCBI": "UCB", "MNMD": "DFTX",
            "IGT": "BRSL", "DRQ": "INVX", "USM": "AD", "EURN": "CMBT", "GCI": "TDAY", "PRMW": "PRMB", "NR": "NPKI",
-           "KIND": "NXDR"},
+           "KIND": "NXDR", "INPX": "XTIA"},
 }
 
 
