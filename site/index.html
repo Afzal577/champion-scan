@@ -5399,6 +5399,7 @@
   // list: the stocks to step through with previous / next. Omit it to keep the current list (related stock clicks).
   function openChart(d, s, list, opt = {}) {
     if (!s) return;
+    if (!$("modal").classList.contains("open")) S.peersOn = false;   // a chart always opens with Peers closed (his ask, 23 Dec 2026)
     if ($("modal").classList.contains("open") && !S.zoomKeep && charts[0] && chartData && !(S.focusPending || (S.focus && S.focus.syms.has(s.s)))) {   // his ask, 7 Dec 2026
       const r = charts[0].timeScale().getVisibleLogicalRange(); if (r) S.zoomKeep = { w: r.to - r.from, gap: 0 };
     }
@@ -5681,7 +5682,7 @@
   const chartWin = () => WIN.filter(([k]) => S.chartRs.includes(k));   // none ticked = no RS
   // ---- Peers side panel (his ask, 6 Dec 2026): same industry and same theme stocks, two RS of his choice
   // (more as the panel widens), Avg Vol; a symbol opens its chart, a theme tag opens that theme's list.
-  S.peersOn = store.get("mp.peers") === "1";
+  S.peersOn = false;   // closed whenever a chart opens; the Peers button or P opens it until the chart is closed
   S.pw = Math.min(700, Math.max(240, Number(store.get("mp.pw")) || 320));
   // only the RS he ticks show, at any width (his ask, 6 Dec 2026: widening gives the room to names); ADR % if ticked
   S.peerRs = (store.get("mp.peerRs") ?? "r3,r6").split(",").filter((k) => WIN.some(([x]) => x === k));   // none ticked = no RS (his call, 10 Dec 2026)
@@ -5807,7 +5808,7 @@
   });
   document.addEventListener("click", (e) => { const m = $("pRsMenu"); if (m && !e.target.closest(".prsw")) m.hidden = true; });
   function togglePeers() {
-    S.peersOn = !S.peersOn; store.set("mp.peers", S.peersOn ? "1" : "");
+    S.peersOn = !S.peersOn;
     const b = $("peerBtn"); if (b) b.classList.toggle("on", S.peersOn);
     renderPeers(curData(), S.chartStock);
   }
