@@ -1791,7 +1791,7 @@
     const x = (await h.months[month])[day];
     const stocks = x.i.map((ix, j) => {
       const u = h.u.stocks[ix];
-      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, r42: (x.q && x.q[j]) || null, v: x.v[j],
+      return { s: u.s, n: u.n, x: u.x, sec: u.sec, ind: u.ind, th: u.th, r3: x.a[j] || null, r6: x.b[j] || null, r12: x.c[j] || null, r5: (x.w && x.w[j]) || null, r21: (x.m && x.m[j]) || null, r42: (x.q && x.q[j]) || null, r9: (x.j && x.j[j]) || null, v: x.v[j],
         d1: x.dp ? x.dp[j] : null, w1: x.wp ? x.wp[j] : null };
     });
     for (const [hk, f] of [["k", "bo"], ["kd", "bd"], ["kb", "bwd"], ["kw", "bww"], ["kgw", "bgw"]]) if (Array.isArray(x[hk])) {   // Big Gainers / Big Losers / Base Watch that day
@@ -1857,6 +1857,7 @@
       g["m" + k] = money ? (100 * rated.filter((s) => s[k] >= STRONG).reduce((a, s) => a + (s.v || 0), 0)) / money : null;
       g["c" + k] = rated.length ? (100 * rated.filter((s) => s[k] >= STRONG).length) / rated.length : null;
     }
+    g.r9 = wavg(basis, w, "r9");   // RS 9M: a column on the Industries page only
     // big names vs the typical member: a wide gap means the group is moving as two packs
     g.eq3 = avg(basis.map((s) => s.r3));
     g.split = g.r3 != null && g.eq3 != null && basis.length >= 4 && Math.abs(g.r3 - g.eq3) >= 15;
@@ -2028,6 +2029,9 @@
     const hiddenSmall = groups.filter((g) => g.n < minN).length;
     S.bw = winOk(S.bw);
     const bKey = "c" + S.bw;
+    // Industries also shows RS 9M and 12M (his ask, 25 Dec 2026); Sectors and Themes stay at 2M / 3M / 6M
+    const GW = [["r42", "2M"], ["r3", "3M"], ["r6", "6M"], ...(S.view === "industries" ? [["r9", "9M"], ["r12", "12M"]] : [])];
+    if (["r9", "r12"].includes(S.gSort.k) && !GW.some(([k]) => k === S.gSort.k)) S.gSort = { k: "r3", d: -1 };   // sorted by a column this page doesn't have
     const sortKey = S.gSort.k === "b" ? bKey : S.gSort.k;
     rows = sortBy(rows, { k: sortKey, d: S.gSort.d });
     const isInd = S.view !== "sectors";
@@ -2036,7 +2040,7 @@
     const bLabel = WIN.find(([k]) => k === S.bw)[1];
 
     // V1 (his pick, 10 Dec 2026): the same frame as the stock lists, full width: a box on top, then a compact table
-    // with sortable headers and coloured RS cells. No AVOL or Day % here (his call): name, sector, stocks, RS 2M / 3M / 6M, breadth
+    // with sortable headers and coloured RS cells. No AVOL or Day % here (his call): name, sector, stocks, RS 2M / 3M / 6M (Industries: 9M / 12M too), breadth
     const title = isTh ? "Themes" : isInd ? "Industries" : "Sectors";
     const toolbar = `
       <div class="toolbar gtbar" data-sum="${esc(`${S.q ? `“${S.q}” · ` : ""}Breadth ${bLabel}${S.view !== "sectors" ? ` · Min ${S.minN}` : ""} · ${rows.length} ${noun}`)}">
@@ -2048,7 +2052,6 @@
         <button type="button" class="ghost scanbtn ${S.hideFull ? "on" : ""}" id="hideFull" title="Hide the ${noun} whose stocks you've all marked as seen (on any industry, theme or sector page)">${S.hideFull ? "✓ " : ""}Hide fully seen${nFull ? ` (${nFull})` : ""}</button>
         <span class="grow"></span>
       </div>`;
-    const GW = [["r42", "2M"], ["r3", "3M"], ["r6", "6M"]];
     const nm = isTh ? "Theme" : isInd ? "Industry" : "Sector";
     const head = `<tr>
       ${th(nm, "name", S.gSort, "c-s gnm")}${isInd && !isTh ? th("Sector", "sec", S.gSort, "c-s") : isTh ? th("Group", "sec", S.gSort, "c-s") : ""}
