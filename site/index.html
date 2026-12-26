@@ -437,8 +437,8 @@
   .mrow::-webkit-scrollbar { height: 6px; }
   .mrow::-webkit-scrollbar-thumb { background: #CBD8E4; border-radius: 3px; }
   .star { border: 0; background: none; padding: 0 4px 0 0; font-size: 16px; line-height: 1; color: #B7C4D1; cursor: pointer; vertical-align: -1px; }
-  .star:hover { color: #F0B429; }
-  .star.on { color: #F0B429; }
+  .star:hover { color: #0C86D0; }
+  .star.on { color: #0C86D0; }
   .wlbtn { border: 1px solid var(--line); background: var(--card); color: var(--blue-d); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .wlbtn:hover { border-color: #F0B429; }
   .wlsplit { display: inline-flex; align-items: stretch; }
@@ -685,7 +685,7 @@
   .pin .phd .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
   .pin .phd .c { font-size: 11px; color: var(--mute); margin-left: auto; }
   .pin .prow, .pin .pcols { display: grid; grid-template-columns: var(--pgt, 16px 18px minmax(0, 1fr) 38px 38px); align-items: center; gap: 6px; padding: 3px 0; }
-  .pin .pst { border: 0; background: none; padding: 0; color: #9FB3C5; font-size: 14px; cursor: pointer; line-height: 1; } .pin .pst.on { color: #F5A623; }
+  .pin .pst { border: 0; background: none; padding: 0; color: #9FB3C5; font-size: 14px; cursor: pointer; line-height: 1; } .pin .pst.on { color: #0C86D0; }
   .pin .pv.up { color: var(--up); } .pin .pv.dn { color: var(--down); }
   .pin .prsw { position: relative; display: inline-flex; }
   .pin .prsm { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 24px rgba(18,43,69,.16); padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 130px; }
@@ -1302,7 +1302,9 @@
   }
   /* short tab names (Stocks, Live, Study, Breakouts, Ignitions) below 1700 px so everything fits */
   @media (min-width: 701px) and (max-width: 1700px) { body.top2 header.top .tabs .dk { display: none; } body.top2 header.top .tabs .ph { display: inline; } body.top2 header.top .themebtn .tbt { display: none; } }
+  @media (min-width: 1401px) and (max-width: 1700px) { body.top2 header.top .tabs { gap: 13px; } }   /* room for the Starred tab */
   @media (min-width: 701px) and (max-width: 1400px) { body.top2 header.top .asof > span { display: none; } body.top2 header.top .tabs { gap: 11px; } body.top2 header.top { gap: 10px; } body.top2 header.top > .gs { flex-basis: 150px; } }
+  @media (min-width: 701px) and (max-width: 1560px) { body.top2 header.top .tabs { gap: 9px; } .cstab, button[data-v=watch] .bmk { display: none; } }
   header.top .gs input, header.top .themebtn, header.top .iconbtn { background: var(--card); }
   body.top2 header.top .hsep { background: var(--hbandl); }
   body.top2 header.top #mktSeg { background: var(--card); border-color: var(--hbandl); }
@@ -1463,7 +1465,41 @@
   .lgrid .lcc.h3 .h3rs i { font-style: normal; font-weight: 600; color: var(--body); font-size: 10px; margin-right: 3px; }
   .lgrid .lcc.h3 .h3rs.hm { background: rgba(var(--hp), var(--a)); } .lgrid .lcc.h3 .h3rs.hm.n { background: rgba(var(--hn), var(--a)); }
   .lgrid .lcc.h3 .h3st { position: absolute; top: 6px; right: 52px; z-index: 4; font-size: 17px; background: none; border: 0; color: #9FB3C5; cursor: pointer; padding: 2px 4px; }
-  .lgrid .lcc.h3 .h3st.on { color: #F5A623; }
+  .lgrid .lcc.h3 .h3st.on { color: #0C86D0; }
+  /* the watchlist bookmark, the gold star of special charts and the chart notes (his pick "B", 26 Dec 2026) */
+  .bmk { width: .95em; height: .95em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; } .bmk.on { fill: currentColor; }
+  .wlbtn .bmk { color: #0C86D0; }
+  .cstab { color: #F0B429; margin-right: 4px; } button[data-v=watch] .bmk { margin-right: 4px; } .nti { display: none; }
+  .cst { border: 0; background: none; padding: 0; margin: 0; font-size: 18px; line-height: 1; color: #9FB3C5; cursor: pointer; flex: none; pointer-events: auto; touch-action: manipulation; }
+  .cst:hover, .cst.on { color: #F0B429; }
+  #mhead .cst { font-size: 23px; align-self: center; }
+  .lgrid .lcc.h3 .h3lab .cst { font-size: 16px; align-self: center; margin: -6px -4px -6px -6px; padding: 6px 4px 6px 6px; }
+  .lgrid .lcc.h3 .h3nt { position: absolute; top: 7px; right: 80px; z-index: 4; width: 24px; height: 22px; padding: 4px; border: 0; background: none; color: #9FB3C5; cursor: pointer; opacity: 0; }
+  .lgrid .lcc.h3 .h3nt svg { width: 15px; height: 15px; display: block; } .lgrid .lcc.h3 .h3nt:hover { color: #0C86D0; }
+  .lgrid .lcc.h3:hover .h3nt, .lgrid .lcc.h3 .h3nt:focus-visible { opacity: 1; } @media (hover: none) { .lgrid .lcc.h3 .h3nt { opacity: 1; } .lgrid .lcc.h3 .h3lab { max-width: calc(100% - 116px); } }
+  .ntstrip { display: flex; align-items: center; gap: 10px; background: var(--tint); border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 500; cursor: pointer; box-sizing: border-box; min-width: 0; }
+  .ntstrip[hidden] { display: none; }
+  .ntstrip .d, .ntlist .d { color: var(--mute); font-weight: 600; white-space: nowrap; flex: none; }
+  .ntstrip .c { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; } .ntstrip .o { color: var(--blue-d); font-weight: 600; white-space: nowrap; flex: none; }
+  #ntStrip { flex: none; padding: 6px 14px; font-size: 12.5px; line-height: 18px; }
+  .lcc .ntstrip { position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: 24px; padding: 0 10px; font-size: 11.5px; gap: 8px; }
+  /* the card keeps its size: the strip takes its height from the chart */
+  .lgrid .lcc.hasnt .cvwrap { box-sizing: border-box; padding-top: 24px; aspect-ratio: 16 / 10; display: flex; flex-direction: column; } .lgrid .lcc.hasnt .cvc { aspect-ratio: auto; height: auto; min-height: 0; flex: 1 1 0; }
+  .lgrid.one .lcc.hasnt .cvwrap { aspect-ratio: auto; height: calc(100vh - 230px); min-height: 320px; }
+  .lgrid .lcc.h3.hasnt .h3lab { top: 31px; } .lgrid .lcc.h3.hasnt .h3st { top: 29px; } .lgrid .lcc.h3.hasnt .h3nt { top: 30px; }
+  .ntlist { position: absolute; z-index: 9; top: 0; left: 0; right: 0; max-height: 60%; overflow: auto; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 8px 20px rgba(18,43,69,.16); font-size: 12.5px; }
+  .ntlist[hidden] { display: none; }
+  .ntlist .r { display: flex; align-items: flex-start; gap: 10px; padding: 7px 14px; border-top: 1px solid var(--line); line-height: 1.45; color: var(--ink); } .ntlist .r:first-child { border-top: 0; }
+  .ntlist .c { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ntlist button { border: 0; background: none; padding: 0 2px; font: 600 12px Montserrat, system-ui, sans-serif; color: var(--blue-d); cursor: pointer; flex: none; } .ntlist button[data-del] { color: var(--mute); }
+  .ntbox { position: absolute; z-index: 10; top: 8px; right: 72px; width: min(330px, calc(100% - 84px)); box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(18,43,69,.2); padding: 9px 11px; font-size: 12.5px; cursor: default; }
+  .lcc .ntbox { top: 6px; left: 8px; right: 8px; width: auto; max-width: 340px; margin-left: auto; }
+  .ntbox .d { color: var(--mute); font-weight: 600; margin-bottom: 5px; }
+  .ntbox textarea { display: block; width: 100%; box-sizing: border-box; min-height: 52px; font: inherit; line-height: 1.4; border: 1px solid var(--blue-d); border-radius: 4px; padding: 6px 8px; background: var(--card); color: var(--ink); resize: vertical; outline: 0; }
+  .ntbox .f { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; color: var(--mute); font-size: 11.5px; }
+  .ntbox .f button { border: 0; border-radius: 4px; background: #0C86D0; color: #fff; font: 600 12px Montserrat, system-ui, sans-serif; padding: 5px 14px; cursor: pointer; }
+  .csrowt td { cursor: pointer; } .sutab .csn { white-space: normal; min-width: 240px; } .sutab .csn .d { color: var(--mute); margin-right: 6px; white-space: nowrap; } .sutab .cst { font-size: 15px; } .sutab th.csw { width: 24px; }
+  @media (max-width: 699px) { #ntBtn .ntw { display: none; } #ntBtn .nti { display: inline-flex; } #ntBtn .nti svg { width: 15px; height: 15px; } .ntbox textarea { font-size: 16px; } #ntStrip { padding: 6px 10px; } .ntbox { right: 8px; width: calc(100% - 16px); } .ntbox .kh { visibility: hidden; } .sutab .csn { min-width: 160px; } }
   /* Sectors / Industries / Themes, option A (his pick, 10 Dec 2026): the table is only as wide as its content, so the RS columns
      sit right beside the names instead of across the screen. The filter bar above stays full width, like Scans */
   body.cvwide #view > .card.lcard:has(> .scroll > #gt) { width: max-content; max-width: 100%; margin-left: 0; }
@@ -1547,7 +1583,8 @@
       <button data-v="wsetups"><span class="dk">Weekly Setups</span><span class="ph">W Setups</span></button>
       <button data-v="breakouts"><span class="dk">Past Breakouts</span><span class="ph">Breakouts</span></button>
       <button data-v="ignitions"><span class="dk">Theme Ignitions</span><span class="ph">Ignitions</span></button>
-      <button data-v="watch">★ Watchlist</button>
+      <button data-v="starred"><span class="cstab">★</span> Starred</button>
+      <button data-v="watch">Watchlist</button>
       <div class="rspick" id="rsPick" hidden></div>
     </div>
     <div class="ctx" id="ctx"></div>
@@ -1561,6 +1598,7 @@
   <div class="mbox">
     <div class="mhead" id="mhead"></div>
     <div class="mbar" id="mbar"></div>
+    <div class="ntstrip" id="ntStrip" hidden></div>
     <div class="mcharts">
       <div class="rpbar" id="rpBar" hidden>
         <span class="rphint" id="rpTxt"></span>
@@ -2125,12 +2163,14 @@
   function wlGet(m = S.market) { const w = wlsLoad(m); return wlList(w, wlActiveId(w)).syms.slice(); }
   const inWl = (sym) => wlGet().includes(sym);
   const wlAddName = () => { const w = wlsLoad(); return wlList(w, w.add).name; };
-  const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} ${esc(wlList(wlsLoad(), wlActiveId(wlsLoad())).name)}" aria-label="Watchlist">${inWl(s.s) ? "★" : "☆"}</button>`;
+  // the watchlist mark is a bookmark (his pick, 26 Dec 2026): the gold star now marks special charts
+  const BMK = (on) => `<svg class="bmk${on ? " on" : ""}" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v12l-4-3.2L4 14z"/></svg>`;
+  const starBtn = (s) => `<button class="star ${inWl(s.s) ? "on" : ""}" data-star="${esc(s.s)}" title="${inWl(s.s) ? "Remove from" : "Add to"} ${esc(wlList(wlsLoad(), wlActiveId(wlsLoad())).name)}" aria-label="Watchlist">${BMK(inWl(s.s))}</button>`;
   const inAdd = (sym) => { const w = wlsLoad(); return wlList(w, w.add).syms.includes(sym); };
   // the chart's watchlist button (his call, 10 Dec 2026): it names a list only when the stock is in it, so a list's name
   // never reads as a label of the stock. A click adds to the last-used list, a double click picks the list (his ask, 14 Dec 2026)
   const wlIn = (sym) => wlsLoad().lists.filter((l) => l.syms.includes(sym)).map((l) => l.name);
-  const wlLabel = (sym) => { const n = wlIn(sym); return n.length ? `★<span class="wlt"> In: ${esc(n.join(", "))}</span>` : `☆<span class="wlt"> Watchlist</span>`; };
+  const wlLabel = (sym) => { const n = wlIn(sym); return n.length ? `${BMK(1)}<span class="wlt"> In: ${esc(n.join(", "))}</span>` : `${BMK(0)}<span class="wlt"> Watchlist</span>`; };
   const wlTitle = (sym) => { const n = wlIn(sym); return (n.length ? `In ${n.join(", ")}. ` : "") + `Click to add to ${wlAddName()} (last used) · double click to choose the watchlist`; };
   const wlButton = (s) => `<span class="wlsplit"><button class="wlbtn ${wlIn(s.s).length ? "on" : ""}" data-wl="${esc(s.s)}" title="${esc(wlTitle(s.s))}">${wlLabel(s.s)}</button><button class="wlpick" type="button" data-wlpick="${esc(s.s)}" title="Choose the watchlists">▾</button></span>`;
   // add / remove sym in a list (default: the last-used list); the list becomes the last-used one
@@ -2148,14 +2188,14 @@
   }
   function wlPaint(sym) {
     const on = inWl(sym), onA = inAdd(sym);
-    document.querySelectorAll(`.star[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; });
+    document.querySelectorAll(`.star[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.classList.toggle("on", on); b.innerHTML = BMK(on); });
     document.querySelectorAll(`.cwl[data-star="${CSS.escape(sym)}"]`).forEach((b) => { b.outerHTML = cwlBtn({ s: sym }); });
     document.querySelectorAll(`.wlbtn[data-wl="${CSS.escape(sym)}"]`).forEach((b) => {
       b.classList.toggle("on", wlIn(sym).length > 0); b.innerHTML = wlLabel(sym); b.title = wlTitle(sym);
     });
   }
-  const addAllBtn = (n, icon) => n ? (icon ? `<span class="wlsplit addall"><button type="button" class="scic" id="addAll" title="Add all ${n.toLocaleString()} (every page) to ${esc(wlAddName())}">☆</button><button type="button" class="scic wlpick" id="addAllPick" title="Add all to another watchlist">▾</button></span>`
-    : `<span class="wlsplit addall"><button type="button" class="ghost" id="addAll" title="Add every stock in this result (all pages) to ${esc(wlAddName())}">☆ Add all ${n.toLocaleString()} to watchlist</button><button type="button" class="ghost wlpick" id="addAllPick" title="Choose the watchlist">▾</button></span>`) : "";
+  const addAllBtn = (n, icon) => n ? (icon ? `<span class="wlsplit addall"><button type="button" class="scic" id="addAll" title="Add all ${n.toLocaleString()} (every page) to ${esc(wlAddName())}">${BMK(0)}</button><button type="button" class="scic wlpick" id="addAllPick" title="Add all to another watchlist">▾</button></span>`
+    : `<span class="wlsplit addall"><button type="button" class="ghost" id="addAll" title="Add every stock in this result (all pages) to ${esc(wlAddName())}">${BMK(0)} Add all ${n.toLocaleString()} to watchlist</button><button type="button" class="ghost wlpick" id="addAllPick" title="Choose the watchlist">▾</button></span>`) : "";
   function addAll(id) {
     const m = LV; if (!m || !m.all.length) return;
     const w = wlsLoad(), l = wlList(w, id || w.add), have = new Set(l.syms), add = m.all.map((x) => x.s).filter((x) => !have.has(x));
@@ -2163,8 +2203,8 @@
     if (!confirm(`Add ${add.length.toLocaleString()} stock${add.length === 1 ? "" : "s"} to ${l.name}?${add.length < m.all.length ? ` (${(m.all.length - add.length).toLocaleString()} already there)` : ""}`)) return;
     l.syms.push(...add); w.add = l.id; wlsSave(w); updateWlTab();
     add.forEach((x) => wlPaint(x));
-    const b = $("addAll"); if (b && !b.classList.contains("scic")) { b.textContent = `✓ Added ${add.length.toLocaleString()} to ${l.name}`; setTimeout(() => { if (b.isConnected) b.textContent = `☆ Add all ${m.all.length.toLocaleString()} to watchlist`; }, 2500); }
-    else wlToast(`★ Added ${add.length.toLocaleString()} to ${l.name}`);
+    const b = $("addAll"); if (b && !b.classList.contains("scic")) { b.textContent = `✓ Added ${add.length.toLocaleString()} to ${l.name}`; setTimeout(() => { if (b.isConnected) b.innerHTML = `${BMK(0)} Add all ${m.all.length.toLocaleString()} to watchlist`; }, 2500); }
+    else wlToast(`Added ${add.length.toLocaleString()} to ${l.name}`);
   }
   // ⧉ ⤓ ☆ in the top box of every list page (his call, 10 Dec 2026): copy for TradingView / MarketInOut, CSV, add all
   const listIcons = (n, noAdd) => `<span class="scicons licons"><button type="button" class="scic" id="scCopy" title="Copy the list for TradingView or MarketInOut">⧉</button><button type="button" class="scic" id="scCsv" title="Download CSV">⤓</button>${noAdd ? "" : addAllBtn(n, true)}</span>`;
@@ -2172,7 +2212,7 @@
     const m = LV; if (!m || !m.all.length) return;
     const p = lPop(anchor, `<div class="lph">Copy ${m.all.length.toLocaleString()} stock${m.all.length === 1 ? "" : "s"}</div><div class="lchk copyl">
       <button type="button" class="ghost" data-fmt="tv">For TradingView</button><button type="button" class="ghost" data-fmt="mio">For MarketInOut</button>
-      <button type="button" class="ghost" data-fmt="csv">Download CSV</button>${m.key !== "watch" ? `<button type="button" class="ghost" data-fmt="wl">☆ Add all to watchlist</button>` : ""}</div>`);
+      <button type="button" class="ghost" data-fmt="csv">Download CSV</button>${m.key !== "watch" ? `<button type="button" class="ghost" data-fmt="wl">${BMK(0)} Add all to watchlist</button>` : ""}</div>`);
     p.addEventListener("click", async (e) => {
       const b = e.target.closest("button[data-fmt]"); if (!b) return;
       if (b.dataset.fmt === "csv") { p.remove(); lCsv(m); return; }
@@ -2224,7 +2264,7 @@
       e.stopPropagation();
       const b = e.target.closest("button[data-id]"); if (!b) return;
       const added = toggleStar(sym, b.dataset.id);
-      wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), b.dataset.id).name}`);
+      wlToast(`${added ? "Added to" : "Removed from"} ${wlList(wlsLoad(), b.dataset.id).name}`);
       paint();
     };
     m.onsubmit = (e) => {
@@ -2232,12 +2272,12 @@
       const name = m.querySelector(".wlnew input").value.trim(); if (!name) return;
       const w = wlsLoad(), id = "w" + Date.now().toString(36);
       w.lists.push({ id, name, syms: [] }); wlsSave(w);
-      toggleStar(sym, id); wlToast(`★ Added to ${name}`); paint();
+      toggleStar(sym, id); wlToast(`Added to ${name}`); paint();
     };
   }
   function updateWlTab() {
     const b = document.querySelector('#tabs button[data-v="watch"]');
-    if (b) { const w = wlsLoad(), n = w.lists.reduce((a, l) => a + l.syms.length, 0); b.innerHTML = `★ Watchlist${n ? ` <span class="wlc">${n}</span>` : ""}`; }
+    if (b) { const w = wlsLoad(), n = w.lists.reduce((a, l) => a + l.syms.length, 0); b.innerHTML = `${BMK(1)} Watchlist${n ? ` <span class="wlc">${n}</span>` : ""}`; }
   }
 
   // ---------------------------------------------------------------- watchlist sync across devices (his ask, 5 Dec 2026)
@@ -2394,6 +2434,7 @@
     const d = curData();
     if (S.view === "watch" && d && !$("modal").classList.contains("open")) renderWatch(d);
     document.querySelectorAll(".star[data-star]").forEach((b) => wlPaint(b.dataset.star));
+    csRepaint();
   }
   const wsLabel = () => !wsTok() ? (WS.t && !WS.err ? "⇄ Synced (view only)" : "⇄ Sync devices") : WS.err ? "⇄ Sync: problem" : WS.t ? "⇄ Synced" : "⇄ Syncing…";
   function wsPaint() {
@@ -2485,7 +2526,7 @@
         <span class="note">${rows.length} stock${rows.length === 1 ? "" : "s"}${missing.length ? ` · not rated ${S.asOf ? "on that date" : "today"}: ${missing.map(esc).join(", ")}` : ""}</span>
         ${rows.length ? listIcons(rows.length, true) : ""}
       </div>
-      ${rows.length ? stockTable(d, rows, { key: "watch", pageKey: "watch:" + VL.id, sortDef: { k: "_o", d: 1 }, extra: [{ key: "_o", label: "#", fmt: (s) => s._o + 1 }] }) : `<div class="card narrow"><div class="empty">Click the ☆ next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
+      ${rows.length ? stockTable(d, rows, { key: "watch", pageKey: "watch:" + VL.id, sortDef: { k: "_o", d: 1 }, extra: [{ key: "_o", label: "#", fmt: (s) => s._o + 1 }] }) : `<div class="card narrow"><div class="empty">Click the ${BMK(0)} next to any stock, in a list or on its chart, to add it here. Each market has its own lists. To see them on your other devices, use ⇄ Sync devices (in the Filters bar, or ⚙ on a phone).</div></div>`}`;
     if (rows.length) wireStockTable(() => renderWatch(d));
     $("wlSel").addEventListener("change", (e) => { const w = wlsLoad(); w.view = e.target.value; wlsSave(w); S.wShow = ""; renderWatch(d); });
     $("wlNew").addEventListener("click", () => {
@@ -3138,6 +3179,152 @@
       if (e.target.closest(".suhd")) suOpen(r, r.s);
     });
     grid.querySelectorAll("img[data-img]").forEach((im) => suImgGet(im.dataset.img).then((u) => { im.src = u; }).catch(() => { im.alt = "Picture didn't load"; im.classList.add("bad"); }));
+  }
+
+  // ---------------------------------------------------------------- chart notes and starred charts (his ask, 26 Dec 2026)
+  // A note belongs to the whole chart, not a candle; its date is the day it was written and is never typed in. The newest
+  // shows in a strip above the chart, on the full chart and in the charts view. The gold star marks a special chart, apart
+  // from the watchlists; the Starred tab lists them. Both sync with the watchlists, encrypted with the page password:
+  // xs.nt[market|symbol|time] = { m, s, n, c: text, at: when written, t, del }, xs.st[market|symbol] = { m, s, n, ix, at, t, del }.
+  const dayOf = (ms) => { const x = new Date(ms), p = (n) => String(n).padStart(2, "0"); return monYr(`${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`); };
+  let CS = null;   // notes and stars by symbol, rebuilt when the saved settings, the market or the renames change (25 cards ask for it)
+  function csIdx() {
+    const raw = store.get("mp.xs"), ren = (S.data[S.market] || {}).renamed;
+    if (CS && CS.raw === raw && CS.m === S.market && CS.ren === ren) return CS;
+    const x = xsGet(), nt = new Map(), st = new Map();
+    for (const [id, r] of Object.entries(x.nt || {})) if (r && r.m === S.market && !r.del) { const k = curSym(S.market, r.s); if (!nt.has(k)) nt.set(k, []); nt.get(k).push({ ...r, id, s: k }); }
+    for (const l of nt.values()) l.sort((a, b) => b.at - a.at);
+    for (const [id, r] of Object.entries(x.st || {})) if (r && r.m === S.market && !r.del) { const k = curSym(S.market, r.s); st.set(k, { ...r, id, s: k }); }
+    return (CS = { raw, m: S.market, ren, nt, st });
+  }
+  const ntOf = (sym) => csIdx().nt.get(sym) || [];
+  const csHas = (sym) => csIdx().st.has(sym);
+  function csPut(g, id, v) {
+    const x = xsGet(); x[g] = x[g] || {}; x[g][id] = { ...v, t: Date.now() }; xsSet(x);
+    if (S.view === "starred" && $("modal").classList.contains("open")) S.tickDirty = true;   // the tab follows when the chart closes
+  }
+  const csTitle = (on) => on ? "Starred: a special chart. Click to remove the star (F)" : "Star this chart as special (F)";
+  const csBtn = (s) => { const on = csHas(s.s); return `<button type="button" class="cst${on ? " on" : ""}" data-cs="${esc(s.s)}" title="${csTitle(on)}" aria-label="Star this chart" aria-pressed="${on}">${on ? "★" : "☆"}</button>`; };
+  function csToggle(s) {
+    const old = csIdx().st.get(s.s);
+    if (old) { const { id, ...r } = old; csPut("st", id, { ...r, del: 1 }); }
+    else csPut("st", `${S.market}|${s.s}`, { m: S.market, s: s.s, n: s.n, ...(s.isIndex ? { ix: 1 } : {}), at: Date.now() });
+    csPaint(s.s);
+    if ($("modal").classList.contains("open")) wlToast(old ? "Star removed" : "★ Starred");
+  }
+  function csPaint(sym) {
+    const on = csHas(sym);
+    document.querySelectorAll(`.cst[data-cs="${CSS.escape(sym)}"]`).forEach((b) => { b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; b.title = csTitle(on); b.setAttribute("aria-pressed", on); });
+  }
+  function ntStripHtml(sym) {
+    const l = ntOf(sym); if (!l.length) return "";
+    return `<div class="ntstrip" title="${esc(l[0].c)}"><span class="d">${esc(dayOf(l[0].at))}</span><span class="c">${esc(l[0].c)}</span>${l.length > 1 ? `<span class="o">+${l.length - 1}</span>` : ""}</div>`;
+  }
+  function ntPaint(sym) {   // the strip everywhere this stock's chart shows
+    document.querySelectorAll(`#cvGrid .lcc[data-s="${CSS.escape(sym)}"]`).forEach((c) => {
+      const old = c.querySelector(".ntstrip"), h = ntStripHtml(sym); if (old) old.remove();
+      c.classList.toggle("hasnt", !!h); if (h) c.querySelector(".cvwrap").insertAdjacentHTML("beforeend", h);
+    });
+    if ($("modal").classList.contains("open") && S.chartStock && S.chartStock.s === sym) ntStripPaint(S.chartStock);
+  }
+  function ntChart(s) {   // a chart opens: a note still being written on the one before is saved first
+    ntClose(true); ntListClose(); ntStripPaint(s);
+  }
+  function ntStripPaint(s) {
+    const l = ntOf(s.s), b = $("ntStrip"), lb = $("ntList");
+    b.hidden = !l.length;
+    b.innerHTML = l.length ? `<span class="d">${esc(dayOf(l[0].at))}</span><span class="c">${esc(l[0].c)}</span><span class="o">${l.length > 1 ? `+${l.length - 1} older ` : ""}▾</span>` : "";
+    b.title = "Show every note in full, edit or delete";
+    if ($("ntBtn")) $("ntBtn").innerHTML = `<span class="nti">${RV_ICON}</span><span class="ntw">Note${l.length ? ` · ${l.length}` : ""}</span>`;
+    if (lb && !lb.hidden) { if (l.length) ntListOpen(); else ntListClose(); }
+  }
+  $("ntStrip").addEventListener("click", (e) => { e.stopPropagation(); if ($("ntList") && !$("ntList").hidden) ntListClose(); else ntListOpen(); });
+  function ntListClose() { const b = $("ntList"); if (b) b.hidden = true; }
+  function ntListOpen() {
+    const s = S.chartStock, l = s ? ntOf(s.s) : []; if (!l.length) return;
+    let b = $("ntList");
+    if (!b) {
+      b = document.createElement("div"); b.id = "ntList"; b.className = "ntlist"; document.querySelector("#modal .mcharts").appendChild(b);
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const t = e.target.closest("button"), c = S.chartStock; if (!t || !c) return;
+        const r = ntOf(c.s).find((x) => x.id === (t.dataset.ed || t.dataset.del)); if (!r) return;
+        if (t.dataset.ed) { ntListClose(); ntEdit(c, r); } else ntDel(r);
+      });
+    }
+    b.innerHTML = l.map((r) => `<div class="r"><span class="d">${esc(dayOf(r.at))}</span><span class="c">${esc(r.c)}</span><button type="button" data-ed="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">Delete</button></div>`).join("");
+    b.hidden = false;
+  }
+  function ntDel(r) {
+    const { id, ...v } = r;
+    csPut("nt", id, { ...v, del: 1 }); ntPaint(r.s);
+    pageToast(`Note deleted: ${r.s} · ${dayOf(r.at)}`, () => { csPut("nt", id, { ...v, del: 0 }); ntPaint(r.s); if (S.view === "starred" && !$("modal").classList.contains("open")) csRepaint(); });
+  }
+  // the box to write in: a new note (dated today) or an old one (keeps its date). On the full chart, or on a card of the charts view
+  let ntOpen = null;
+  function ntEdit(s, r, card) {
+    if (ntOpen && ntOpen.s.s === s.s && !r && !ntOpen.r) { $("ntBox").querySelector("textarea").focus(); return; }
+    ntClose(true); ntListClose();
+    const b = document.createElement("div"); b.id = "ntBox"; b.className = "ntbox";
+    b.innerHTML = `<div class="d">${esc(dayOf(r ? r.at : Date.now()))}</div><textarea maxlength="2000" placeholder="Your note on ${esc(s.s)}" aria-label="Note"></textarea><div class="f"><span class="kh">Enter saves · Esc cancels</span><button type="button">Save</button></div>`;
+    (card ? card.querySelector(".cvwrap") : document.querySelector("#modal .mcharts")).appendChild(b);
+    ntOpen = { s, r, m: S.market };
+    const ta = b.querySelector("textarea"); ta.value = r ? r.c : "";
+    b.addEventListener("click", (e) => e.stopPropagation());
+    ta.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") { e.preventDefault(); ntClose(false); }
+      else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ntClose(true); }
+    });
+    b.querySelector("button").addEventListener("click", () => ntClose(true));
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+  function ntClose(save) {
+    const b = $("ntBox"), o = ntOpen; ntOpen = null; if (!b) return;
+    const c = b.querySelector("textarea").value.trim(); b.remove();
+    if (!save || !o || !c || (o.r && o.r.c === c)) return;
+    if (o.r) { const { id, ...v } = o.r; csPut("nt", id, { ...v, c }); }
+    else { const at = Date.now(); csPut("nt", `${o.m}|${o.s.s}|${at}`, { m: o.m, s: o.s.s, n: o.s.n, c, at }); }
+    ntPaint(o.s.s);
+  }
+  function csRepaint() {   // after a sync brought changes from another device
+    new Set([...document.querySelectorAll(".cst[data-cs]")].map((b) => b.dataset.cs)).forEach(csPaint);
+    document.querySelectorAll("#cvGrid .lcc").forEach((c) => ntPaint(c.dataset.s));
+    const open = $("modal").classList.contains("open");
+    if (open && S.chartStock) ntStripPaint(S.chartStock);
+    if (!open && S.view === "starred" && curData() && document.activeElement !== $("csQ")) { const y = scrollY; renderStarred(curData()); scrollTo(0, y); }
+  }
+  S.csQ = "";
+  function renderStarred(d) {
+    const q = S.csQ.trim().toLowerCase(), all = [...csIdx().st.values()].sort((a, b) => b.at - a.at);
+    const rows = all.filter((r) => !q || r.s.toLowerCase().startsWith(q) || (r.n || "").toLowerCase().includes(q) || ntOf(r.s).some((x) => x.c.toLowerCase().includes(q)) || suThemes(r).th.some((t) => t.toLowerCase().includes(q)));
+    const row = (r, i) => { const T = suThemes(r), th = T.th.length ? T.th : T.ind ? [T.ind] : [], l = ntOf(r.s);
+      return `<tr class="csrowt" data-i="${i}"><td>${csBtn(r)}</td><td class="sud">${esc(dayOf(r.at))}</td><td class="sus"><b title="${esc(r.n || "")}">${esc(r.ix ? r.n : r.s)}</b></td>
+        <td class="suth">${th.map((t, j) => `<span class="${j ? "" : "m"}">${esc(t)}</span>`).join("")}</td>
+        <td class="csn">${l.length ? `<span class="d">${esc(dayOf(l[0].at))}</span>${esc(l[0].c)}${l.length > 1 ? ` <span class="d">+${l.length - 1}</span>` : ""}` : ""}</td></tr>`; };
+    $("view").innerHTML = `
+      <div class="toolbar" data-sum="${esc(`Starred · ${rows.length}`)}">
+        <input type="search" id="csQ" class="stq" placeholder="Search a stock, theme or your notes" value="${esc(S.csQ)}">
+        <span class="grow"></span><span class="note">${rows.length} starred chart${rows.length === 1 ? "" : "s"}</span>
+      </div>
+      ${rows.length ? `<div class="sulist"><table class="sutab"><thead><tr><th class="csw"></th><th>Starred</th><th>Stock</th><th>Theme</th><th>Latest note</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>`
+        : `<div class="card empty">${all.length ? "No starred chart matches that search." : "No starred charts yet. On any chart, click the ☆ beside the symbol (or press F)."}</div>`}`;
+    const qi = $("csQ");
+    qi.addEventListener("input", () => { S.csQ = qi.value; const at = qi.selectionStart; renderStarred(d); const n = $("csQ"); n.focus(); n.setSelectionRange(at, at); });
+    qi.addEventListener("keydown", (e) => e.stopPropagation());
+    $("view").querySelector("tbody")?.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+      const r = rows[Number(tr.dataset.i)];
+      if (e.target.closest(".cst")) {
+        const { id, ...v } = r;
+        csPut("st", id, { ...v, del: 1 }); renderStarred(d);
+        pageToast(`Star removed: ${r.ix ? r.n : r.s}`, () => { csPut("st", id, { ...v, del: 0 }); csRepaint(); });
+        return;
+      }
+      const live = curData(), by = new Map(live.stocks.map((x) => [x.s, x])), ix = new Map(idxList().map((x) => [x.s, idxStock(x)]));
+      const list = rows.map((x) => ix.get(x.s) || by.get(x.s) || { s: x.s, n: x.n || x.s, x: "" });
+      openChart(live, list[Number(tr.dataset.i)], list);
+    });
   }
 
   // ---------------------------------------------------------------- Past Breakouts (his ask, 7 Dec 2026)
@@ -3922,6 +4109,13 @@
       const ra = (a.su || {})[k], rb = (b.su || {})[k];
       out.su[k] = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb;
     }
+    for (const g of ["nt", "st"]) {   // chart notes and starred charts (his ask, 26 Dec 2026), one by one by time; removed ones keep their time
+      out[g] = {};
+      for (const k of new Set([...Object.keys(a[g] || {}), ...Object.keys(b[g] || {})])) {
+        const ra = (a[g] || {})[k], rb = (b[g] || {})[k];
+        out[g][k] = ra && (!rb || (ra.t || 0) >= (rb.t || 0)) ? ra : rb;
+      }
+    }
     return out;
   }
   const lMode = () => (innerWidth < 700 || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600)) ? (innerHeight >= innerWidth ? "p" : "l") : "d";
@@ -4083,7 +4277,7 @@
   }
   // chart view: the watchlist button on each chart, top right (click adds / removes; double click or long press: pick the list)
   const cwlBtn = (s) => { const on = inWl(s.s), nm = wlList(wlsLoad(), wlActiveId(wlsLoad())).name;
-    return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${on ? "★" : "☆"} ${esc(on ? nm : "Watchlist")}</button>`; };
+    return `<button type="button" class="cwl${on ? " on" : ""}" data-star="${esc(s.s)}" title="${on ? "Remove from" : "Add to"} ${esc(nm)} · double click to pick the list">${BMK(on)} ${esc(on ? nm : "Watchlist")}</button>`; };
   const crTxt = (d, v) => v == null ? "" : d.currency === "INR" ? `<b>${num(v, 0)} Cr</b>` : `<b>$${num(v, 0)}M</b>`;
   function lCharts(m) {
     const { d } = m, SEEN = seenSet(m.sk);
@@ -4094,11 +4288,11 @@
     const card = (s) => { const th = cs.theme ? stockThemes(d, s)[0] : null;
       const st = [cs.vol && s.v != null ? `<span>${crTxt(d, s.v)} vol</span>` : "", cs.adr && s.adr != null ? `<span><b>${s.adr.toFixed(1)}%</b> ADR</span>` : ""].join("");
       const rs = win.map(([k, l]) => `<span class="h3rs ${s[k] == null ? "" : heat(s[k])[0]}"${heatAttr(s[k])}><i>${l}</i>${s[k] == null ? "·" : Math.round(s[k])}</span>`).join("");
-      return `<div class="cvcard lcc h3${SEEN.has(s.s) ? " seen" : ""}" data-s="${esc(s.s)}">
+      return `<div class="cvcard lcc h3${SEEN.has(s.s) ? " seen" : ""}${ntOf(s.s).length ? " hasnt" : ""}" data-s="${esc(s.s)}">
       <div class="cvwrap"><div class="cvc"><div class="cvmsg">Loading…</div></div>
-        <div class="h3lab"><div class="h3a"><b class="sym">${esc(s.s)}</b>${cs.name ? `<span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span>` : ""}${th ? `<span class="th" data-t="${esc(th.t.id)}" title="Open the ${esc(th.t.name)} theme">${esc(th.t.name)}</span>` : ""}</div>
+        ${ntStripHtml(s.s)}<div class="h3lab"><div class="h3a">${csBtn(s)}<b class="sym">${esc(s.s)}</b>${cs.name ? `<span class="nm" title="${esc(s.n || "")}">${esc(shortName(s.n))}</span>` : ""}${th ? `<span class="th" data-t="${esc(th.t.id)}" title="Open the ${esc(th.t.name)} theme">${esc(th.t.name)}</span>` : ""}</div>
           ${win.length > 3 ? `${st ? `<div class="h3b">${st}</div>` : ""}<div class="h3b">${rs}</div>` : st || rs ? `<div class="h3b">${st}${rs}</div>` : ""}</div>
-        ${starBtn(s).replace('class="star', 'class="star h3st')}</div></div>`; };
+        ${starBtn(s).replace('class="star', 'class="star h3st')}<button type="button" class="h3nt" data-nt="1" title="Add a note, dated today (N)" aria-label="Add a note">${RV_ICON}</button></div></div>`; };
     if (!m.page.length) return `<div class="card"><div class="empty">${m.o.empty || "No stocks match."}</div></div>`;
     if (!m.grouped) return `<div class="lgrid" id="cvGrid">${m.page.map(card).join("")}</div>`;
     // grouped (his pick, 7 Dec 2026: style 3): one line per industry - a blue marker, SECTOR › Industry, the count on
@@ -4426,7 +4620,13 @@
     grid.addEventListener("click", (e) => {
       const tg = e.target.closest("[data-t]");
       if (tg) { go({ view: "themes", group: tg.dataset.t, q: "" }); return; }
-      const c = e.target.closest(".lcc"); if (c) open(c.dataset.s);
+      const c = e.target.closest(".lcc"); if (!c) return;
+      if (e.target.closest(".ntbox")) return;
+      const own = e.target.closest(".cst, [data-nt]");
+      if (own) { const s = m.all.find((x) => x.s === c.dataset.s); if (s) own.dataset.nt ? ntEdit(s, null, c) : csToggle(s); return; }
+      const strip = e.target.closest(".ntstrip");
+      open(c.dataset.s);
+      if (strip) ntListOpen();
     });
   }
   const copyBtn = () => "";   // the list bar has Copy list (and CSV) now
@@ -4640,11 +4840,12 @@
     S.cur = d;
     renderHeader(d);
     updateWlTab();
-    $("rsPick").style.visibility = S.view === "study" || S.view === "setups" || S.view === "wsetups" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
+    $("rsPick").style.visibility = S.view === "study" || S.view === "setups" || S.view === "wsetups" || S.view === "starred" || S.view === "live" || S.view === "breakouts" || S.view === "ignitions" ? "hidden" : "";
     if (S.view === "watch") renderWatch(d);
     else if (S.view === "scans") renderScans(d);
     else if (S.view === "study") renderStudy(d);
     else if (S.view === "setups" || S.view === "wsetups") renderSetups(d);
+    else if (S.view === "starred") renderStarred(d);
     else if (S.view === "breakouts") renderBreakouts(d);
     else if (S.view === "ignitions") renderIgnitions(d);
     else if (S.view === "live") renderLive(d);
@@ -4659,7 +4860,7 @@
   function stateFromHash() {
     const [m, v, g] = location.hash.slice(1).split("/");
     if (MKN[m]) S.market = m;
-    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "setups", "wsetups", "breakouts", "ignitions", "watch"].includes(v)) S.view = v;
+    if (["sectors", "industries", "themes", "stocks", "scans", "live", "study", "setups", "wsetups", "breakouts", "ignitions", "starred", "watch"].includes(v)) S.view = v;
     S.group = g ? decodeURIComponent(g) : null;
   }
   function go(change) {
@@ -5423,14 +5624,15 @@
     $("mhead").classList.add("s3h");
     $("mhead").innerHTML = `
       <div class="s3id">
-        <div class="s3a"><span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
+        <div class="s3a">${csBtn(s)}<span class="t srch" id="mSym" title="Click or press , to search another stock" tabindex="0">${esc(s.s)}</span>${cs.name ? `<span class="n mname" title="What does the company do?">${esc(s.n)}</span>` : ""}</div>
         <div class="s3b">${s.sec ? `<a href="#" class="s3sec" data-gview="sectors" data-gkey="${esc(s.sec)}" title="Open the ${esc(s.sec)} sector">${esc(s.sec)}</a>` : ""}${s.sec && s.ind ? `<span class="dot">·</span><a href="#" class="s3ind" data-gview="industries" data-gkey="${esc(s.sec + " | " + s.ind)}" title="Open the ${esc(s.ind)} industry">${esc(s.ind)}</a>` : ""}${th0 ? `<span class="dot">·</span><a href="#" class="s3th" data-gview="themes" data-gkey="${esc(th0.t.id)}" title="Open the ${esc(th0.t.name)} theme">${esc(th0.t.name)}</a>` : ""}</div>
       </div>
       <span class="s3grow"></span>
       <div class="s3tb">
         <span class="tfw"><button type="button" class="s3b1" id="tfBtn" title="Timeframe · Shift + Tab steps daily → weekly → monthly">${TFN[S.tf]} ▾</button><span class="tfmenu" id="tfMenu" hidden>${["d", "w", "m"].map((t) => `<button type="button" data-tf="${t}" class="${S.tf === t ? "on" : ""}">${TFN[t]}</button>`).join("")}</span></span>
         <button type="button" class="s3b1 rpbtn" id="rpBtn" title="Replay: pick a candle and see every chart as of that day (R)"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3 8l5 5M13 3 8 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>
-        <button type="button" class="s3b1 subtn" id="suBtn" title="Mark a candle as a setup: click this, then the candle (S). In Replay it marks the replay day at once">Setup</button>${s.isIndex && d && d.breadth ? `
+        <button type="button" class="s3b1 subtn" id="suBtn" title="Mark a candle as a setup: click this, then the candle (S). In Replay it marks the replay day at once">Setup</button>
+        <button type="button" class="s3b1" id="ntBtn" title="Add a note to this chart, dated today (N)" aria-label="Add a note"></button>${s.isIndex && d && d.breadth ? `
         <button type="button" class="s3b1 brbtn${S.breadthOn ? " on" : ""}" id="brBtn" title="Market breadth: % of stocks within 15% of their all-time high (blue) and % above their 200-day SMA (orange). Shown in place of the volume panel">Breadth ${S.breadthOn ? "on" : "off"}</button>` : ""}
         <button type="button" class="s3b1 mabtn" id="chartBtn" title="Chart: moving averages and what the header shows"><svg class="mic" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Chart ▾</button>
         <i class="s3sep"></i>
@@ -5452,6 +5654,9 @@
     $("tfMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button[data-tf]"); if (b) { $("tfMenu").hidden = true; setTf(b.dataset.tf); } });
     $("rpBtn")?.addEventListener("click", (e) => { e.stopPropagation(); rpStart(); });
     $("suBtn").addEventListener("click", (e) => { e.stopPropagation(); suStart(); });
+    $("ntBtn").addEventListener("click", (e) => { e.stopPropagation(); ntEdit(s); });
+    $("mhead").querySelector(".cst").addEventListener("click", (e) => { e.stopPropagation(); csToggle(s); });
+    ntChart(s);
     S.suPick = false; suBoxSync();   // the setup box stays open while he browses other charts (his ask, 16 Dec 2026)
     $("brBtn")?.addEventListener("click", (e) => {   // show / hide the breadth line on index charts; remembered
       e.stopPropagation(); S.breadthOn = !S.breadthOn; store.set("mp.breadth", S.breadthOn ? "1" : "0");
@@ -5484,7 +5689,7 @@
         tm = setTimeout(() => {
           tm = null; const sym = wb.dataset.wl, w = wlsLoad(), l = wlList(w, w.add);
           if (l.syms.includes(sym)) { wlToast(`Already in ${l.name} · double click to choose another`); return; }
-          toggleStar(sym, l.id); wlToast(`★ Added to ${l.name}`);
+          toggleStar(sym, l.id); wlToast(`Added to ${l.name}`);
         }, 280);
       });
       wb.addEventListener("dblclick", (e) => { e.stopPropagation(); e.preventDefault(); clearTimeout(tm); tm = null; wlMenu(wb, wb.dataset.wl); });
@@ -5743,11 +5948,11 @@
     // his layout (10 Dec 2026): symbols only (Name to add names); Show: RS ▾ (any windows, or none), ADR, Chg %, Name;
     // a ☆ on every row; ☆+ All adds the whole list to the watchlist
     const chg = (v) => v == null ? `<span class="pv">·</span>` : `<span class="pv ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
-    const row = (o, n) => `<div class="prow${o.s === s.s ? " me" : ""}${n === 0 ? " pbase" : ""}" data-s="${esc(o.s)}"><button type="button" class="pst${inWl(o.s) ? " on" : ""}" data-pstar="${esc(o.s)}" title="${inWl(o.s) ? "In a watchlist · click to remove from" : "Add to"} ${esc(wlAddName())}">${inWl(o.s) ? "★" : "☆"}</button><span class="pn">${n || ""}</span><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${S.peerNm ? `<span class="pnm" title="${esc(o.n)}">${esc(shortName(o.n))}</span>` : ""}</span>${S.peerAdr ? `<span class="pv">${o.adr != null ? o.adr.toFixed(1) + "%" : "·"}</span>` : ""}${S.peerChg ? chg(o.d1) : ""}${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`;
+    const row = (o, n) => `<div class="prow${o.s === s.s ? " me" : ""}${n === 0 ? " pbase" : ""}" data-s="${esc(o.s)}"><button type="button" class="pst${inWl(o.s) ? " on" : ""}" data-pstar="${esc(o.s)}" title="${inWl(o.s) ? "In a watchlist · click to remove from" : "Add to"} ${esc(wlAddName())}">${BMK(inWl(o.s))}</button><span class="pn">${n || ""}</span><span class="pname"><button type="button" class="ps" data-s="${esc(o.s)}" title="${esc(o.n)}">${esc(o.s)}</button>${S.peerNm ? `<span class="pnm" title="${esc(o.n)}">${esc(shortName(o.n))}</span>` : ""}</span>${S.peerAdr ? `<span class="pv">${o.adr != null ? o.adr.toFixed(1) + "%" : "·"}</span>` : ""}${S.peerChg ? chg(o.d1) : ""}${cols.map((c) => rsCell(o[c] ?? null)).join("")}</div>`;
     const pin = $("peersIn");
     const rsLab = cols.length ? "RS " + cols.map((c) => lab[c]).join(" ") : "RS";
     pin.innerHTML = `<div class="ptop"><span class="lb">Show</span><span class="prsw"><button type="button" class="prsb${cols.length ? " on" : ""}" id="pRsBtn" title="Which RS columns to show (or none)">${esc(rsLab)} ▾</button><span class="prsm" id="pRsMenu" hidden>${WIN.map(([k, l]) => `<label><input type="checkbox" data-rk="${k}" ${S.peerRs.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}<span class="pnote">None ticked hides RS</span></span></span><button type="button" data-adr="1" class="${S.peerAdr ? "on" : ""}" title="Show or hide ADR % (30 days)">ADR</button><button type="button" data-chg="1" class="${S.peerChg ? "on" : ""}" title="Show or hide the daily change">Chg %</button><button type="button" data-nm="1" class="${S.peerNm ? "on" : ""}" title="Show or hide the company names">Name</button></div>
-      <div class="phd"><span class="k">Closest peers</span><span class="c">${list.length}</span>${base.s !== s.s ? `<a href="#" data-own="1" title="Show ${esc(s.s)}'s own closest peers">Peers of ${esc(s.s)} →</a>` : ""}<button type="button" class="paddall" id="pAddAll" title="Add all ${list.length + 1} to a watchlist (asks which)">☆+ All</button></div>
+      <div class="phd"><span class="k">Closest peers</span><span class="c">${list.length}</span>${base.s !== s.s ? `<a href="#" data-own="1" title="Show ${esc(s.s)}'s own closest peers">Peers of ${esc(s.s)} →</a>` : ""}<button type="button" class="paddall" id="pAddAll" title="Add all ${list.length + 1} to a watchlist (asks which)">${BMK(0)}+ All</button></div>
       <div class="pcols"><span></span>${hd("#", "#", true)}${hd("s", "Stock", true)}${S.peerAdr ? hd("adr", "ADR") : ""}${S.peerChg ? hd("d1", "Chg") : ""}${cols.map((c) => hd(c, lab[c])).join("")}</div>
       ${row(base, 0)}
       ${shown.map((o) => row(o, rank.get(o.s))).join("") || `<div class="none">No peers found for this stock.</div>`}
@@ -5772,7 +5977,7 @@
     if (e.target.closest("button[data-chg]")) { S.peerChg = !S.peerChg; store.set("mp.peerChg", S.peerChg ? "1" : "0"); again(); return; }
     if (e.target.closest("button[data-nm]")) { S.peerNm = !S.peerNm; store.set("mp.peerNm", S.peerNm ? "1" : ""); again(); return; }
     const st = e.target.closest("button[data-pstar]");
-    if (st) { e.stopPropagation(); const added = toggleStar(st.dataset.pstar); wlToast(`${added ? "★ Added to" : "Removed from"} ${wlAddName()}`); again(); return; }
+    if (st) { e.stopPropagation(); const added = toggleStar(st.dataset.pstar); wlToast(`${added ? "Added to" : "Removed from"} ${wlAddName()}`); again(); return; }
     if (e.target.closest("#pAddAll")) {
       e.stopPropagation();
       // always asks which watchlist (his ask, 10 Dec 2026): every list with how many of these it would gain, or a new list
@@ -5784,7 +5989,7 @@
       p.style.position = "fixed"; { const r = e.target.closest("#pAddAll").getBoundingClientRect(); p.style.top = (r.bottom + 6) + "px"; p.style.left = Math.max(8, Math.min(r.right - p.offsetWidth, innerWidth - p.offsetWidth - 8)) + "px"; }
       const addTo = (id) => { const w = wlsLoad(), l = wlList(w, id), add = syms.filter((x) => !l.syms.includes(x));
         p.remove(); if (!add.length) { wlToast(`All ${syms.length} are already in ${l.name}`); return; }
-        l.syms.push(...add); wlsSave(w); updateWlTab(); add.forEach((x) => wlPaint(x)); wlToast(`★ Added ${add.length} to ${l.name}`); again(); };
+        l.syms.push(...add); wlsSave(w); updateWlTab(); add.forEach((x) => wlPaint(x)); wlToast(`Added ${add.length} to ${l.name}`); again(); };
       p.addEventListener("click", (ev) => { const bb = ev.target.closest("[data-wid]"); if (bb && !bb.disabled) addTo(bb.dataset.wid); });
       p.querySelector(".wlnew").addEventListener("submit", (ev) => { ev.preventDefault(); const name = p.querySelector(".wlnew input").value.trim(); if (!name) return;
         const w = wlsLoad(), id = "w" + Date.now().toString(36); w.lists.push({ id, name, syms: [] }); wlsSave(w); addTo(id); });
@@ -5921,6 +6126,7 @@
     el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
   }
   function closeChart(silent, keepReplay) {
+    ntClose(true); $("ntStrip").hidden = true; ntListClose();
     descClose(); suBoxClose(); S.suPick = false; S.suDays = null;
     if (!$("modal").classList.contains("open")) return;
     const lastSym = S.chartStock && S.chartStock.s;
@@ -5947,7 +6153,7 @@
   $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeChart(); });
   document.addEventListener("keydown", (e) => {
     const open = $("modal").classList.contains("open");
-    if (e.key === "Escape") { if ($("suLb") && !$("suLb").hidden) { $("suLb").hidden = true; return; } if (open && S.suPick) { S.suPick = false; suPickPaint(); return; } if (open && $("suBox") && !$("suBox").hidden) { suBoxClose(); return; } if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else if (!$("gres").hidden) hideResults();
+    if (e.key === "Escape") { if ($("suLb") && !$("suLb").hidden) { $("suLb").hidden = true; return; } if ($("ntBox")) { ntClose(false); return; } if (open && $("ntList") && !$("ntList").hidden) { ntListClose(); return; } if (open && S.suPick) { S.suPick = false; suPickPaint(); return; } if (open && $("suBox") && !$("suBox").hidden) { suBoxClose(); return; } if (open && S.rp.pick) { S.rp.pick = false; rpPaint(); return; } if (open) closeChart(); else if (!$("gres").hidden) hideResults();
       else if (S.group && ["sectors", "industries", "themes"].includes(S.view) && !e.target.closest("input, textarea, select") && $("back")) $("back").click();   // ESC: back from a group page to its list (his ask, 14 Dec 2026)
       return; }
     const typing = e.target.closest("input, textarea, select");
@@ -5955,6 +6161,10 @@
     if (open && e.shiftKey && rpOn() && !typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); rpMove(e.key === "ArrowRight" ? 1 : -1); return; }
     if (open && (e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); rpStart(); return; }
     if (open && (e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); suStart(); return; }
+    if (/^[nf]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) {   // N: note, F: star; in the charts view, the chart under the mouse
+      const card = open ? null : document.querySelector("#cvGrid .lcc:hover"), s = open ? S.chartStock : card && curData().stocks.find((x) => x.s === card.dataset.s);
+      if (s) { e.preventDefault(); if (e.key.toLowerCase() === "n") ntEdit(s, null, card); else csToggle(s); return; }
+    }
     if (open && (e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); togglePeers(); return; }
     if (open && e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) { e.preventDefault(); chartSearch(); return; }   // his ask, 5 Dec 2026
     if (open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepChart(e.key === "ArrowRight" ? 1 : -1); return; }
@@ -5977,7 +6187,7 @@
       e.preventDefault();
       const sym = S.chartStock.s, w = wlsLoad();
       const added = toggleStar(sym, w.add);
-      wlToast(`${added ? "★ Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`);
+      wlToast(`${added ? "Added to" : "Removed from"} ${wlList(wlsLoad(), w.add).name}`);
       return;
     }
     // 1 / 2 / 3: daily, weekly or monthly candles, on any page and on a chart (his ask, 4 Dec 2026)
